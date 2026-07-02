@@ -217,10 +217,49 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     push(!(await hasElementHorizontalOverflow(modeDock)), `${viewportName} composer mode dock has no internal horizontal overflow`);
     await modeDock.getByRole("button", { name: "觀察模式", exact: true }).click();
+    const observeStrip = composerDock.locator('[data-route-b-observe-strip="true"]');
+    await observeStrip.waitFor({ state: "visible", timeout: 10000 });
     push(
-      (await composerDock.innerText({ timeout: 10000 })).includes("觀察模式"),
-      `${viewportName} composer mode dock switches to observe mode`,
+      (await modeDock.getAttribute("data-route-b-composer-mode")) === "observe" &&
+        (await composerDock.locator('[data-route-b-advisor-composer="true"]').count()) === 0 &&
+        (await composerDock.locator('[data-route-b-comment-mode="true"]').count()) === 0,
+      `${viewportName} composer mode marker switches to observe-only content`,
     );
+    push(
+      (await composerDock.locator('[data-route-b-observe-strip="true"]').count()) === 1 &&
+      (await observeStrip.getAttribute("data-route-b-observe-card-free")) === "true" &&
+        (await observeStrip.getAttribute("data-provider-call-attempted")) === "false" &&
+        (await observeStrip.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await observeStrip.getAttribute("data-writes-confirmed-crm-fact")) === "false" &&
+        (await observeStrip.locator('[data-route-b-observe-metadata="true"]').count()) === 1,
+      `${viewportName} composer mode dock switches to card-free observe strip`,
+    );
+    push(
+      (await observeStrip.locator('[class*="rounded-lg"][class*="border"]').count()) === 0 &&
+        (await observeStrip.locator('[data-slot="card"]').count()) === 0 &&
+        !(await hasElementHorizontalOverflow(observeStrip)),
+      `${viewportName} observe strip avoids nested card-like controls`,
+    );
+    push(
+      (await modeDock.locator('[data-route-b-observe-actions="preview-locked"]').count()) === 1 &&
+        (await modeDock.getByRole("button", { name: "讓角色自然互動（待 provider）" }).count()) === 0,
+      `${viewportName} observe actions collapse to preview-only locked state`,
+    );
+    await observeStrip.getByRole("button", { name: "觀察模式邊界" }).click();
+    const observeInfoPopover = page.locator('[data-route-b-observe-info-popover="true"]');
+    await observeInfoPopover.waitFor({ state: "visible", timeout: 10000 });
+    const observeInfoText = await observeInfoPopover.innerText({ timeout: 10000 });
+    push(
+      /providerCallAttempted\s+false/.test(observeInfoText) &&
+        /usageLogWritten\s+false/.test(observeInfoText) &&
+        /writesConfirmedCrmFact\s+false/.test(observeInfoText),
+      `${viewportName} observe strip boundary popover proves no provider and no confirmed CRM write`,
+    );
+    push(
+      (await observeInfoPopover.locator('[data-route-b-observe-boundary-rail="true"]').count()) === 1,
+      `${viewportName} observe boundary popover uses semantic rail marker`,
+    );
+    await page.keyboard.press("Escape");
     await modeDock.getByRole("button", { name: "對話模式", exact: true }).click();
     push(
       (await composerDock.locator('[data-route-b-advisor-composer="true"]').count()) === 1,

@@ -1046,19 +1046,12 @@ function RouteBSessionStage({
                   onStatePatchTargetRouteBCharacterIdChange={setComposerStatePatchTargetRouteBCharacterId}
                 />
               ) : (
-                <div className="mx-auto flex max-w-3xl items-start gap-3 px-1 py-2 text-sm leading-6 text-muted-foreground">
-                  <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
-                    <Eye className="h-4 w-4" />
-                  </span>
-                  <p>
-                    <span className="font-medium text-ink">觀察模式：</span>
-                    由導演挑選下一位發言者、產生角色之間的自然對話，你在旁觀察互動。啟用 provider 後才會實際生成角色台詞；目前只顯示導演的下一步規劃。
-                  </p>
-                </div>
+                <RouteBObserveModeStrip provider={provider} />
               )}
               <div
                 className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2"
                 data-route-b-mode-dock="true"
+                data-route-b-composer-mode={stageMode.toLowerCase()}
               >
                 <div
                   className="inline-flex rounded-full border border-hairline bg-background p-1"
@@ -1088,6 +1081,23 @@ function RouteBSessionStage({
                 <div className="flex items-center gap-2" data-route-b-composer-actions="true">
                   {stageMode === "COMMENT" ? (
                     <RouteBCommentModeBoundaryPopover />
+                  ) : stageMode === "OBSERVE" ? (
+                    <div className="flex items-center gap-2" data-route-b-observe-actions="preview-locked">
+                      <RouteBNextTurnPopover
+                        appendCandidate={pendingAppendCandidate}
+                        appendUsageLogId={pendingAppendUsageLogId}
+                        draft={nextTurnDraft}
+                        error={nextTurnError}
+                        isAppending={isConfirmingNextTurnAppend}
+                        onConfirmAppend={handleConfirmNextTurnAppend}
+                        onGenerateProviderCandidate={generateNextTurnProviderCandidate}
+                        onRefresh={fetchNextTurnDraft}
+                        providerCandidateError={providerCandidateError}
+                        providerCandidateStatus={providerCandidateStatus}
+                        snapshot={snapshot}
+                        status={nextTurnStatus}
+                      />
+                    </div>
                   ) : (
                     <>
                       <RouteBNextTurnPopover
@@ -1109,7 +1119,7 @@ function RouteBSessionStage({
                         variant="mono"
                         className="h-10 w-10 rounded-full p-0"
                         disabled
-                        aria-label={stageMode === "OBSERVE" ? "讓角色自然互動（待 provider）" : "待 provider proof"}
+                        aria-label="待 provider proof"
                       >
                         <Sparkles className="h-4 w-4" />
                       </Button>
@@ -2259,6 +2269,66 @@ function RouteBProviderGuardStrip({
         </div>
       </div>
     </section>
+  );
+}
+
+function RouteBObserveModeStrip({ provider }: { provider: RouteBSessionSnapshot["session"]["provider"] }) {
+  return (
+    <div
+      className="mx-auto max-w-3xl border-y border-hairline py-2"
+      data-route-b-observe-strip="true"
+      data-route-b-observe-row="true"
+      data-route-b-observe-card-free="true"
+      data-provider-call-attempted={String(provider.callAttempted)}
+      data-ai-usage-log-written={String(provider.usageLogWritten)}
+      data-writes-confirmed-crm-fact="false"
+    >
+      <div className="flex items-start gap-2">
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+          <Eye className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground"
+            data-route-b-observe-metadata="true"
+            data-route-b-observe-summary="true"
+          >
+            <span className="font-medium text-ink">觀察回合</span>
+            <span>導演預覽</span>
+            <span>{provider.callsEnabled ? "provider on" : "provider locked"}</span>
+          </div>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            旁觀角色互動，下一步由預覽 popover 管理。
+          </p>
+        </div>
+        <Popover>
+          <PopoverTrigger
+            type="button"
+            aria-label="觀察模式邊界"
+            className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            data-route-b-observe-info-trigger="true"
+          >
+            <Info className="h-3.5 w-3.5" />
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            className="w-[min(320px,calc(100vw-2rem))] border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+            data-route-b-observe-info-popover="true"
+            style={{ backgroundColor: "var(--popover)", opacity: 1 }}
+          >
+            <div className="grid gap-2 text-[11px] text-muted-foreground" data-route-b-observe-boundary-rail="true">
+              <p className="text-sm font-semibold text-ink">觀察模式</p>
+              <p className="text-xs leading-5">
+                由導演挑選下一位發言者，顧問只旁觀舞台節奏；啟用 provider proof 前不生成角色台詞。
+              </p>
+              <ContextLine label="providerCallAttempted" value={String(provider.callAttempted)} />
+              <ContextLine label="usageLogWritten" value={String(provider.usageLogWritten)} />
+              <ContextLine label="writesConfirmedCrmFact" value="false" />
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+    </div>
   );
 }
 
