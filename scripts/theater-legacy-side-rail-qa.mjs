@@ -67,6 +67,26 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     await page.waitForURL(/\/theater\/[^/?]+(?:\?.*)?$/, { timeout: 30000 });
     await page.getByRole("heading", { name: "王大明" }).waitFor({ timeout: 30000 });
 
+    const chatSurface = page.locator('[data-theater-legacy-chat-surface="true"]');
+    await chatSurface.waitFor({ state: "visible", timeout: 10000 });
+    const chatSurfaceClass = (await chatSurface.getAttribute("class")) ?? "";
+    push(
+      (await chatSurface.getAttribute("data-theater-legacy-chat-surface-card-free")) === "true",
+      `${viewportName} legacy chat surface declares card-free surface`,
+    );
+    push(chatSurfaceClass.includes("border-y") && !chatSurfaceClass.includes("rounded-lg"), `${viewportName} chat surface uses a flat rail instead of a card`);
+
+    const emptyChat = page.locator('[data-theater-legacy-empty-chat="true"]');
+    await emptyChat.waitFor({ state: "visible", timeout: 10000 });
+    const emptyChatText = await emptyChat.innerText({ timeout: 10000 });
+    const emptyChatClass = (await emptyChat.getAttribute("class")) ?? "";
+    push(
+      (await emptyChat.getAttribute("data-theater-legacy-empty-chat-card-free")) === "true",
+      `${viewportName} empty chat state declares card-free strip`,
+    );
+    push(emptyChatClass.includes("border-y") && !emptyChatClass.includes("rounded-lg"), `${viewportName} empty chat state avoids card styling`);
+    push(emptyChatText.includes("模擬開始") && emptyChatText.includes("先用一句開場"), `${viewportName} empty chat keeps starter guidance`);
+
     const sideRail = page.locator('[data-theater-legacy-side-rail="true"]');
     await sideRail.waitFor({ state: "visible", timeout: 10000 });
     const pendingText = await sideRail.innerText({ timeout: 10000 });
@@ -95,7 +115,21 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
 
     await page.getByLabel("輸入演練回應").fill("我想先確認你最擔心的是預算，還是保障內容不透明。");
     await page.getByLabel("送出演練回應").click();
+
+    const typingRow = page.locator('[data-theater-legacy-typing-row="true"]');
+    const typingStrip = page.locator('[data-theater-legacy-typing-strip="true"]');
+    await typingStrip.waitFor({ state: "visible", timeout: 10000 });
+    const typingStripClass = (await typingStrip.getAttribute("class")) ?? "";
+    push(await typingRow.isVisible(), `${viewportName} typing row appears while provider response is pending`);
+    push(
+      (await typingStrip.getAttribute("data-theater-legacy-typing-strip-card-free")) === "true",
+      `${viewportName} typing state declares card-free strip`,
+    );
+    push(typingStripClass.includes("border-y") && !typingStripClass.includes("rounded-lg"), `${viewportName} typing state avoids card styling`);
+    push((await page.locator('[aria-label="客戶正在回應"]').count()) === 1, `${viewportName} typing state keeps accessible progress label`);
+
     await page.getByText("我需要先知道你會不會一直推銷。").waitFor({ timeout: 30000 });
+    push((await typingRow.count()) === 0, `${viewportName} typing row clears after provider response`);
 
     await page.getByRole("button", { name: /結束並評分/ }).click();
     await page.waitForFunction(() => {
@@ -104,6 +138,17 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     }, null, { timeout: 30000 });
 
     const readyText = await sideRail.innerText({ timeout: 10000 });
+    const completionStrip = page.locator('[data-theater-legacy-completion-strip="true"]');
+    await completionStrip.waitFor({ state: "visible", timeout: 10000 });
+    const completionStripClass = (await completionStrip.getAttribute("class")) ?? "";
+    const completionStripText = await completionStrip.innerText({ timeout: 10000 });
+    push(
+      (await completionStrip.getAttribute("data-theater-legacy-completion-strip-card-free")) === "true",
+      `${viewportName} completion state declares card-free strip`,
+    );
+    push(completionStripClass.includes("border-y") && !completionStripClass.includes("rounded-lg"), `${viewportName} completion state avoids card styling`);
+    push(completionStripText.includes("這場演練已完成"), `${viewportName} completion strip keeps finished-state copy`);
+    push((await page.getByLabel("輸入演練回應").count()) === 0, `${viewportName} completed session hides the reply input`);
     push(readyText.includes("評分摘要") && readyText.includes("8"), `${viewportName} side rail renders score summary`);
     for (const label of ["同理心", "提問力", "清晰度", "異議處理", "締結感"]) {
       push(readyText.includes(label), `${viewportName} side rail keeps score row ${label}`);
@@ -124,6 +169,7 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
 
 async function mockLegacyProviderRoutes(page) {
   await page.route("**/api/ai/theater", async (route) => {
+    await delay(600);
     await route.fulfill({
       status: 200,
       contentType: "text/plain; charset=utf-8",
@@ -171,6 +217,12 @@ async function hasHorizontalOverflow(page) {
 
 function push(condition, label, detail = "") {
   checks.push({ status: condition ? "pass" : "fail", label, detail });
+}
+
+function delay(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 function loadEnvFile(path) {

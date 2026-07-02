@@ -436,7 +436,11 @@ function TheaterSimulationContent() {
       </header>
 
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <main className="flex min-h-0 flex-col rounded-lg border border-hairline bg-background">
+        <main
+          className="flex min-h-0 flex-col border-y border-hairline bg-background"
+          data-theater-legacy-chat-surface="true"
+          data-theater-legacy-chat-surface-card-free="true"
+        >
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
             <div className="mx-auto flex max-w-3xl flex-col gap-4">
               {turns.length === 0 ? <EmptyConversation personaLabel={personaInfo.label} /> : null}
@@ -471,8 +475,15 @@ function TheaterSimulationContent() {
                 </Button>
               </div>
             ) : (
-              <div className="mx-auto max-w-3xl rounded-lg border border-hairline bg-background p-4 text-sm leading-6 text-muted-foreground">
-                這場演練已完成。你可以在右側查看評分摘要，或回到劇場啟動下一場演練。
+              <div
+                className="mx-auto flex max-w-3xl items-start gap-3 border-y border-hairline bg-background py-3 text-sm leading-6 text-muted-foreground"
+                data-theater-legacy-completion-strip="true"
+                data-theater-legacy-completion-strip-card-free="true"
+              >
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground">
+                  <Trophy className="h-4 w-4" />
+                </span>
+                <span>這場演練已完成。你可以在右側查看評分摘要，或回到劇場啟動下一場演練。</span>
               </div>
             )}
           </form>
@@ -4510,7 +4521,11 @@ function TensionPill({ value }: { value: number }) {
 
 function EmptyConversation({ personaLabel }: { personaLabel: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-hairline bg-muted/20 p-8 text-center">
+    <div
+      className="border-y border-dashed border-hairline bg-muted/20 py-8 text-center"
+      data-theater-legacy-empty-chat="true"
+      data-theater-legacy-empty-chat-card-free="true"
+    >
       <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-background">
         <MessageSquare className="h-5 w-5 text-muted-foreground" />
       </div>
@@ -4555,12 +4570,16 @@ function ConversationTurn({ turn }: { turn: TheaterTurn }) {
 
 function TypingTurn() {
   return (
-    <div className="flex justify-start">
+    <div className="flex justify-start" data-theater-legacy-typing-row="true">
       <div className="flex gap-3">
         <div className="mt-1 flex h-8 w-8 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
           <BrainCircuit className="h-4 w-4" />
         </div>
-        <div className="rounded-lg border border-hairline bg-card px-4 py-3">
+        <div
+          className="border-y border-hairline bg-paper px-4 py-3"
+          data-theater-legacy-typing-strip="true"
+          data-theater-legacy-typing-strip-card-free="true"
+        >
           <div className="flex gap-1" aria-label="客戶正在回應">
             <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
             <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
