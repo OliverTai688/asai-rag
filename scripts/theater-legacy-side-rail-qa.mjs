@@ -1,0 +1,195 @@
+#!/usr/bin/env node
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+loadEnvFile(".env");
+
+const require = createRequire(`${process.cwd()}/node_modules/playwright-core/`);
+const { chromium } = require("playwright-core");
+
+const baseUrl = process.env.DEMO_QA_BASE_URL ?? process.argv[2] ?? "http://localhost:3000";
+const demoEmail = process.env.DEMO_QA_EMAIL ?? "demo.member@asai.local";
+const screenshotDir = resolve(
+  process.env.DEMO_QA_SCREENSHOT_DIR ?? "docs/06_audits-and-reports/screenshots/modern-ui/theater-legacy-side-rail",
+);
+
+const checks = [];
+const consoleErrors = [];
+
+mkdirSync(screenshotDir, { recursive: true });
+
+await runLegacySideRailProof();
+
+for (const check of checks) {
+  const icon = check.status === "pass" ? "PASS" : "FAIL";
+  console.log(`${icon} ${check.label}${check.detail ? ` - ${check.detail}` : ""}`);
+}
+
+if (consoleErrors.length > 0) {
+  console.log(`FAIL Console errors - ${consoleErrors.slice(0, 3).join(" | ")}`);
+  process.exitCode = 1;
+}
+
+if (checks.some((check) => check.status === "fail")) {
+  process.exitCode = 1;
+}
+
+async function runLegacySideRailProof() {
+  const browser = await launchBrowser();
+
+  try {
+    await assertLegacySideRail(browser, "desktop", { width: 1440, height: 1000 });
+    await assertLegacySideRail(browser, "mobile", { width: 390, height: 844 }, true);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function assertLegacySideRail(browser, viewportName, viewport, isMobile = false) {
+  const context = await browser.newContext({
+    viewport,
+    deviceScaleFactor: 2,
+    isMobile,
+    extraHTTPHeaders: {
+      "x-asai-demo-user-email": demoEmail,
+    },
+  });
+  const page = await context.newPage();
+  bindConsoleErrors(page);
+  await mockLegacyProviderRoutes(page);
+
+  try {
+    await page.goto(`${baseUrl}/theater?clientId=c_wang&autoCreate=true&demo=legacy-side-rail`, {
+      waitUntil: "networkidle",
+      timeout: 60000,
+    });
+    await page.waitForURL(/\/theater\/[^/?]+(?:\?.*)?$/, { timeout: 30000 });
+    await page.getByRole("heading", { name: "王大明" }).waitFor({ timeout: 30000 });
+
+    const sideRail = page.locator('[data-theater-legacy-side-rail="true"]');
+    await sideRail.waitFor({ state: "visible", timeout: 10000 });
+    const pendingText = await sideRail.innerText({ timeout: 10000 });
+
+    push(
+      (await sideRail.getAttribute("data-theater-legacy-side-rail-card-free")) === "true",
+      `${viewportName} legacy side rail declares card-free surface`,
+    );
+    push(
+      (await sideRail.getAttribute("data-theater-legacy-side-rail-score")) === "pending",
+      `${viewportName} legacy side rail starts with pending feedback state`,
+    );
+    push(pendingText.includes("演練情境") && pendingText.includes("Persona"), `${viewportName} side rail keeps persona context`);
+    push(pendingText.includes("難度") && pendingText.includes("緊張度"), `${viewportName} side rail keeps difficulty and tension`);
+    push(pendingText.includes("SPIN 摘要・無摘要"), `${viewportName} side rail keeps SPIN summary fallback`);
+    push(pendingText.includes("結束演練後會生成摘要分數"), `${viewportName} side rail keeps pending feedback copy`);
+    push((await sideRail.locator('[class*="rounded-lg"][class*="border"]').count()) === 0, `${viewportName} side rail avoids nested card boxes`);
+    push((await page.locator('[data-route-b-stage-workspace="single-surface"]').count()) === 0, `${viewportName} legacy proof does not enter Route B surface`);
+    push(!pendingText.includes("QUICKSTART THEATER"), `${viewportName} legacy proof does not enter Quickstart surface`);
+    push(!(await hasHorizontalOverflow(page)), `${viewportName} legacy side rail pending state has no horizontal overflow`);
+
+    await page.screenshot({
+      path: resolve(screenshotDir, `legacy-side-rail-pending-${viewportName}.png`),
+      fullPage: true,
+    });
+
+    await page.getByLabel("輸入演練回應").fill("我想先確認你最擔心的是預算，還是保障內容不透明。");
+    await page.getByLabel("送出演練回應").click();
+    await page.getByText("我需要先知道你會不會一直推銷。").waitFor({ timeout: 30000 });
+
+    await page.getByRole("button", { name: /結束並評分/ }).click();
+    await page.waitForFunction(() => {
+      const rail = document.querySelector('[data-theater-legacy-side-rail="true"]');
+      return rail?.getAttribute("data-theater-legacy-side-rail-score") === "ready";
+    }, null, { timeout: 30000 });
+
+    const readyText = await sideRail.innerText({ timeout: 10000 });
+    push(readyText.includes("評分摘要") && readyText.includes("8"), `${viewportName} side rail renders score summary`);
+    for (const label of ["同理心", "提問力", "清晰度", "異議處理", "締結感"]) {
+      push(readyText.includes(label), `${viewportName} side rail keeps score row ${label}`);
+    }
+    push(readyText.includes("錯失契機・2 項"), `${viewportName} side rail keeps missed-opportunity details summary`);
+    push(readyText.includes("建議說法・2 項"), `${viewportName} side rail keeps improved-phrasing details summary`);
+    push((await sideRail.locator('[data-theater-legacy-score-row="true"]').count()) === 5, `${viewportName} side rail renders five compact score rows`);
+    push(!(await hasHorizontalOverflow(page)), `${viewportName} legacy side rail scored state has no horizontal overflow`);
+
+    await page.screenshot({
+      path: resolve(screenshotDir, `legacy-side-rail-scored-${viewportName}.png`),
+      fullPage: true,
+    });
+  } finally {
+    await context.close();
+  }
+}
+
+async function mockLegacyProviderRoutes(page) {
+  await page.route("**/api/ai/theater", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "text/plain; charset=utf-8",
+      body: "我需要先知道你會不會一直推銷。如果只是釐清風險，我可以先聽。",
+    });
+  });
+
+  await page.route("**/api/ai/theater/score", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        empathy: 8,
+        questioning: 8,
+        clarity: 9,
+        objectionHandling: 7,
+        closing: 8,
+        missedOpportunities: ["沒有先確認客戶最在意的預算界線。", "可以更早重述客戶的擔心。"],
+        improvedPhrasing: ["我先不談商品，只確認你想避免的風險。", "如果今天只做一件事，我們先把保障缺口排順序。"],
+      }),
+    });
+  });
+}
+
+async function launchBrowser() {
+  const preferredChannel = process.env.PLAYWRIGHT_CHANNEL ?? "msedge";
+  try {
+    return await chromium.launch({ channel: preferredChannel });
+  } catch (error) {
+    if (process.env.PLAYWRIGHT_CHANNEL) throw error;
+    return chromium.launch({ channel: "chrome" });
+  }
+}
+
+function bindConsoleErrors(page) {
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  page.on("pageerror", (error) => consoleErrors.push(error.message));
+}
+
+async function hasHorizontalOverflow(page) {
+  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+}
+
+function push(condition, label, detail = "") {
+  checks.push({ status: condition ? "pass" : "fail", label, detail });
+}
+
+function loadEnvFile(path) {
+  if (!existsSync(path)) return;
+
+  const contents = readFileSync(path, "utf8");
+
+  for (const line of contents.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+
+    const separatorIndex = trimmed.indexOf("=");
+    if (separatorIndex === -1) continue;
+
+    const key = trimmed.slice(0, separatorIndex).trim();
+    const rawValue = trimmed.slice(separatorIndex + 1).trim();
+
+    if (!key || process.env[key] !== undefined) continue;
+
+    process.env[key] = rawValue.replace(/^["']|["']$/g, "");
+  }
+}

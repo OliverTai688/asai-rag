@@ -29,7 +29,6 @@ import { SpotlightTour } from "@/components/demo/spotlight-tour";
 import { Badge } from "@/components/ui/badge";
 import { RouteBStageGraph } from "@/components/theater/route-b-stage-graph";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Sheet,
@@ -479,10 +478,14 @@ function TheaterSimulationContent() {
           </form>
         </main>
 
-        <aside className="min-h-0 space-y-3 overflow-y-auto">
-          <SessionContextPanel session={session} personaInfo={personaInfo} spinSummary={spinSession?.summary?.keyProblems?.[0]} />
-          {score ? <FeedbackPanel score={score} /> : <PendingFeedbackPanel isCompleted={isCompleted} />}
-          <MobileDetailsFallback session={session} personaInfo={personaInfo} score={score} />
+        <aside className="min-h-0 overflow-y-auto">
+          <LegacySessionSideRail
+            isCompleted={isCompleted}
+            personaInfo={personaInfo}
+            score={score}
+            session={session}
+            spinSummary={spinSession?.summary?.keyProblems?.[0]}
+          />
         </aside>
       </div>
     </div>
@@ -4569,45 +4572,93 @@ function TypingTurn() {
   );
 }
 
-function SessionContextPanel({
+function LegacySessionSideRail({
+  isCompleted,
   personaInfo,
+  score,
   session,
   spinSummary,
 }: {
+  isCompleted: boolean;
   personaInfo: ReturnType<typeof theaterService.getPersonaDetails>;
+  score?: TheaterScore;
   session: TheaterSession;
   spinSummary?: string;
 }) {
+  const average = score ? Math.round(SCORE_ITEMS.reduce((sum, item) => sum + score[item.key], 0) / SCORE_ITEMS.length) : null;
+
   return (
-    <Card className="hidden border-hairline shadow-none lg:block">
-      <CardContent className="p-5">
-        <h2 className="text-sm font-semibold text-ink">演練情境</h2>
-        <div className="mt-4 space-y-3">
-          <ContextLine label="Persona" value={personaInfo.label} />
-          <ContextLine label="難度" value={session.difficulty} />
-          <ContextLine label="狀態" value={session.status === "COMPLETED" ? "已完成" : "演練中"} />
+    <section
+      className="divide-y divide-hairline border-y border-hairline bg-paper/50"
+      data-theater-legacy-side-rail="true"
+      data-theater-legacy-side-rail-card-free="true"
+      data-theater-legacy-side-rail-score={score ? "ready" : "pending"}
+    >
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Context</p>
+            <h2 className="mt-1 text-sm font-semibold text-ink">演練情境</h2>
+          </div>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+            <BrainCircuit className="h-4 w-4" />
+          </span>
         </div>
-        <div className="mt-4 rounded-lg border border-hairline bg-muted/20 p-3">
+
+        <div className="mt-4 divide-y divide-hairline border-y border-hairline" data-theater-legacy-context-rows="true">
+          <LegacyContextLine label="Persona" value={personaInfo.label} />
+          <LegacyContextLine label="難度" value={session.difficulty} />
+          <LegacyContextLine label="狀態" value={session.status === "COMPLETED" ? "已完成" : "演練中"} />
+          <LegacyContextLine label="緊張度" value={`${session.tension}%`} />
+        </div>
+
+        <div className="mt-4" data-theater-legacy-trait-rail="true">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Traits</p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {personaInfo.traits.map((trait) => (
-              <span key={trait} className="rounded-full border border-hairline bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
+              <span key={trait} className="rounded-full border border-hairline bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">
                 {trait}
               </span>
             ))}
           </div>
         </div>
-        <details className="group mt-3 rounded-lg border border-hairline">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+
+        <details className="group mt-4 border-y border-hairline" data-theater-legacy-spin-summary="true">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
             <span>SPIN 摘要・{spinSummary ? "已連結" : "無摘要"}</span>
             <ChevronDown className="h-4 w-4 text-muted-foreground transition group-open:rotate-180" />
           </summary>
-          <p className="border-t border-hairline p-3 text-sm leading-6 text-muted-foreground">
+          <p className="border-t border-hairline py-3 text-sm leading-6 text-muted-foreground">
             {spinSummary ?? "這場演練沒有可顯示的 SPIN 摘要。"}
           </p>
         </details>
-      </CardContent>
-    </Card>
+      </div>
+
+      <div className="p-4" data-theater-legacy-feedback-rail="true">
+        {score ? (
+          <LegacyFeedbackSummary average={average ?? 0} score={score} />
+        ) : (
+          <div data-theater-legacy-feedback-pending="true">
+            <div className="flex items-center gap-2">
+              <CircleAlert className="h-4 w-4 text-muted-foreground" />
+              <h2 className="text-sm font-semibold text-ink">評分回饋</h2>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              {isCompleted ? "這場演練尚未取得評分資料。" : "結束演練後會生成摘要分數、錯失契機與建議說法。"}
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function LegacyContextLine({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="text-right text-sm font-semibold text-ink">{value}</span>
+    </div>
   );
 }
 
@@ -4620,84 +4671,54 @@ function ContextLine({ label, value }: { label: string; value: string }) {
   );
 }
 
-function PendingFeedbackPanel({ isCompleted }: { isCompleted: boolean }) {
+function LegacyFeedbackSummary({ average, score }: { average: number; score: TheaterScore }) {
   return (
-    <Card className="hidden border-hairline shadow-none lg:block">
-      <CardContent className="p-5">
-        <div className="flex items-center gap-2">
-          <CircleAlert className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold text-ink">評分回饋</h2>
+    <div data-theater-legacy-feedback-ready="true">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Feedback</p>
+          <h2 className="mt-1 text-sm font-semibold text-ink">評分摘要</h2>
         </div>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          {isCompleted ? "這場演練尚未取得評分資料。" : "結束演練後會生成摘要分數、錯失契機與建議說法。"}
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
+        <span className="text-2xl font-semibold tabular-nums text-ink">{average}</span>
+      </div>
 
-function FeedbackPanel({ score }: { score: TheaterScore }) {
-  const average = Math.round(SCORE_ITEMS.reduce((sum, item) => sum + score[item.key], 0) / SCORE_ITEMS.length);
-  return (
-    <Card className="border-hairline shadow-none">
-      <CardContent className="p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-ink">評分摘要</h2>
-          <span className="text-2xl font-semibold tabular-nums text-ink">{average}</span>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {SCORE_ITEMS.map((item) => (
-            <div key={item.key} className="rounded-lg border border-hairline p-3">
-              <p className="text-xs text-muted-foreground">{item.label}</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-ink">{score[item.key]}</p>
+      <div className="mt-4 divide-y divide-hairline border-y border-hairline" data-theater-legacy-score-rows="true">
+        {SCORE_ITEMS.map((item) => {
+          const value = score[item.key];
+          return (
+            <div key={item.key} className="py-3" data-theater-legacy-score-row="true">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs text-muted-foreground">{item.label}</p>
+                <p className="text-sm font-semibold tabular-nums text-ink">{value}</p>
+              </div>
+              <div className="mt-2 h-1.5 rounded-full bg-muted">
+                <div className="h-1.5 rounded-full bg-ink" style={{ width: `${Math.min(100, Math.max(0, value * 10))}%` }} />
+              </div>
             </div>
-          ))}
-        </div>
-        <FeedbackDetails title={`錯失契機・${score.missedOpportunities.length} 項`} items={score.missedOpportunities} />
-        <FeedbackDetails title={`建議說法・${score.improvedPhrasing.length} 項`} items={score.improvedPhrasing} />
-      </CardContent>
-    </Card>
+          );
+        })}
+      </div>
+
+      <FeedbackDetails title={`錯失契機・${score.missedOpportunities.length} 項`} items={score.missedOpportunities} />
+      <FeedbackDetails title={`建議說法・${score.improvedPhrasing.length} 項`} items={score.improvedPhrasing} />
+    </div>
   );
 }
 
 function FeedbackDetails({ items, title }: { items: string[]; title: string }) {
   return (
-    <details className="group mt-3 rounded-lg border border-hairline">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+    <details className="group mt-3 border-y border-hairline" data-theater-legacy-feedback-details="true">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
         <span>{title}</span>
         <ChevronDown className="h-4 w-4 text-muted-foreground transition group-open:rotate-180" />
       </summary>
-      <ul className="space-y-2 border-t border-hairline p-3">
+      <ul className="space-y-2 border-t border-hairline py-3">
         {items.map((item) => (
           <li key={item} className="text-sm leading-6 text-muted-foreground">
             {item}
           </li>
         ))}
       </ul>
-    </details>
-  );
-}
-
-function MobileDetailsFallback({
-  personaInfo,
-  score,
-  session,
-}: {
-  personaInfo: ReturnType<typeof theaterService.getPersonaDetails>;
-  score?: TheaterScore;
-  session: TheaterSession;
-}) {
-  return (
-    <details className="group rounded-lg border border-hairline bg-card lg:hidden">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
-        <span>演練資訊・{personaInfo.label}</span>
-        <ChevronDown className="h-4 w-4 text-muted-foreground transition group-open:rotate-180" />
-      </summary>
-      <div className="space-y-3 border-t border-hairline p-3">
-        <ContextLine label="難度" value={session.difficulty} />
-        <ContextLine label="緊張度" value={`${session.tension}%`} />
-        {score ? <FeedbackPanel score={score} /> : null}
-      </div>
     </details>
   );
 }

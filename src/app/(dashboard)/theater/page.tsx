@@ -178,6 +178,7 @@ function TheaterListContent() {
   const [routeBSessions, setRouteBSessions] = useState<RouteBEnterableSession[]>([]);
   const [routeBSessionsLoading, setRouteBSessionsLoading] = useState(true);
   const quickstartCreatedRef = useRef(false);
+  const legacySideRailCreatedRef = useRef(false);
 
   const completedSpinSessions = useMemo(() => {
     return spinSessions
@@ -360,6 +361,24 @@ function TheaterListContent() {
 
     router.replace(`/theater/${newSession.id}?demo=quickstart`);
   }, [addTurn, autoCreate, clientIdParam, completeSession, createSession, demoParam, router, spinIdParam, spinSessions, updateTension]);
+
+  useEffect(() => {
+    const shouldAutoCreateLegacy = demoParam === "legacy-side-rail" && autoCreate === "true";
+    if (!shouldAutoCreateLegacy || legacySideRailCreatedRef.current) return;
+
+    const client = clientService.getClientById(clientIdParam ?? "c_wang");
+    legacySideRailCreatedRef.current = true;
+
+    const newSession = createSession({
+      spinSessionId: spinIdParam ?? "legacy-side-rail-spin",
+      clientId: client?.id ?? clientIdParam ?? "c_wang",
+      clientName: client?.name ?? "王大明",
+      personaType: "SKEPTICAL",
+      difficulty: "MEDIUM",
+    });
+
+    router.replace(`/theater/${newSession.id}?demo=legacy-side-rail`);
+  }, [autoCreate, clientIdParam, createSession, demoParam, router, spinIdParam]);
 
   const handleStartSimulation = () => {
     if (!selectedSpin) return;

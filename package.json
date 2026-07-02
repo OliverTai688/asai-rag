@@ -119,6 +119,7 @@
     "theater:home-mode-tabs-ui-qa": "node scripts/theater-home-mode-tabs-ui-qa.mjs",
     "theater:client-build-qa": "node scripts/theater-client-build-qa.mjs",
     "theater:direct-field-qa": "node scripts/theater-direct-field-qa.mjs",
+    "theater:legacy-side-rail-qa": "node scripts/theater-legacy-side-rail-qa.mjs",
     "theater:route-b-handoff-dry-run": "node scripts/theater-route-b-handoff-dry-run.mjs",
     "theater:route-b-orchestration-dry-run": "node scripts/theater-route-b-orchestration-dry-run.mjs",
     "theater:route-b-next-turn-dry-run": "node scripts/theater-route-b-next-turn-dry-run.mjs",
