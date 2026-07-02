@@ -1247,22 +1247,16 @@ export function MeetingWorkspace({
             </div>
           </section>
 
-          <RouteBRedLineContextPanel
-            context={routeBRedLineContext}
-            error={routeBRedLineContextError}
-            isLoading={routeBRedLineContextLoading}
-          />
-
-          <RouteBFeedbackAdvisorContextPanel
-            context={routeBFeedbackAdvisorContext}
-            error={routeBFeedbackAdvisorContextError}
-            isLoading={routeBFeedbackAdvisorContextLoading}
-          />
-
-          <RouteBStateProposalContextPanel
-            context={routeBStateProposalContext}
-            error={routeBStateProposalContextError}
-            isLoading={routeBStateProposalContextLoading}
+          <RouteBMeetingContextDock
+            redLineContext={routeBRedLineContext}
+            redLineError={routeBRedLineContextError}
+            redLineLoading={routeBRedLineContextLoading}
+            feedbackContext={routeBFeedbackAdvisorContext}
+            feedbackError={routeBFeedbackAdvisorContextError}
+            feedbackLoading={routeBFeedbackAdvisorContextLoading}
+            stateContext={routeBStateProposalContext}
+            stateError={routeBStateProposalContextError}
+            stateLoading={routeBStateProposalContextLoading}
           />
 
           <section
@@ -1354,6 +1348,165 @@ export function MeetingWorkspace({
   );
 }
 
+type RouteBMeetingContextDockTab = "red-line" | "feedback" | "state-proposal";
+
+function RouteBMeetingContextDock({
+  redLineContext,
+  redLineError,
+  redLineLoading,
+  feedbackContext,
+  feedbackError,
+  feedbackLoading,
+  stateContext,
+  stateError,
+  stateLoading,
+}: {
+  redLineContext?: MeetingRouteBRedLineContextDto | null;
+  redLineError?: string | null;
+  redLineLoading: boolean;
+  feedbackContext?: MeetingRouteBFeedbackAdvisorContextDto | null;
+  feedbackError?: string | null;
+  feedbackLoading: boolean;
+  stateContext?: MeetingRouteBStateProposalContextDto | null;
+  stateError?: string | null;
+  stateLoading: boolean;
+}) {
+  const redLineVisible = redLineLoading || Boolean(redLineError) || Boolean(redLineContext);
+  const feedbackVisible = feedbackLoading || Boolean(feedbackError) || Boolean(feedbackContext);
+  const stateVisible = stateLoading || Boolean(stateError) || Boolean(stateContext);
+
+  if (!redLineVisible && !feedbackVisible && !stateVisible) return null;
+
+  const redLineSignalCount =
+    redLineContext?.status === "READY"
+      ? redLineContext.summary.evidenceNeededCount +
+        redLineContext.summary.escalateCount +
+        redLineContext.summary.watchingCount
+      : 0;
+  const feedbackSignalCount =
+    feedbackContext?.status === "READY"
+      ? feedbackContext.summary.confirmedCount +
+        feedbackContext.summary.inferenceCount +
+        feedbackContext.summary.unknownCount
+      : 0;
+  const stateSignalCount =
+    stateContext?.status === "READY"
+      ? stateContext.summary.unknownCount +
+        stateContext.summary.inferenceCount +
+        stateContext.summary.evidenceNeededCount
+      : 0;
+  const totalSignalCount = redLineSignalCount + feedbackSignalCount + stateSignalCount;
+  const activeLoadingCount = [redLineLoading, feedbackLoading, stateLoading].filter(Boolean).length;
+  const hasError = Boolean(redLineError || feedbackError || stateError);
+  const defaultTab: RouteBMeetingContextDockTab =
+    redLineVisible && (redLineLoading || Boolean(redLineError) || redLineSignalCount > 0)
+      ? "red-line"
+      : feedbackVisible && (feedbackLoading || Boolean(feedbackError) || feedbackSignalCount > 0)
+        ? "feedback"
+        : stateVisible
+          ? "state-proposal"
+          : "red-line";
+
+  return (
+    <section
+      data-testid="meeting-route-b-context-dock"
+      data-route-b-meeting-context-dock
+      data-route-b-meeting-context-card-free="true"
+      className="overflow-hidden border-y border-hairline bg-background"
+    >
+      <div className="flex items-start justify-between gap-3 px-3 py-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <span className="mt-0.5 inline-flex text-[#1A3A6B]" title="劇場回帶">
+            <ShieldCheck className="size-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">劇場回帶</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              Route B 紅線、人物與狀態只作會議補問脈絡，不直接寫入 CRM fact。
+            </p>
+          </div>
+        </div>
+        <Badge variant={hasError ? "destructive" : totalSignalCount ? "warning" : "outline"}>
+          {activeLoadingCount ? `${activeLoadingCount} loading` : `${totalSignalCount} signals`}
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-3 divide-x divide-hairline border-t border-hairline text-[11px] text-muted-foreground">
+        <div className="px-3 py-2">
+          <p className="font-medium text-ink">紅線</p>
+          <p className="mt-1 tabular-nums">{redLineSignalCount}</p>
+        </div>
+        <div className="px-3 py-2">
+          <p className="font-medium text-ink">人物</p>
+          <p className="mt-1 tabular-nums">{feedbackSignalCount}</p>
+        </div>
+        <div className="px-3 py-2">
+          <p className="font-medium text-ink">狀態</p>
+          <p className="mt-1 tabular-nums">{stateSignalCount}</p>
+        </div>
+      </div>
+
+      <Tabs defaultValue={defaultTab} className="gap-0 border-t border-hairline">
+        <TabsList
+          variant="line"
+          data-route-b-meeting-context-tab-rail-card-free="true"
+          className="grid h-10 w-full grid-cols-3 gap-0 rounded-none p-0"
+        >
+          <TabsTrigger
+            value="red-line"
+            disabled={!redLineVisible}
+            aria-label="劇場紅線回帶"
+            title="劇場紅線回帶"
+            className="rounded-none border-0 px-2 text-xs"
+          >
+            <AlertCircle className="size-3.5" aria-hidden="true" />
+            <span>紅線</span>
+            <span className="tabular-nums text-muted-foreground">{redLineSignalCount}</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="feedback"
+            disabled={!feedbackVisible}
+            aria-label="劇場回饋人物脈絡"
+            title="劇場回饋人物脈絡"
+            className="rounded-none border-0 px-2 text-xs"
+          >
+            <Lightbulb className="size-3.5" aria-hidden="true" />
+            <span>人物</span>
+            <span className="tabular-nums text-muted-foreground">{feedbackSignalCount}</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="state-proposal"
+            disabled={!stateVisible}
+            aria-label="劇場狀態回帶"
+            title="劇場狀態回帶"
+            className="rounded-none border-0 px-2 text-xs"
+          >
+            <ListChecks className="size-3.5" aria-hidden="true" />
+            <span>狀態</span>
+            <span className="tabular-nums text-muted-foreground">{stateSignalCount}</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <div className="px-3">
+          <TabsContent value="red-line" className="mt-0">
+            <RouteBRedLineContextPanel context={redLineContext} error={redLineError} isLoading={redLineLoading} />
+          </TabsContent>
+          <TabsContent value="feedback" className="mt-0">
+            <RouteBFeedbackAdvisorContextPanel
+              context={feedbackContext}
+              error={feedbackError}
+              isLoading={feedbackLoading}
+            />
+          </TabsContent>
+          <TabsContent value="state-proposal" className="mt-0">
+            <RouteBStateProposalContextPanel context={stateContext} error={stateError} isLoading={stateLoading} />
+          </TabsContent>
+        </div>
+      </Tabs>
+    </section>
+  );
+}
+
 function RouteBRedLineContextPanel({
   context,
   error,
@@ -1373,7 +1526,11 @@ function RouteBRedLineContextPanel({
   const visibleItems = highlightedItems.length ? highlightedItems : items.slice(0, 3);
 
   return (
-    <section data-testid="meeting-route-b-red-line-context" className="rounded-lg border border-hairline bg-card p-4">
+    <section
+      data-testid="meeting-route-b-red-line-context"
+      data-route-b-meeting-context-panel-card-free="true"
+      className="space-y-3 py-3"
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-ink">劇場紅線回帶</p>
@@ -1387,25 +1544,25 @@ function RouteBRedLineContextPanel({
       </div>
 
       {isLoading ? (
-        <div className="mt-4 rounded-lg border border-hairline bg-paper p-3 text-sm text-muted-foreground">
+        <div className="border-y border-hairline py-3 text-sm text-muted-foreground">
           <Loader2 className="mr-2 inline size-4 animate-spin" aria-hidden="true" />
           正在讀取 owner-scoped 劇場紅線脈絡...
         </div>
       ) : error ? (
-        <div className="mt-4 flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <div className="flex gap-2 border-y border-destructive/30 bg-destructive/5 py-3 text-sm text-destructive">
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>{error}</p>
         </div>
       ) : routeBContext ? (
-        <div className="mt-4 space-y-3">
-          <div className="grid grid-cols-3 gap-2 text-sm">
-            <RailMetric label="待佐證" value={routeBContext.summary.evidenceNeededCount} />
-            <RailMetric label="升級" value={routeBContext.summary.escalateCount} />
-            <RailMetric label="觀察" value={routeBContext.summary.watchingCount} />
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 divide-x divide-hairline border-y border-hairline text-sm">
+            <ContextRailMetric label="待佐證" value={routeBContext.summary.evidenceNeededCount} />
+            <ContextRailMetric label="升級" value={routeBContext.summary.escalateCount} />
+            <ContextRailMetric label="觀察" value={routeBContext.summary.watchingCount} />
           </div>
-          <div className="space-y-2">
+          <div className="divide-y divide-hairline border-y border-hairline">
             {visibleItems.map((item) => (
-              <article key={item.id} className="rounded-lg border border-hairline bg-paper p-3">
+              <article key={item.id} className="py-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={item.actionState === "ESCALATE" ? "warning" : "outline"}>{item.actionState}</Badge>
                   <Badge variant="outline">{item.status === "unknown" ? "待確認" : "推論"}</Badge>
@@ -1423,8 +1580,7 @@ function RouteBRedLineContextPanel({
           </div>
         </div>
       ) : (
-        <EmptyState
-          className="mt-4"
+        <RouteBContextEmpty
           icon={<ShieldCheck className="size-5" aria-hidden="true" />}
           title="尚無可回帶紅線"
           description="目前沒有 owner-scoped Route B feedback review 或 action context；會議筆記仍可照常建立。"
@@ -1456,7 +1612,8 @@ function RouteBStateProposalContextPanel({
     <section
       data-testid="meeting-route-b-state-proposal-context"
       data-route-b-state-proposal-context
-      className="rounded-lg border border-hairline bg-card p-4"
+      data-route-b-meeting-context-panel-card-free="true"
+      className="space-y-3 py-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -1471,25 +1628,25 @@ function RouteBStateProposalContextPanel({
       </div>
 
       {isLoading ? (
-        <div className="mt-4 rounded-lg border border-hairline bg-paper p-3 text-sm text-muted-foreground">
+        <div className="border-y border-hairline py-3 text-sm text-muted-foreground">
           <Loader2 className="mr-2 inline size-4 animate-spin" aria-hidden="true" />
           正在讀取 owner-scoped 劇場狀態提案...
         </div>
       ) : error ? (
-        <div className="mt-4 flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <div className="flex gap-2 border-y border-destructive/30 bg-destructive/5 py-3 text-sm text-destructive">
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>{error}</p>
         </div>
       ) : routeBContext ? (
-        <div className="mt-4 space-y-3">
-          <div className="grid grid-cols-3 gap-2 text-sm">
-            <RailMetric label="待確認" value={routeBContext.summary.unknownCount} />
-            <RailMetric label="推論" value={routeBContext.summary.inferenceCount} />
-            <RailMetric label="需佐證" value={routeBContext.summary.evidenceNeededCount} />
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 divide-x divide-hairline border-y border-hairline text-sm">
+            <ContextRailMetric label="待確認" value={routeBContext.summary.unknownCount} />
+            <ContextRailMetric label="推論" value={routeBContext.summary.inferenceCount} />
+            <ContextRailMetric label="需佐證" value={routeBContext.summary.evidenceNeededCount} />
           </div>
-          <div className="space-y-2">
+          <div className="divide-y divide-hairline border-y border-hairline">
             {visibleItems.map((item) => (
-              <article key={item.id} className="rounded-lg border border-hairline bg-paper p-3">
+              <article key={item.id} className="py-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={item.status === "unknown" ? "warning" : "outline"}>
                     {item.status === "unknown" ? "待確認" : "推論"}
@@ -1500,7 +1657,7 @@ function RouteBStateProposalContextPanel({
                 <p className="mt-2 text-sm font-medium leading-6 text-ink">{item.label}</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.detail}</p>
                 {item.followUpQuestion || item.evidenceNeeded ? (
-                  <div className="mt-2 rounded-md border border-hairline bg-card px-2 py-1.5 text-xs leading-5 text-muted-foreground">
+                  <div className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
                     {item.followUpQuestion ? <p>補問：{item.followUpQuestion}</p> : null}
                     {item.evidenceNeeded ? <p>佐證：{item.evidenceNeeded}</p> : null}
                   </div>
@@ -1516,8 +1673,7 @@ function RouteBStateProposalContextPanel({
           </div>
         </div>
       ) : (
-        <EmptyState
-          className="mt-4"
+        <RouteBContextEmpty
           icon={<ShieldCheck className="size-5" aria-hidden="true" />}
           title="尚無可回帶狀態提案"
           description="目前沒有 owner-scoped Route B state proposal；會議筆記仍可照常建立。"
@@ -1549,7 +1705,8 @@ function RouteBFeedbackAdvisorContextPanel({
     <section
       data-testid="meeting-route-b-feedback-advisor-context"
       data-route-b-feedback-advisor-context
-      className="rounded-lg border border-hairline bg-card p-4"
+      data-route-b-meeting-context-panel-card-free="true"
+      className="space-y-3 py-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -1564,25 +1721,25 @@ function RouteBFeedbackAdvisorContextPanel({
       </div>
 
       {isLoading ? (
-        <div className="mt-4 rounded-lg border border-hairline bg-paper p-3 text-sm text-muted-foreground">
+        <div className="border-y border-hairline py-3 text-sm text-muted-foreground">
           <Loader2 className="mr-2 inline size-4 animate-spin" aria-hidden="true" />
           正在讀取 owner-scoped 劇場回饋人物脈絡...
         </div>
       ) : error ? (
-        <div className="mt-4 flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <div className="flex gap-2 border-y border-destructive/30 bg-destructive/5 py-3 text-sm text-destructive">
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>{error}</p>
         </div>
       ) : routeBContext ? (
-        <div className="mt-4 space-y-3">
-          <div className="grid grid-cols-3 gap-2 text-sm">
-            <RailMetric label="已知" value={routeBContext.summary.confirmedCount} />
-            <RailMetric label="推論" value={routeBContext.summary.inferenceCount} />
-            <RailMetric label="待確認" value={routeBContext.summary.unknownCount} />
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 divide-x divide-hairline border-y border-hairline text-sm">
+            <ContextRailMetric label="已知" value={routeBContext.summary.confirmedCount} />
+            <ContextRailMetric label="推論" value={routeBContext.summary.inferenceCount} />
+            <ContextRailMetric label="待確認" value={routeBContext.summary.unknownCount} />
           </div>
-          <div className="space-y-2">
+          <div className="divide-y divide-hairline border-y border-hairline">
             {visibleItems.map((item) => (
-              <article key={item.id} className="rounded-lg border border-hairline bg-paper p-3">
+              <article key={item.id} className="py-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={item.status === "unknown" ? "warning" : "outline"}>
                     {MEETING_DATA_CLASS_LABEL[item.status === "confirmed" ? "CONFIRMED" : item.status === "inference" ? "INFERENCE" : "UNKNOWN"]}
@@ -1591,7 +1748,7 @@ function RouteBFeedbackAdvisorContextPanel({
                 </div>
                 <p className="mt-2 text-sm font-medium leading-6 text-ink">{item.label}</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.detail}</p>
-                <div className="mt-2 rounded-md border border-hairline bg-card px-2 py-1.5 text-xs leading-5 text-muted-foreground">
+                <div className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
                   <p>補問：{item.followUpQuestion}</p>
                   <p>advisor confirmation required；這不是 relationship graph、client profile 或 CRM fact 寫入。</p>
                 </div>
@@ -1608,8 +1765,7 @@ function RouteBFeedbackAdvisorContextPanel({
           </div>
         </div>
       ) : (
-        <EmptyState
-          className="mt-4"
+        <RouteBContextEmpty
           icon={<ShieldCheck className="size-5" aria-hidden="true" />}
           title="尚無可回帶人物脈絡"
           description="目前沒有 owner-scoped Route B feedback family profile context；會議筆記仍可照常建立。"
@@ -2540,6 +2696,37 @@ function RailMetric({ label, value }: { label: string; value: number }) {
     <div className="rounded-lg border border-hairline bg-paper px-3 py-2">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-lg font-semibold tabular-nums text-ink">{value}</p>
+    </div>
+  );
+}
+
+function ContextRailMetric({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="px-3 py-2">
+      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="mt-1 text-base font-semibold tabular-nums text-ink">{value}</p>
+    </div>
+  );
+}
+
+function RouteBContextEmpty({
+  icon,
+  title,
+  description,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="border-y border-dashed border-hairline py-3 text-sm">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 text-muted-foreground">{icon}</span>
+        <div>
+          <p className="font-semibold text-ink">{title}</p>
+          <p className="mt-1 leading-6 text-muted-foreground">{description}</p>
+        </div>
+      </div>
     </div>
   );
 }

@@ -91,6 +91,21 @@ function runSourceContractAudit() {
   );
   assertIncludes(
     meetingWorkspace,
+    "data-testid=\"meeting-route-b-context-dock\"",
+    "workspace merges Route B meeting contexts into one dock",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-route-b-meeting-context-card-free=\"true\"",
+    "workspace proves Route B meeting context dock is card-free",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-route-b-meeting-context-tab-rail-card-free=\"true\"",
+    "workspace uses a card-free tab rail for Route B contexts",
+  );
+  assertIncludes(
+    meetingWorkspace,
     "theater state proposal",
     "workspace labels state proposals as theater state proposals",
   );

@@ -6,9 +6,18 @@ import { join } from "node:path";
 const root = process.cwd();
 const checks = [];
 const subProofs = [
-  "visit:route-b-state-proposal-context-qa",
-  "meeting:route-b-state-proposal-context-qa",
-  "meeting:route-b-state-proposal-writeback-bridge-qa",
+  {
+    command: "visit:route-b-state-proposal-context-qa",
+    file: "scripts/visit-route-b-state-proposal-context-qa.mjs",
+  },
+  {
+    command: "meeting:route-b-state-proposal-context-qa",
+    file: "scripts/meeting-route-b-state-proposal-context-qa.mjs",
+  },
+  {
+    command: "meeting:route-b-state-proposal-writeback-bridge-qa",
+    file: "scripts/meeting-route-b-state-proposal-writeback-bridge-qa.mjs",
+  },
 ];
 
 for (const script of subProofs) {
@@ -39,7 +48,7 @@ console.log(
       writesVisitPlan: false,
       writesConfirmedCrmFact: false,
       externalRegistryPublicationAttempted: false,
-      subProofs,
+      subProofs: subProofs.map((proof) => proof.command),
       checks: checks.length,
     },
     null,
@@ -48,7 +57,7 @@ console.log(
 );
 
 function runSubProof(script) {
-  const result = spawnSync("pnpm", [script], {
+  const result = spawnSync(process.execPath, [join(root, script.file)], {
     cwd: root,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -56,25 +65,26 @@ function runSubProof(script) {
 
   const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.trim();
   const jsonProof = extractJsonProof(output);
+  const proofLabel = `${script.command} (${script.file})`;
 
-  push(result.status === 0, `sub-proof passes: pnpm ${script}`, `exit=${result.status ?? "null"}`);
+  push(result.status === 0, `sub-proof passes: ${proofLabel}`, `exit=${result.status ?? "null"}`);
 
   if (!jsonProof) {
-    push(false, `sub-proof emits JSON proof: pnpm ${script}`, "missing-json-proof");
+    push(false, `sub-proof emits JSON proof: ${proofLabel}`, "missing-json-proof");
     return;
   }
 
   push(
     jsonProof.status === "pass" || Number.isInteger(jsonProof.checkedCount),
-    `sub-proof JSON status is pass or legacy checked-count proof: pnpm ${script}`,
+    `sub-proof JSON status is pass or legacy checked-count proof: ${proofLabel}`,
     String(jsonProof.status ?? `checkedCount=${jsonProof.checkedCount ?? "missing"}`),
   );
-  push(jsonProof.providerCallAttempted === false, `sub-proof is no-provider: pnpm ${script}`, "providerCallAttempted=false");
-  push(jsonProof.dbConnectionAttempted !== true, `sub-proof does not connect to DB: pnpm ${script}`, "dbConnectionAttempted!==true");
-  push(jsonProof.browserLaunched !== true, `sub-proof does not launch browser: pnpm ${script}`, "browserLaunched!==true");
-  push(jsonProof.writesRelationshipGraph === false, `sub-proof does not write relationship graph: pnpm ${script}`, "writesRelationshipGraph=false");
-  push(jsonProof.writesVisitPlan === false, `sub-proof does not write VisitPlan: pnpm ${script}`, "writesVisitPlan=false");
-  push(jsonProof.writesConfirmedCrmFact === false, `sub-proof does not write confirmed CRM fact: pnpm ${script}`, "writesConfirmedCrmFact=false");
+  push(jsonProof.providerCallAttempted === false, `sub-proof is no-provider: ${proofLabel}`, "providerCallAttempted=false");
+  push(jsonProof.dbConnectionAttempted !== true, `sub-proof does not connect to DB: ${proofLabel}`, "dbConnectionAttempted!==true");
+  push(jsonProof.browserLaunched !== true, `sub-proof does not launch browser: ${proofLabel}`, "browserLaunched!==true");
+  push(jsonProof.writesRelationshipGraph === false, `sub-proof does not write relationship graph: ${proofLabel}`, "writesRelationshipGraph=false");
+  push(jsonProof.writesVisitPlan === false, `sub-proof does not write VisitPlan: ${proofLabel}`, "writesVisitPlan=false");
+  push(jsonProof.writesConfirmedCrmFact === false, `sub-proof does not write confirmed CRM fact: ${proofLabel}`, "writesConfirmedCrmFact=false");
 }
 
 function runSourceContractAudit() {
@@ -134,6 +144,13 @@ function runSourceContractAudit() {
   assertIncludes(notesPage, "requiresConfirmation: true", "meeting notes preserves confirmation guard in DTO fallback");
 
   assertIncludes(meetingWorkspace, "buildRouteBStateProposalNoteDraft", "meeting workspace builds state proposal note draft reminders");
+  assertIncludes(meetingWorkspace, "data-testid=\"meeting-route-b-context-dock\"", "meeting workspace merges Route B context panels into one dock");
+  assertIncludes(meetingWorkspace, "data-route-b-meeting-context-card-free=\"true\"", "meeting workspace marks Route B context dock as card-free");
+  assertIncludes(
+    meetingWorkspace,
+    "data-route-b-meeting-context-tab-rail-card-free=\"true\"",
+    "meeting workspace uses a card-free tab rail for Route B contexts",
+  );
   assertIncludes(meetingWorkspace, "data-testid=\"meeting-route-b-state-proposal-context\"", "meeting workspace renders state proposal context panel");
   assertIncludes(meetingWorkspace, "data-testid=\"meeting-route-b-state-proposal-writeback-bridge\"", "meeting workspace renders writeback preview bridge");
   assertIncludes(meetingWorkspace, "MEETING_WRITEBACK_PREVIEW_CONTEXT", "meeting workspace scopes bridge to writeback preview context");

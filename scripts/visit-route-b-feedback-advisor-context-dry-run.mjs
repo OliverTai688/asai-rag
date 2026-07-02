@@ -11,10 +11,8 @@ mkdirSync(outDir, { recursive: true });
 
 try {
   execFileSync(
-    "pnpm",
+    join(root, "node_modules", ".bin", "tsc"),
     [
-      "exec",
-      "tsc",
       "--target",
       "ES2022",
       "--module",
@@ -41,7 +39,7 @@ try {
     { cwd: root, stdio: "inherit" },
   );
 
-  execFileSync("node", [join(outDir, "scripts", "visit-route-b-feedback-advisor-context-dry-run.js")], {
+  execFileSync(process.execPath, [join(outDir, "scripts", "visit-route-b-feedback-advisor-context-dry-run.js")], {
     cwd: root,
     stdio: "inherit",
   });

@@ -87,6 +87,12 @@ check(!pagePanelBlock.includes("sourcePacketId"), "pre-visit panel does not rend
 check(notesSource.includes("/route-b-feedback-advisor-context"), "notes page fetches feedback advisor endpoint");
 check(notesSource.includes("MeetingRouteBFeedbackAdvisorContextDto"), "notes page passes feedback advisor DTO to MeetingWorkspace");
 check(meetingWorkspaceSource.includes("buildRouteBFeedbackAdvisorNoteDraft"), "MeetingWorkspace merges feedback advisor context into note draft");
+check(meetingWorkspaceSource.includes("data-testid=\"meeting-route-b-context-dock\""), "MeetingWorkspace merges Route B meeting contexts into one dock");
+check(meetingWorkspaceSource.includes("data-route-b-meeting-context-card-free=\"true\""), "MeetingWorkspace marks Route B context dock as card-free");
+check(
+  meetingWorkspaceSource.includes("data-route-b-meeting-context-tab-rail-card-free=\"true\""),
+  "MeetingWorkspace uses a card-free tab rail for Route B contexts",
+);
 check(meetingWorkspaceSource.includes("meeting-route-b-feedback-advisor-context"), "MeetingWorkspace renders feedback advisor context panel");
 check(meetingWorkspaceSource.includes("writesClientProfile: false"), "MeetingWorkspace type proof keeps no client profile write");
 check(meetingWorkspaceSource.includes("writesPolicy: false"), "MeetingWorkspace type proof keeps no policy write");
@@ -103,7 +109,9 @@ check(registryQaSource.includes("pnpm visit:route-b-feedback-advisor-context-qa"
 check(packageSource.includes("\"visit:route-b-feedback-advisor-context-qa\""), "package exposes targeted feedback advisor QA script");
 check(packageSource.includes("\"visit:route-b-feedback-advisor-context-dry-run\""), "package exposes targeted feedback advisor dry-run script");
 
-execFileSync("pnpm", ["visit:route-b-feedback-advisor-context-dry-run"], { stdio: "inherit" });
+execFileSync(process.execPath, [resolve("scripts/visit-route-b-feedback-advisor-context-dry-run.mjs")], {
+  stdio: "inherit",
+});
 
 console.log(
   JSON.stringify(

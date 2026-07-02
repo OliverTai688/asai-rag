@@ -51,6 +51,10 @@ function runSourceContractAudit() {
   assertIncludes(meetingWorkspace, "export interface MeetingRouteBRedLineContextDto", "workspace declares meeting-safe red-line context DTO");
   assertIncludes(meetingWorkspace, "buildRouteBRedLineNoteDraft", "workspace folds red-line context into manual note draft");
   assertIncludes(meetingWorkspace, "mergeInitialNoteDraft", "workspace preserves existing postVisitNotes while appending red-line reminders");
+  assertIncludes(meetingWorkspace, "data-testid=\"meeting-route-b-context-dock\"", "workspace merges Route B meeting context into one dock");
+  assertIncludes(meetingWorkspace, "data-route-b-meeting-context-dock", "workspace marks the Route B meeting context dock");
+  assertIncludes(meetingWorkspace, "data-route-b-meeting-context-card-free=\"true\"", "workspace proves context dock is card-free");
+  assertIncludes(meetingWorkspace, "data-route-b-meeting-context-tab-rail-card-free=\"true\"", "workspace uses a card-free tab rail for Route B context");
   assertIncludes(meetingWorkspace, "data-testid=\"meeting-route-b-red-line-context\"", "workspace renders Route B red-line context panel");
   assertIncludes(meetingWorkspace, "不顯示劇場 session 或人物 raw ID", "workspace explains raw ID suppression");
   assertIncludes(meetingWorkspace, "provider: none", "workspace communicates no-provider posture");
