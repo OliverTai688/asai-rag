@@ -91,7 +91,16 @@ async function runDesktopProof(visitPlanId) {
     const sessionId = await page.getByTestId("meeting-session-id").getAttribute("data-session-id");
     push(Boolean(sessionId), "desktop entrypoint creates meeting session without raw ID input", sessionId ? "session-created" : "missing");
 
-    await page.getByRole("tab", { name: "隨筆" }).click();
+    const captureDockCardFree = await page.getByTestId("meeting-capture-dock").getAttribute("data-meeting-capture-dock-card-free");
+    const captureLaneCardFree = await page.locator('[data-meeting-capture-lane-card-free="true"]').count();
+    const memoryRailCardFree = await page.getByTestId("meeting-memory-rail").getAttribute("data-meeting-memory-rail-card-free");
+    push(captureDockCardFree === "true", "desktop meeting capture dock is card-free");
+    push(captureLaneCardFree >= 1, "desktop meeting capture lane is card-free", `lanes=${captureLaneCardFree}`);
+    push(memoryRailCardFree === "true", "desktop meeting memory rail is card-free");
+
+    await page.getByRole("tab", { name: "隨筆", exact: true }).click();
+    const noteDockCardFree = await page.getByTestId("meeting-note-dock").getAttribute("data-meeting-note-dock-card-free");
+    push(noteDockCardFree === "true", "desktop meeting note dock is card-free");
     await page.getByTestId("meeting-note-input").fill(
       `AMM-005a：客戶確認想先補退休缺口；待確認是否邀請配偶一起評估 ${runId}`,
     );
@@ -100,7 +109,7 @@ async function runDesktopProof(visitPlanId) {
     const noteResponse = await noteResponsePromise;
     push(noteResponse.status() === 201, "desktop appends manual meeting note via BFF", `status=${noteResponse.status()}`);
 
-    await page.getByRole("tab", { name: "會議" }).click();
+    await page.getByRole("tab", { name: "會議", exact: true }).click();
     await page.getByTestId("meeting-transcript-input").fill(
       `AMM-005a final transcript：客戶確認每月可增加保費約一萬元，仍不確定醫療與退休優先順序 ${runId}`,
     );
@@ -125,10 +134,12 @@ async function runDesktopProof(visitPlanId) {
     await page.getByTestId("meeting-summary-headline").waitFor({ timeout: 60000 });
     const turnCount = Number(await page.getByTestId("meeting-turn-count").innerText());
     const providerSafety = await page.getByTestId("meeting-safety-provider").innerText();
+    const turnRowsCardFree = await page.locator('[data-meeting-turn-row-card-free="true"]').count();
     const overflow = await hasHorizontalOverflow(page);
 
     push(turnCount >= 2, "desktop workspace shows persisted turn count", `turns=${turnCount}`);
     push(providerSafety.includes("未嘗試"), "desktop workspace declares provider not attempted", providerSafety);
+    push(turnRowsCardFree >= 1, "desktop meeting turn rows are card-free", `rows=${turnRowsCardFree}`);
     push(!overflow, "desktop meeting workspace has no horizontal overflow");
     push(consoleErrors.filter((error) => error.startsWith("desktop:")).length === 0, "desktop console error count is zero");
 

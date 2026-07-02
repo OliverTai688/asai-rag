@@ -1078,8 +1078,13 @@ export function MeetingWorkspace({
               </Button>
             </div>
 
-            <TabsContent value="meeting" className="mt-4 space-y-4">
-              <div className="rounded-2xl border border-hairline bg-card p-4">
+            <TabsContent value="meeting" className="mt-4">
+              <div
+                data-testid="meeting-capture-dock"
+                data-meeting-capture-dock-card-free="true"
+                className="border-y border-hairline px-3"
+              >
+              <section data-meeting-capture-audio-card-free="true" className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 text-sm font-medium text-ink">
                     <AudioLines className="size-4 text-[#1A3A6B]" aria-hidden="true" />
@@ -1139,9 +1144,9 @@ export function MeetingWorkspace({
                 <p className="mt-2.5 text-xs leading-5 text-muted-foreground">
                   {audioNotice ?? "音檔只會轉成逐字稿、不保存錄音；轉寫後會加入下方會議記錄。"}
                 </p>
-              </div>
+              </section>
 
-              <div className="rounded-2xl border border-hairline bg-card p-4 sm:p-5">
+              <section data-meeting-capture-transcript-card-free="true" className="border-t border-hairline py-3">
                 <CaptureLane
                   icon={<Mic className="size-4" aria-hidden="true" />}
                   label="逐字稿"
@@ -1155,9 +1160,9 @@ export function MeetingWorkspace({
                   onSubmit={() => handleAppendTurn("VOICE_FINAL_TRANSCRIPT")}
                   testId="meeting-transcript-input"
                 />
-              </div>
+              </section>
 
-              <div className="rounded-2xl border border-hairline bg-card p-4 sm:p-5">
+              <section data-meeting-turn-list-card-free="true" className="border-t border-hairline py-3">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <span className="inline-flex text-muted-foreground" title="會議逐字段落 · 自動儲存">
                     <ScrollText className="size-5" aria-hidden="true" />
@@ -1167,7 +1172,7 @@ export function MeetingWorkspace({
                   </span>
                 </div>
                 {transcriptTurns.length ? (
-                  <ol className="space-y-2.5">
+                  <ol className="divide-y divide-hairline border-y border-hairline">
                     {transcriptTurns.map((turn) => (
                       <li key={turn.id}>
                         <TurnCard turn={turn} memories={snapshot?.memories ?? []} />
@@ -1181,11 +1186,17 @@ export function MeetingWorkspace({
                     description="貼上逐字稿，或稍後啟用語音服務。"
                   />
                 )}
+              </section>
               </div>
             </TabsContent>
 
-            <TabsContent value="note" className="mt-4 space-y-4">
-              <div className="rounded-2xl border border-hairline bg-card p-4 sm:p-5">
+            <TabsContent value="note" className="mt-4">
+              <div
+                data-testid="meeting-note-dock"
+                data-meeting-note-dock-card-free="true"
+                className="border-y border-hairline px-3"
+              >
+              <section data-meeting-note-input-card-free="true" className="py-3">
                 <CaptureLane
                   icon={<StickyNote className="size-4" aria-hidden="true" />}
                   label="隨筆"
@@ -1198,8 +1209,9 @@ export function MeetingWorkspace({
                   onSubmit={() => handleAppendTurn("MANUAL_NOTE")}
                   testId="meeting-note-input"
                 />
-              </div>
+              </section>
 
+              <section className="border-t border-hairline py-3">
               {sortedNoteTurns.length ? (
                 <div className="gap-3 sm:columns-2 [&>*]:mb-3">
                   {sortedNoteTurns.map((turn) => (
@@ -1222,6 +1234,8 @@ export function MeetingWorkspace({
                   description="在上方寫下想法，會像便利貼一樣收藏在這裡。"
                 />
               )}
+              </section>
+              </div>
             </TabsContent>
           </Tabs>
 
@@ -1236,7 +1250,8 @@ export function MeetingWorkspace({
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
           <section
             data-testid="meeting-memory-rail"
-            className="flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-card px-4 py-3"
+            data-meeting-memory-rail-card-free="true"
+            className="flex items-center justify-between gap-3 border-y border-hairline bg-background px-3 py-3"
           >
             <span className="inline-flex text-[#1A3A6B]" title="會議重點只保留在你的私人工作區">
               <ShieldCheck className="size-4" aria-hidden="true" />
@@ -2355,10 +2370,10 @@ function CaptureLane({
   testId: string;
 }) {
   return (
-    <div className="flex flex-col rounded-xl border border-hairline bg-paper/60 p-2.5 transition-colors focus-within:border-[#1A3A6B]/40">
+    <div data-meeting-capture-lane-card-free="true" className="flex flex-col">
       <Textarea
         data-testid={testId}
-        className="min-h-32 flex-1 resize-y rounded-lg border-hairline bg-card text-sm leading-6"
+        className="min-h-32 flex-1 resize-y rounded-none border-hairline bg-background text-sm leading-6"
         value={value}
         placeholder={placeholder}
         disabled={disabled}
@@ -2396,8 +2411,9 @@ function TurnCard({ turn, memories }: { turn: MeetingTurnDto; memories: MeetingM
 
   return (
     <article
+      data-meeting-turn-row-card-free="true"
       className={cn(
-        "rounded-lg border border-l-2 border-hairline bg-paper p-3",
+        "border-l-2 py-3 pl-3",
         isTranscript ? "border-l-[#1A3A6B]" : "border-l-hairline",
       )}
     >
