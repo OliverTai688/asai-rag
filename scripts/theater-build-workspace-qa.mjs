@@ -137,6 +137,34 @@ async function assertViewport(browser, viewportName, viewport, isMobile = false)
     push(routeBSessionRequests === 0, `${viewportName} theater build proof does not create Route B session`);
     push(!(await hasHorizontalOverflow(page)), `${viewportName} theater build workspace has no horizontal overflow`);
 
+    await page.getByRole("button", { name: "場域建構包" }).click();
+    const packageSheet = page.locator('[data-theater-build-package-sheet="true"]');
+    await packageSheet.waitFor({ state: "visible", timeout: 10000 });
+    const packageSheetClass = (await packageSheet.getAttribute("class")) ?? "";
+    push(
+      (await packageSheet.getAttribute("data-theater-build-package-sheet-card-free")) === "true" &&
+        !hasCardClass(packageSheetClass),
+      `${viewportName} theater build package sheet is card-free`,
+      packageSheetClass,
+    );
+    push(
+      (await page.locator('[data-theater-build-draft-summary-rail="true"]').count()) === 1,
+      `${viewportName} theater build package summary is a single row rail`,
+    );
+    push(
+      (await page.locator('[data-theater-build-draft-row-card-free="true"]').count()) >= 4,
+      `${viewportName} theater build package summary rows are card-free`,
+    );
+    push(
+      (await page.locator('[data-theater-build-material-rail="true"]').count()) === 1,
+      `${viewportName} theater build material layers are a single row rail`,
+    );
+    push(
+      (await page.locator('[data-theater-build-draft-list-card-free="true"]').count()) >= 3,
+      `${viewportName} theater build material layer rows are card-free`,
+    );
+    push(!(await hasHorizontalOverflow(page)), `${viewportName} theater build package sheet has no horizontal overflow`);
+
     await page.screenshot({
       path: resolve(screenshotDir, `theater-build-workspace-${viewportName}.png`),
       fullPage: true,
@@ -191,6 +219,17 @@ function assertSourceMarkers() {
     'data-theater-build-narrator-preview-card-free="true"',
     'data-theater-build-edge-shadow-card-free="true"',
     'data-theater-build-edge-shadow-row-card-free="true"',
+    'data-theater-build-package-sheet="true"',
+    'data-theater-build-package-sheet-card-free="true"',
+    'data-theater-build-draft-summary-rail="true"',
+    'data-theater-build-draft-summary-rail-card-free="true"',
+    'data-theater-build-draft-row-card-free="true"',
+    'data-theater-build-character-rail-card-free="true"',
+    'data-theater-build-character-row-card-free="true"',
+    'data-theater-build-material-rail="true"',
+    'data-theater-build-material-rail-card-free="true"',
+    'data-theater-build-draft-list-card-free="true"',
+    'data-theater-build-completion-note-card-free="true"',
     'data-family-profile-stage-review="true"',
     'data-meeting-signal-stage-cards="true"',
     'data-meeting-signal-narrator-preview="true"',
@@ -204,6 +243,7 @@ function assertSourceMarkers() {
   }
 
   const flatSlices = [
+    ["TheaterBuildPackageSheet", sliceBetween(source, "<SheetTitle>場域建構包</SheetTitle>", "function PanelSection")],
     ["VisitSourceReviewPanel", sliceBetween(source, "function VisitSourceReviewPanel", "function FamilyProfileStageReview")],
     ["FamilyProfileStageReview", sliceBetween(source, "function FamilyProfileStageReview", "function MeetingSignalStageReview")],
     ["MeetingSignalStageReview", sliceBetween(source, "function MeetingSignalStageReview", "function RelationshipEdgeShadowReadiness")],
@@ -211,6 +251,8 @@ function assertSourceMarkers() {
     ["ClientBuildSourceReviewPanel", sliceBetween(source, "function ClientBuildSourceReviewPanel", "function SourceCountPill")],
     ["SourceCountPill", sliceBetween(source, "function SourceCountPill", "function SourcePreviewList")],
     ["SourcePreviewList", sliceBetween(source, "function SourcePreviewList", "function DraftRow")],
+    ["DraftRow", sliceBetween(source, "function DraftRow", "function DraftList")],
+    ["DraftList", sliceBetween(source, "function DraftList", "function AddMaterialForm")],
   ];
 
   for (const [name, slice] of flatSlices) {
@@ -219,6 +261,22 @@ function assertSourceMarkers() {
     push(
       cardFragments.length === 0,
       `theater build ${name} uses band/row styling instead of card styling`,
+      cardFragments.join(", "),
+    );
+  }
+
+  const strictSheetSlices = [
+    ["TheaterBuildPackageSheet", sliceBetween(source, "<Sheet open={panelOpen}", "function PanelSection")],
+    ["DraftRow", sliceBetween(source, "function DraftRow", "function DraftList")],
+    ["DraftList", sliceBetween(source, "function DraftList", "function AddMaterialForm")],
+  ];
+
+  for (const [name, slice] of strictSheetSlices) {
+    push(Boolean(slice), `theater build source can strictly inspect ${name}`);
+    const cardFragments = getStrictSheetCardFragments(slice);
+    push(
+      cardFragments.length === 0,
+      `theater build ${name} removes sheet mini-card fragments`,
       cardFragments.join(", "),
     );
   }
@@ -239,6 +297,20 @@ function getCardFragments(source) {
   return ["rounded-xl", "rounded-2xl", "shadow-sm", "shadow-md", "shadow-lg", "shadow-xl", "bg-card"].filter(
     (fragment) => source.includes(fragment),
   );
+}
+
+function getStrictSheetCardFragments(source) {
+  return [
+    "rounded-lg",
+    "rounded-xl",
+    "rounded-2xl",
+    "shadow-sm",
+    "shadow-md",
+    "shadow-lg",
+    "shadow-xl",
+    "bg-card",
+    "border border-hairline bg-paper",
+  ].filter((fragment) => source.includes(fragment));
 }
 
 function loadEnvFile(path) {

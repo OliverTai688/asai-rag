@@ -892,9 +892,17 @@ export default function TheaterBuildPage() {
             <SheetDescription>角色、關係、已確認/推論/未知與手動補素材都收在這裡，需要時再展開。</SheetDescription>
           </SheetHeader>
 
-          <div className="space-y-6 px-4 pb-8">
+          <div
+            className="space-y-6 px-4 pb-8"
+            data-theater-build-package-sheet="true"
+            data-theater-build-package-sheet-card-free="true"
+          >
             <PanelSection icon={<Theater className="size-4 text-[#1A3A6B]" />} title="場域概要">
-              <div className="space-y-2">
+              <div
+                className="divide-y divide-hairline border-y border-hairline"
+                data-theater-build-draft-summary-rail="true"
+                data-theater-build-draft-summary-rail-card-free="true"
+              >
                 <DraftRow label="狀態" value={ready ? "可開演" : "待補資料"} tone={ready ? "ok" : "warn"} />
                 <DraftRow label="焦點客戶" value={packet.focusClient ?? "待確認"} />
                 <DraftRow label="演練場景" value={packet.scenario ?? "待確認"} />
@@ -904,9 +912,18 @@ export default function TheaterBuildPage() {
 
             {packet.characters.length ? (
               <PanelSection title="角色">
-                <div className="space-y-2">
+                <div
+                  className="divide-y divide-hairline border-y border-hairline"
+                  data-theater-build-character-rail="true"
+                  data-theater-build-character-rail-card-free="true"
+                >
                   {packet.characters.map((character) => (
-                    <div key={character.id} className="rounded-lg border border-hairline bg-paper px-3 py-2">
+                    <div
+                      key={character.id}
+                      className="py-2"
+                      data-theater-build-character-row="true"
+                      data-theater-build-character-row-card-free="true"
+                    >
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-sm font-semibold text-ink">{character.displayName}</p>
                         <Badge variant="outline">{ROLE_LABEL[character.role]}</Badge>
@@ -923,7 +940,11 @@ export default function TheaterBuildPage() {
             ) : null}
 
             <PanelSection title="素材分層">
-              <div className="grid gap-2">
+              <div
+                className="divide-y divide-hairline border-y border-hairline"
+                data-theater-build-material-rail="true"
+                data-theater-build-material-rail-card-free="true"
+              >
                 <DraftList icon={<CheckCircle2 className="size-3.5 text-[#2E7D32]" />} title="已確認事實" items={packet.confirmedFacts} empty="尚無可採用的確認事實。" />
                 <DraftList icon={<Lightbulb className="size-3.5 text-amber-600" />} title="推論（保留推論語氣）" items={packet.inferredPersona} empty="尚無推論。" />
                 <DraftList icon={<CircleHelp className="size-3.5 text-sky-600" />} title="待確認 / 旁白補問" items={[...packet.unknowns, ...packet.narratorQuestions]} empty="目前沒有待補問項。" />
@@ -938,7 +959,10 @@ export default function TheaterBuildPage() {
 
             <PanelSection icon={<Sparkles className="size-4 text-[#1A3A6B]" />} title="完成建場">
               {completed ? (
-                <p className="rounded-lg border border-hairline bg-paper px-3 py-2 text-sm leading-6 text-muted-foreground">
+                <p
+                  className="border-y border-hairline py-2 text-sm leading-6 text-muted-foreground"
+                  data-theater-build-completion-note-card-free="true"
+                >
                   場域建構包已確認，正在進入 Route B 多角色劇場舞台。
                 </p>
               ) : (
@@ -1403,7 +1427,7 @@ function SourcePreviewList({ empty, items, title }: { empty: string; items: stri
 
 function DraftRow({ label, value, tone }: { label: string; value: string; tone?: "ok" | "warn" }) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-lg border border-hairline bg-paper px-3 py-2">
+    <div className="flex items-start justify-between gap-3 py-2" data-theater-build-draft-row-card-free="true">
       <span className="text-sm text-muted-foreground">{label}</span>
       <span
         className={
@@ -1420,7 +1444,7 @@ function DraftRow({ label, value, tone }: { label: string; value: string; tone?:
 function DraftList({ icon, title, items, empty }: { icon: React.ReactNode; title: string; items: string[]; empty: string }) {
   if (!items.length && !empty) return null;
   return (
-    <div className="rounded-lg border border-hairline bg-paper px-3 py-2">
+    <div className="py-2" data-theater-build-draft-list-card-free="true">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
         {icon}
         {title}
