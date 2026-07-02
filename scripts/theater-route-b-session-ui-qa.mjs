@@ -845,8 +845,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await advisorScopeTabs.waitFor({ state: "visible", timeout: 10000 });
     const groupScopeTab = advisorScopeTabs.getByRole("button", { name: "群聊", exact: true });
     const privateScopeTab = advisorScopeTabs.getByRole("button", { name: "私聊", exact: true });
-    const addresseeSelect = advisorSettings.getByLabel("選擇 Route B 私聊對象");
-    await addresseeSelect.waitFor({ state: "visible", timeout: 10000 });
+    const addresseeRows = advisorSettings.locator('[data-route-b-advisor-addressee-row-list="true"]');
+    await addresseeRows.waitFor({ state: "visible", timeout: 10000 });
+    const selectedAddresseeRow = addresseeRows.locator('[data-route-b-advisor-addressee-row="true"][aria-pressed="true"]');
+    await selectedAddresseeRow.waitFor({ state: "visible", timeout: 10000 });
+    const stateTargetSelect = advisorSettings.getByLabel("選擇 Route B 狀態更新對象");
     push(
       (await advisorSettings.locator('[data-route-b-advisor-scope-tabs="true"]').count()) === 1 &&
         (await advisorScopeTabs.locator('[data-route-b-advisor-scope-tab]').count()) === 2,
@@ -864,7 +867,19 @@ async function assertStageViewport(browser, viewportName, viewport) {
       (await advisorSettings.locator('select[aria-label="選擇 Route B 發話範圍"]').count()) === 0,
       `${viewportName} advisor settings removes scope select chrome`,
     );
-    push((await addresseeSelect.inputValue()) === "character_spouse", `${viewportName} stage-map character click selects decision-maker addressee`);
+    push(
+      (await addresseeRows.count()) === 1 && (await addresseeRows.locator('[data-route-b-advisor-addressee-row="true"]').count()) >= 2,
+      `${viewportName} advisor settings exposes private addressee row selector`,
+    );
+    push(
+      (await selectedAddresseeRow.getAttribute("data-route-b-advisor-addressee-id")) === "character_spouse",
+      `${viewportName} stage-map character click selects decision-maker addressee row`,
+    );
+    push(
+      (await advisorSettings.locator('select[aria-label="選擇 Route B 私聊對象"]').count()) === 0,
+      `${viewportName} advisor settings removes private addressee select chrome`,
+    );
+    push((await stateTargetSelect.inputValue()) === "character_spouse", `${viewportName} stage-map character click syncs state target`);
     push(!(await hasHorizontalOverflow(page)), `${viewportName} composer settings popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
 
