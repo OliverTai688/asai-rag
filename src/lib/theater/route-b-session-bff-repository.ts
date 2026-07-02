@@ -39,6 +39,8 @@ import {
   persistRouteBHandoffDraft,
 } from "@/lib/theater/route-b-session-repository";
 
+const ROUTE_B_APPEND_TURN_TRANSACTION_OPTIONS = { timeout: 60_000 };
+
 export type RouteBSensitivityApproval = {
   reason: string;
   riskAccepted: true;
@@ -514,94 +516,97 @@ export async function appendRouteBAdvisorTurnForMember(
   sessionId: string,
   input: AppendRouteBAdvisorTurnInput,
 ): Promise<AppendRouteBAdvisorTurnResult> {
-  const data = await prisma.$transaction(async (tx): Promise<AppendRouteBAdvisorTurnResult> => {
-    const record = await tx.theaterSession.findFirst({
-      where: {
-        id: sessionId,
-        organizationId: session.organization.id,
-        ownerId: session.user.id,
-        routeBEnabled: true,
-      },
-      include: {
-        characters: true,
-      },
-    });
-
-    if (!record) {
-      return { status: "NOT_FOUND" };
-    }
-
-    const charactersByRouteBId = new Map(record.characters.map((character) => [character.routeBCharacterId, character]));
-    const addressee =
-      input.visibilityScope === "PRIVATE"
-        ? charactersByRouteBId.get(input.addresseeRouteBCharacterId ?? "")
-        : null;
-
-    if (input.visibilityScope === "PRIVATE" && !addressee) {
-      return { status: "INVALID_PRIVATE_ADDRESSEE" };
-    }
-
-    const turnId = `route_b_turn_${randomUUID().replaceAll("-", "")}`;
-    const statePatchTarget = input.statePatch
-      ? charactersByRouteBId.get(input.statePatch.targetRouteBCharacterId)
-      : null;
-
-    if (input.statePatch && !statePatchTarget) {
-      return { status: "INVALID_STATE_PATCH_TARGET" };
-    }
-
-    const statePatch = input.statePatch && statePatchTarget
-      ? buildTheaterRouteBStatePatch({
-          targetCharacterId: statePatchTarget.routeBCharacterId,
-          summary: input.statePatch.summary,
-          factStatus: "INFERENCE",
-          visibilityScope: input.visibilityScope,
-          sourceTurnId: turnId,
-        })
-      : null;
-
-    await tx.theaterTurn.create({
-      data: buildRouteBTurnCreateData({
-        id: turnId,
-        sessionId,
-        actorKind: "ADVISOR",
-        content: input.content,
-        visibilityScope: input.visibilityScope,
-        addresseeCharacterId: addressee?.id ?? null,
-        statePatches: statePatch ? [statePatch] : undefined,
-        metadata: {
-          source: "theater_route_b_advisor_turn",
-          noProviderCall: true,
-          providerCallAttempted: false,
-          requiresConfirmationBeforeCrmWrite: true,
-          writesConfirmedCrmFact: false,
+  const data = await prisma.$transaction(
+    async (tx): Promise<AppendRouteBAdvisorTurnResult> => {
+      const record = await tx.theaterSession.findFirst({
+        where: {
+          id: sessionId,
+          organizationId: session.organization.id,
+          ownerId: session.user.id,
+          routeBEnabled: true,
         },
-      }),
-    });
-
-    if (statePatch) {
-      const sceneState = asRecord(record.sceneState);
-      const statePatches = Array.isArray(sceneState.statePatches) ? sceneState.statePatches : [];
-
-      await tx.theaterSession.update({
-        where: { id: sessionId },
-        data: {
-          sceneState: toInputJson({
-            ...sceneState,
-            statePatches: [...statePatches, statePatch],
-            writesConfirmedCrmFact: false,
-          }),
+        include: {
+          characters: true,
         },
       });
-    }
 
-    const updatedRecord = await tx.theaterSession.findUniqueOrThrow({
-      where: { id: sessionId },
-      include: routeBSessionInclude,
-    });
+      if (!record) {
+        return { status: "NOT_FOUND" };
+      }
 
-    return { status: "CREATED", data: toRouteBSessionSnapshot(updatedRecord) };
-  });
+      const charactersByRouteBId = new Map(record.characters.map((character) => [character.routeBCharacterId, character]));
+      const addressee =
+        input.visibilityScope === "PRIVATE"
+          ? charactersByRouteBId.get(input.addresseeRouteBCharacterId ?? "")
+          : null;
+
+      if (input.visibilityScope === "PRIVATE" && !addressee) {
+        return { status: "INVALID_PRIVATE_ADDRESSEE" };
+      }
+
+      const turnId = `route_b_turn_${randomUUID().replaceAll("-", "")}`;
+      const statePatchTarget = input.statePatch
+        ? charactersByRouteBId.get(input.statePatch.targetRouteBCharacterId)
+        : null;
+
+      if (input.statePatch && !statePatchTarget) {
+        return { status: "INVALID_STATE_PATCH_TARGET" };
+      }
+
+      const statePatch = input.statePatch && statePatchTarget
+        ? buildTheaterRouteBStatePatch({
+            targetCharacterId: statePatchTarget.routeBCharacterId,
+            summary: input.statePatch.summary,
+            factStatus: "INFERENCE",
+            visibilityScope: input.visibilityScope,
+            sourceTurnId: turnId,
+          })
+        : null;
+
+      await tx.theaterTurn.create({
+        data: buildRouteBTurnCreateData({
+          id: turnId,
+          sessionId,
+          actorKind: "ADVISOR",
+          content: input.content,
+          visibilityScope: input.visibilityScope,
+          addresseeCharacterId: addressee?.id ?? null,
+          statePatches: statePatch ? [statePatch] : undefined,
+          metadata: {
+            source: "theater_route_b_advisor_turn",
+            noProviderCall: true,
+            providerCallAttempted: false,
+            requiresConfirmationBeforeCrmWrite: true,
+            writesConfirmedCrmFact: false,
+          },
+        }),
+      });
+
+      if (statePatch) {
+        const sceneState = asRecord(record.sceneState);
+        const statePatches = Array.isArray(sceneState.statePatches) ? sceneState.statePatches : [];
+
+        await tx.theaterSession.update({
+          where: { id: sessionId },
+          data: {
+            sceneState: toInputJson({
+              ...sceneState,
+              statePatches: [...statePatches, statePatch],
+              writesConfirmedCrmFact: false,
+            }),
+          },
+        });
+      }
+
+      const updatedRecord = await tx.theaterSession.findUniqueOrThrow({
+        where: { id: sessionId },
+        include: routeBSessionInclude,
+      });
+
+      return { status: "CREATED", data: toRouteBSessionSnapshot(updatedRecord) };
+    },
+    ROUTE_B_APPEND_TURN_TRANSACTION_OPTIONS,
+  );
 
   return data;
 }

@@ -969,7 +969,11 @@ function RouteBSessionStage({
                   )}
                 </div>
               ) : (
-                <div className="min-h-0 flex-1 overflow-y-auto" data-route-b-stage-lane-panel="private">
+                <div
+                  className="min-h-0 flex-1 overflow-y-auto"
+                  data-route-b-stage-lane-panel="private"
+                  data-route-b-private-character-row-list="true"
+                >
                   {snapshot.characters.map((character) => {
                     const privateTurns = snapshot.turns.filter(
                       (turn) =>
@@ -978,34 +982,58 @@ function RouteBSessionStage({
                     );
 
                     return (
-                      <div key={character.id} className="border-b border-hairline last:border-b-0">
+                      <div
+                        key={character.id}
+                        className="border-b border-hairline last:border-b-0"
+                        data-route-b-private-character-row="true"
+                      >
                         <div className="flex items-center gap-2 px-4 py-2.5">
                           <button
                             type="button"
-                            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md text-left transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                            aria-label={`與 ${character.displayName} 私聊`}
+                            className="flex min-w-0 flex-1 items-center gap-2.5 text-left transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                            data-route-b-private-character-action="true"
                             onClick={() => handlePrivateFocus(character.routeBCharacterId)}
                           >
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
                               <UserRound className="h-4 w-4" />
                             </span>
-                            <span className="truncate text-sm font-semibold text-ink">{character.displayName}</span>
-                            <span className="shrink-0 rounded-full border border-hairline px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                              私聊
+                            <span className="min-w-0 flex-1" data-route-b-private-character-meta="true">
+                              <span className="block truncate text-sm font-semibold text-ink">
+                                {character.displayName}
+                              </span>
+                              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                                私聊・{ROUTE_B_ROLE_LABEL[character.role] ?? character.role}
+                              </span>
                             </span>
                           </button>
-                          <Tooltip>
-                            <TooltipTrigger
+                          <Popover>
+                            <PopoverTrigger
                               type="button"
                               aria-label={`${character.displayName} 角色提示`}
                               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              data-route-b-private-character-popover="true"
                             >
                               <Info className="h-3.5 w-3.5" />
-                            </TooltipTrigger>
-                            <TooltipContent className="max-w-56 text-xs leading-5">
-                              <span className="font-semibold">{ROUTE_B_ROLE_LABEL[character.role] ?? character.role}</span>
-                              ・{firstRouteBText(character.personaHints) ?? firstRouteBText(character.unknowns) ?? "尚無私聊提示。"}
-                            </TooltipContent>
-                          </Tooltip>
+                            </PopoverTrigger>
+                            <PopoverContent
+                              align="end"
+                              className="w-72 max-w-[calc(100vw-2rem)] p-3 text-xs leading-5"
+                              data-route-b-private-character-popover-content="true"
+                            >
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                                Private cue
+                              </p>
+                              <p className="mt-1 font-semibold text-ink">
+                                {ROUTE_B_ROLE_LABEL[character.role] ?? character.role}
+                              </p>
+                              <p className="mt-2 text-muted-foreground">
+                                {firstRouteBText(character.personaHints) ??
+                                  firstRouteBText(character.unknowns) ??
+                                  "尚無私聊提示。"}
+                              </p>
+                            </PopoverContent>
+                          </Popover>
                         </div>
                         {privateTurns.length ? (
                           <div className="divide-y divide-hairline px-4 pb-3" data-route-b-turn-row-list="private">

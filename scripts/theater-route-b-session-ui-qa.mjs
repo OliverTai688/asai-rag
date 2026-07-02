@@ -19,6 +19,11 @@ const screenshotDir = resolve(
 const dbUrl = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 const handoff = buildRouteBHandoffFixture("route_b_session_ui_qa");
 const seededTranscriptText = "QA transcript row seeded";
+const routeBCommentPrefix = "【情境注記】";
+const seededCommentTextsByViewport = {
+  desktop: "QA 情境注記 desktop",
+  mobile: "QA 情境注記 mobile",
+};
 const checks = [];
 const consoleErrors = [];
 
@@ -73,6 +78,29 @@ async function runProof() {
   });
   push(seededTurn.status === 201, "Route B session UI QA seeds group transcript turn without browser provider action", `status=${seededTurn.status}`);
   pushNoPrivateSentinel(JSON.stringify(seededTurn.body), "seeded group transcript response has no private sentinel");
+
+  const seededPrivateCommentTargetId =
+    created.body?.characters?.find((character) => character.role === "DECISION_MAKER")?.routeBCharacterId ??
+    created.body?.characters?.find((character) => !character.isFocus)?.routeBCharacterId ??
+    created.body?.characters?.[0]?.routeBCharacterId ??
+    null;
+  push(Boolean(seededPrivateCommentTargetId), "Route B session UI QA resolves private comment target");
+
+  if (seededPrivateCommentTargetId) {
+    for (const [viewportName, commentText] of Object.entries(seededCommentTextsByViewport)) {
+      const seededComment = await memberPost(`/api/theater/route-b/sessions/${createdSessionId}/turns`, {
+        content: `${routeBCommentPrefix} ${commentText}`,
+        visibilityScope: "PRIVATE",
+        addresseeRouteBCharacterId: seededPrivateCommentTargetId,
+      });
+      push(
+        seededComment.status === 201,
+        `Route B session UI QA seeds ${viewportName} private comment annotation without browser state patch`,
+        `status=${seededComment.status}`,
+      );
+      pushNoPrivateSentinel(JSON.stringify(seededComment.body), `seeded ${viewportName} comment response has no private sentinel`);
+    }
+  }
 
   const browser = await launchBrowser();
   try {
@@ -188,6 +216,44 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(
       (await stageLaneBrowser.locator('[data-route-b-stage-lane-panel="private"]').count()) === 1,
       `${viewportName} stage lane browser renders one private panel`,
+    );
+    const privateCharacterRowList = stageLaneBrowser.locator('[data-route-b-private-character-row-list="true"]');
+    await privateCharacterRowList.waitFor({ state: "visible", timeout: 10000 });
+    const privateCharacterRows = privateCharacterRowList.locator('[data-route-b-private-character-row="true"]');
+    const privateCharacterRowCount = await privateCharacterRows.count();
+    push(privateCharacterRowCount >= 2, `${viewportName} private lane renders character row browser`);
+    push(
+      (await privateCharacterRows.locator('[data-route-b-private-character-action="true"]').count()) ===
+        privateCharacterRowCount,
+      `${viewportName} private character rows keep one primary action each`,
+    );
+    push(
+      (await privateCharacterRows.locator('[data-route-b-private-character-meta="true"]').count()) ===
+        privateCharacterRowCount,
+      `${viewportName} private character rows keep inline metadata`,
+    );
+    const privateCharacterPopovers = privateCharacterRows.locator('[data-route-b-private-character-popover="true"]');
+    push(
+      (await privateCharacterPopovers.count()) === privateCharacterRowCount,
+      `${viewportName} private character rows move cues into icon popovers`,
+    );
+    await privateCharacterPopovers.first().click();
+    const privateCharacterPopoverContent = page.locator('[data-route-b-private-character-popover-content="true"]');
+    await privateCharacterPopoverContent.waitFor({ state: "visible", timeout: 10000 });
+    const privateCharacterPopoverText = await privateCharacterPopoverContent.innerText({ timeout: 10000 });
+    push(
+      /private cue/i.test(privateCharacterPopoverText) && privateCharacterPopoverText.trim().length > 20,
+      `${viewportName} private character popover exposes role cue detail`,
+    );
+    await page.keyboard.press("Escape");
+    push(
+      (await privateCharacterRowList.locator('[class*="rounded-md"], [data-route-b-private-character-pill="true"]').count()) === 0,
+      `${viewportName} private character rows avoid card/pill chrome`,
+    );
+    push(
+      (await privateCharacterRows.locator('[class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) ===
+        0,
+      `${viewportName} private character rows avoid nested card shells`,
     );
     push(
       (await stageLaneBrowser.locator('[data-route-b-stage-lane-panel]').count()) === 1,
@@ -766,15 +832,20 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(!(await hasHorizontalOverflow(page)), `${viewportName} comment settings popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
 
-    const commentText = `QA 情境注記 ${viewportName}`;
-    await commentComposer.locator('[data-route-b-comment-input="true"]').fill(commentText);
-    await commentComposer.locator('[data-route-b-comment-submit="true"]').click();
+    const commentText = seededCommentTextsByViewport[viewportName];
+    const commentInput = commentComposer.locator('[data-route-b-comment-input="true"]');
+    await commentInput.fill(`草稿 ${commentText}`);
+    push(
+      (await commentInput.inputValue()).includes(commentText),
+      `${viewportName} comment composer accepts annotation draft`,
+    );
+    await commentInput.fill("");
     const savedCommentRow = page.locator('[data-route-b-comment-annotation-row="true"]').filter({ hasText: commentText });
     await savedCommentRow.waitFor({ state: "visible", timeout: 10000 });
     const savedCommentRowText = await savedCommentRow.innerText({ timeout: 10000 });
     push(
       savedCommentRowText.includes("情境注記") && savedCommentRowText.includes(commentText) && !savedCommentRowText.includes("【情境注記】"),
-      `${viewportName} saved comment renders as annotation row without persistence prefix`,
+      `${viewportName} seeded comment renders as annotation row without persistence prefix`,
     );
     push(
       (await savedCommentRow.getAttribute("data-provider-call-attempted")) === "false" &&
