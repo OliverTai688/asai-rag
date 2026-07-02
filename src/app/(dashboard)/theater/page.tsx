@@ -28,7 +28,6 @@ import {
 import { QuickstartGuide } from "@/components/demo/quickstart-guide";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { FormattedTime } from "@/components/ui/formatted-time";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -673,54 +672,56 @@ function OutlineModePanel() {
   const segments = theaterFieldBuildOutline.segments;
 
   return (
-    <Card className="border-hairline shadow-none">
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <PanelHeading icon={<Clapperboard className="h-4 w-4" />} title="劇場訪綱建場" />
+    <section className="border-y border-hairline py-5" data-theater-setup-surface="outline" data-theater-setup-card-free="true">
+      <div className="flex items-start justify-between gap-3">
+        <PanelHeading icon={<Clapperboard className="h-4 w-4" />} title="劇場訪綱建場" />
+        <div className="flex shrink-0 items-center gap-2">
           <Badge variant="outline" className="shrink-0 rounded-full tabular-nums">
             {segments.length} 段訪綱
           </Badge>
+          <Popover>
+            <PopoverTrigger
+              type="button"
+              aria-label="多角色演練 Route B 狀態"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hairline text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Info className="h-4 w-4" />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 text-xs leading-5 text-muted-foreground">
+              多角色演練（Route B）尚未啟用，建場完成會先停在可確認的場域建構包。
+            </PopoverContent>
+          </Popover>
         </div>
-        <p className="mt-4 text-sm leading-6 text-muted-foreground">
-          AI 導演訪談員逐段帶出焦點客戶、場景、角色與可能異議，產生可確認的場域建構包；資料不足時只補問，不杜撰。
-        </p>
+      </div>
+      <p className="mt-4 text-sm leading-6 text-muted-foreground">
+        AI 導演訪談員逐段帶出焦點客戶、場景、角色與可能異議，產生可確認的場域建構包；資料不足時只補問，不杜撰。
+      </p>
 
-        <ol className="mt-4 flex flex-wrap gap-2" aria-label="訪綱段落">
-          {segments.map((segment) => (
-            <li key={segment.id}>
-              <Tooltip>
-                <TooltipTrigger
-                  type="button"
-                  className="inline-flex items-center gap-2 rounded-full border border-hairline bg-background py-1.5 pl-1.5 pr-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={`第 ${segment.order + 1} 段・${segment.title}：${segment.goal}`}
-                >
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[11px] font-semibold tabular-nums text-paper">
-                    {segment.order + 1}
-                  </span>
-                  <span className="text-xs font-medium text-ink">{segment.title}</span>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-[220px] leading-5">
-                  {segment.goal}
-                </TooltipContent>
-              </Tooltip>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-3 text-xs leading-5 text-muted-foreground">
-          滑過或聚焦每段看目的。按下方「開始建場」進入訪綱對話。
-        </p>
-
-        <details className="group mt-4 rounded-lg border border-hairline bg-background">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-            <span>多角色演練（Route B）狀態</span>
-            <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
-          </summary>
-          <p className="border-t border-hairline p-4 text-xs leading-5 text-muted-foreground">
-            多角色演練（Route B）尚未啟用，建場完成會先停在可確認的場域建構包。
-          </p>
-        </details>
-      </CardContent>
-    </Card>
+      <ol className="mt-4 flex flex-wrap gap-2" aria-label="訪綱段落">
+        {segments.map((segment) => (
+          <li key={segment.id}>
+            <Tooltip>
+              <TooltipTrigger
+                type="button"
+                className="inline-flex items-center gap-2 rounded-full border border-hairline bg-background py-1.5 pl-1.5 pr-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={`第 ${segment.order + 1} 段・${segment.title}：${segment.goal}`}
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[11px] font-semibold tabular-nums text-paper">
+                  {segment.order + 1}
+                </span>
+                <span className="text-xs font-medium text-ink">{segment.title}</span>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[220px] leading-5">
+                {segment.goal}
+              </TooltipContent>
+            </Tooltip>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-xs leading-5 text-muted-foreground">
+        滑過或聚焦每段看目的。按下方「開始建場」進入訪綱對話。
+      </p>
+    </section>
   );
 }
 
@@ -793,11 +794,14 @@ function InterviewSetupPanel({
   sessions: SpinSession[];
 }) {
   return (
-    <Card className="border-hairline shadow-none">
-      <CardContent className="divide-y divide-hairline p-0">
-        <section className="p-5">
+    <section
+      className="divide-y divide-hairline border-y border-hairline"
+      data-theater-setup-surface="interview"
+      data-theater-setup-card-free="true"
+    >
+        <section className="py-5">
           <PanelHeading icon={<MessageSquare className="h-4 w-4" />} title="資料來源" />
-          <div className="mt-3 grid gap-2">
+          <div className="mt-3 divide-y divide-hairline border-y border-hairline">
             {sessions.length ? (
               sessions.map((session) => (
                 <SpinSourceRow
@@ -808,16 +812,16 @@ function InterviewSetupPanel({
                 />
               ))
             ) : (
-              <div className="rounded-lg border border-dashed border-hairline bg-muted/20 p-5 text-sm leading-6 text-muted-foreground">
+              <div className="border-y border-dashed border-hairline py-5 text-sm leading-6 text-muted-foreground">
                 目前沒有可轉入的摘要。返回上一步，改用「劇場訪綱建場」即可直接開始。
               </div>
             )}
           </div>
         </section>
 
-        <section className="p-5">
+        <section className="py-5">
           <PanelHeading icon={<Target className="h-4 w-4" />} title="演練目標" />
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <div className="mt-3 divide-y divide-hairline border-y border-hairline">
             {GOALS.map((goal) => {
               const active = selectedGoal === goal.id;
               return (
@@ -827,23 +831,40 @@ function InterviewSetupPanel({
                   onClick={() => onSelectGoal(goal.id)}
                   aria-pressed={active}
                   className={cn(
-                    "min-h-20 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    active ? "border-ink bg-ink text-paper" : "border-hairline bg-background hover:bg-muted/30",
+                    "grid min-h-16 gap-2 px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[1fr_auto] sm:items-center",
+                    active ? "bg-ink text-paper" : "hover:bg-muted/20",
                   )}
                 >
-                  <span className="text-sm font-semibold">{goal.label}</span>
-                  <span className={cn("mt-1 block text-xs leading-5", active ? "text-paper/70" : "text-muted-foreground")}>
-                    {goal.summary}
+                  <span className="min-w-0">
+                    <span className="text-sm font-semibold">{goal.label}</span>
+                    <span className={cn("mt-1 block text-xs leading-5", active ? "text-paper/70" : "text-muted-foreground")}>
+                      {goal.summary}
+                    </span>
                   </span>
+                  {active ? <Check className="h-4 w-4 shrink-0" /> : null}
                 </button>
               );
             })}
           </div>
         </section>
 
-        <section className="p-5">
-          <PanelHeading icon={<Settings2 className="h-4 w-4" />} title="難度" />
-          <div className="mt-3 grid rounded-lg border border-hairline bg-muted/20 p-1 sm:grid-cols-3">
+        <section className="py-5">
+          <div className="flex items-center justify-between gap-3">
+            <PanelHeading icon={<Settings2 className="h-4 w-4" />} title="難度" />
+            <Popover>
+              <PopoverTrigger
+                type="button"
+                aria-label="查看自動 persona 推定"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hairline text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <BrainCircuit className="h-4 w-4" />
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80">
+                <PersonaPreview selectedPersona={derivedPersona} />
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="mt-3 grid divide-y divide-hairline border-y border-hairline sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {DIFFICULTIES.map((item) => {
               const active = difficulty === item.value;
               return (
@@ -853,8 +874,8 @@ function InterviewSetupPanel({
                   onClick={() => onSelectDifficulty(item.value)}
                   aria-pressed={active}
                   className={cn(
-                    "min-h-14 rounded-md px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    active ? "bg-paper text-ink ring-1 ring-inset ring-hairline" : "text-muted-foreground hover:text-ink",
+                    "min-h-14 px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active ? "bg-ink text-paper" : "text-muted-foreground hover:bg-muted/20 hover:text-ink",
                   )}
                 >
                   <span className="block text-sm font-semibold">{item.label}</span>
@@ -863,18 +884,8 @@ function InterviewSetupPanel({
               );
             })}
           </div>
-          <details className="group mt-3 rounded-lg border border-hairline bg-background">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-              <span>進階・AI 會依客戶資料自動選 persona</span>
-              <ChevronDown className="h-4 w-4 text-muted-foreground transition group-open:rotate-180" />
-            </summary>
-            <div className="border-t border-hairline p-4">
-              <PersonaPreview selectedPersona={derivedPersona} />
-            </div>
-          </details>
         </section>
-      </CardContent>
-    </Card>
+    </section>
   );
 }
 
@@ -1082,15 +1093,25 @@ function ClientModePanel({
   onSkip: () => void;
 }) {
   return (
-    <Card className="border-hairline shadow-none">
-      <CardContent className="p-5">
-        <PanelHeading icon={<Users className="h-4 w-4" />} title="選一位客戶（選填）" />
-        <p className="mt-4 text-sm leading-6 text-muted-foreground">
-          載入既有客戶後，AI 會把已確認資料帶入建場、只追問缺口；推論不會被當成事實。也可以略過，直接用訪綱建場。
-        </p>
-        <div className="mt-4 grid gap-2">
+    <section className="border-y border-hairline py-5" data-theater-setup-surface="client" data-theater-setup-card-free="true">
+        <div className="flex items-center justify-between gap-3">
+          <PanelHeading icon={<Users className="h-4 w-4" />} title="選一位客戶（選填）" />
+          <Popover>
+            <PopoverTrigger
+              type="button"
+              aria-label="客戶資料建場說明"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hairline text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Info className="h-4 w-4" />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 text-xs leading-5 text-muted-foreground">
+              載入既有客戶後，AI 會把已確認資料帶入建場、只追問缺口；推論不會被當成事實。也可以略過，直接用訪綱建場。
+            </PopoverContent>
+          </Popover>
+        </div>
+        <div className="mt-4 divide-y divide-hairline border-y border-hairline">
           {!clientsLoaded ? (
-            <div className="rounded-lg border border-dashed border-hairline bg-muted/20 p-5 text-sm leading-6 text-muted-foreground">
+            <div className="border-y border-dashed border-hairline py-5 text-sm leading-6 text-muted-foreground">
               載入客戶清單中…
             </div>
           ) : clients.length ? (
@@ -1101,8 +1122,8 @@ function ClientModePanel({
                   key={client.id}
                   type="button"
                   className={cn(
-                    "grid min-h-16 gap-3 rounded-lg border border-hairline p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[1fr_auto] md:items-center",
-                    selected ? "bg-ink text-paper" : "bg-background hover:bg-muted/30",
+                    "grid min-h-16 gap-3 px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[1fr_auto] md:items-center",
+                    selected ? "bg-ink text-paper" : "hover:bg-muted/20",
                   )}
                   onClick={() => onSelect(client.id)}
                   aria-pressed={selected}
@@ -1126,20 +1147,20 @@ function ClientModePanel({
               );
             })
           ) : (
-            <div className="rounded-lg border border-dashed border-hairline bg-muted/20 p-5 text-sm leading-6 text-muted-foreground">
+            <div className="border-y border-dashed border-hairline py-5 text-sm leading-6 text-muted-foreground">
               目前沒有可載入的客戶。可以先略過，直接用訪綱建場。
             </div>
           )}
         </div>
 
         {buildLoading ? (
-          <div className="mt-4 rounded-lg border border-dashed border-hairline bg-muted/20 p-4 text-sm leading-6 text-muted-foreground">
+          <div className="mt-4 border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
             正在整理客戶建場素材…
           </div>
         ) : null}
 
         {buildError ? (
-          <div className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm leading-6 text-destructive">
+          <div className="mt-4 flex items-start gap-2 border-y border-destructive/30 py-3 text-sm leading-6 text-destructive">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{buildError}</span>
           </div>
@@ -1148,7 +1169,7 @@ function ClientModePanel({
         {buildReview ? (
           <ClientBuildReviewPanel review={buildReview} />
         ) : selectedClient ? (
-          <div className="mt-4 rounded-lg border border-hairline bg-muted/20 p-4 text-sm leading-6 text-muted-foreground">
+          <div className="mt-4 border-y border-hairline py-3 text-sm leading-6 text-muted-foreground">
             選擇後會先顯示來源審查，再進入建場頁。
           </div>
         ) : null}
@@ -1160,8 +1181,7 @@ function ClientModePanel({
         >
           略過，直接用訪綱建場 →
         </button>
-      </CardContent>
-    </Card>
+    </section>
   );
 }
 
@@ -1170,7 +1190,7 @@ function ClientBuildReviewPanel({ review }: { review: TheaterClientBuildReview }
   const counts = review.build.sourceSummary.sourceCounts;
 
   return (
-    <div className="mt-4 rounded-lg border border-hairline bg-background p-4">
+    <section className="mt-4 border-y border-hairline py-4" data-theater-client-review-panel="true">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -1183,7 +1203,7 @@ function ClientBuildReviewPanel({ review }: { review: TheaterClientBuildReview }
             這一步只整理可讀的客戶資料，不會把推論寫回 CRM，也不會啟動多角色 Route B。
           </p>
         </div>
-        <div className="grid grid-cols-4 gap-2 text-center">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 md:justify-end">
           <ReviewCount label="關係" value={counts.familyMembers} />
           <ReviewCount label="保單" value={counts.policies} />
           <ReviewCount label="推論" value={counts.aiTags} />
@@ -1192,7 +1212,7 @@ function ClientBuildReviewPanel({ review }: { review: TheaterClientBuildReview }
       </div>
 
       {blocked ? (
-        <div className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm leading-6 text-destructive">
+        <div className="mt-4 flex items-start gap-2 border-y border-destructive/30 py-3 text-sm leading-6 text-destructive">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>高敏感客戶不可從客戶清單直建場；請先建立拜訪準備包，並在準備包進劇場時留下 reason/riskAccepted audit。</span>
         </div>
@@ -1220,18 +1240,18 @@ function ClientBuildReviewPanel({ review }: { review: TheaterClientBuildReview }
       </div>
 
       {review.build.warnings.length ? (
-        <div className="mt-3 flex items-start gap-2 rounded-lg border border-hairline bg-paper p-3 text-xs leading-5 text-muted-foreground">
+        <div className="mt-3 flex items-start gap-2 border-t border-hairline pt-3 text-xs leading-5 text-muted-foreground">
           <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-3" />
           <span>{review.build.warnings.slice(0, 3).join("；")}</span>
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }
 
 function ReviewCount({ label, value }: { label: string; value: number }) {
   return (
-    <div className="min-w-14 rounded-lg border border-hairline bg-paper px-2 py-2">
+    <div className="inline-flex items-baseline gap-1.5">
       <p className="text-base font-semibold tabular-nums text-ink">{value}</p>
       <p className="text-[11px] text-muted-foreground">{label}</p>
     </div>
@@ -1250,7 +1270,7 @@ function ReviewList({
   title: string;
 }) {
   return (
-    <div className="rounded-lg border border-hairline bg-paper p-3">
+    <div className="min-w-0 border-t border-hairline pt-3">
       <div className="flex items-center gap-2">
         {icon}
         <p className="text-sm font-semibold text-ink">{title}</p>
@@ -1292,8 +1312,8 @@ function SpinSourceRow({
     <button
       type="button"
       className={cn(
-        "grid min-h-16 gap-3 rounded-lg border border-hairline p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[1fr_auto] md:items-center",
-        selected ? "bg-ink text-paper" : "bg-background hover:bg-muted/30",
+        "grid min-h-16 gap-3 px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[1fr_auto] md:items-center",
+        selected ? "bg-ink text-paper" : "hover:bg-muted/20",
       )}
       onClick={onSelect}
       aria-pressed={selected}
@@ -1322,7 +1342,7 @@ function SpinSourceRow({
 
 function PersonaPreview({ selectedPersona }: { selectedPersona: TheaterPersonaType | null }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div className="divide-y divide-hairline border-y border-hairline">
       {PERSONA_ORDER.map((persona) => {
         const detail = theaterService.getPersonaDetails(persona);
         const active = persona === selectedPersona;
@@ -1330,8 +1350,8 @@ function PersonaPreview({ selectedPersona }: { selectedPersona: TheaterPersonaTy
           <div
             key={persona}
             className={cn(
-              "rounded-lg border border-hairline p-3",
-              active ? "bg-ink text-paper" : "bg-muted/20 text-ink",
+              "py-3",
+              active ? "bg-ink px-3 text-paper" : "text-ink",
             )}
           >
             <div className="flex items-center justify-between gap-2">

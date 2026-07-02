@@ -125,6 +125,10 @@ async function assertViewport(viewport) {
       (await activePanel.getAttribute("data-theater-source-panel")) === "outline",
       `${viewport.name} theater home renders one active setup panel`,
     );
+    await assertSetupSurface(page, "outline", viewport.name);
+    await assertSetupMode(page, "帶客戶資料建場", "client", viewport.name);
+    await assertSetupMode(page, "從既有訪談轉入", "interview", viewport.name);
+    await assertSetupMode(page, "用劇場訪綱建場", "outline", viewport.name);
     push(
       (await page.locator('[data-theater-launch-dock="true"]').count()) === 1,
       `${viewport.name} theater home keeps one launch dock`,
@@ -156,6 +160,30 @@ async function assertViewport(viewport) {
   } finally {
     await context.close();
   }
+}
+
+async function assertSetupMode(page, tabName, mode, viewportName) {
+  await page.getByRole("button", { name: /返回選方式/ }).click();
+  const modeTabs = page.locator('[data-theater-build-mode-tabs="true"]');
+  await modeTabs.waitFor({ state: "visible", timeout: 10000 });
+  await modeTabs.getByRole("tab", { name: tabName }).click();
+  await page.getByRole("button", { name: /下一步：確認素材/ }).click();
+  await assertSetupSurface(page, mode, viewportName);
+}
+
+async function assertSetupSurface(page, mode, viewportName) {
+  const activePanel = page.locator("[data-theater-source-panel]");
+  await activePanel.waitFor({ state: "visible", timeout: 10000 });
+  push(
+    (await activePanel.getAttribute("data-theater-source-panel")) === mode,
+    `${viewportName} ${mode} setup panel is active`,
+  );
+
+  const setupSurface = activePanel.locator(`[data-theater-setup-surface="${mode}"][data-theater-setup-card-free="true"]`);
+  await setupSurface.waitFor({ state: "visible", timeout: 10000 });
+  push((await setupSurface.count()) === 1, `${viewportName} ${mode} setup panel is card-free`);
+  push((await activePanel.locator(".shadow-none").count()) === 0, `${viewportName} ${mode} setup panel has no Card shadow shell`);
+  push(!(await hasElementHorizontalOverflow(activePanel)), `${viewportName} ${mode} setup panel has no internal horizontal overflow`);
 }
 
 async function ensureEnterableSession() {
