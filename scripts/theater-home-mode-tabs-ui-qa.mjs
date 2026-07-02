@@ -71,6 +71,8 @@ async function assertViewport(viewport) {
     const entryFlow = page.locator('[data-theater-entry-flow="true"]');
     await entryFlow.waitFor({ state: "visible", timeout: 10000 });
     push(await entryFlow.isVisible(), `${viewport.name} theater home renders one entry flow`);
+    await assertHeaderActions(page, viewport.name);
+    await assertSurfaceTabs(page, viewport.name);
 
     const modeTabs = page.locator('[data-theater-build-mode-tabs="true"]');
     await modeTabs.waitFor({ state: "visible", timeout: 10000 });
@@ -142,7 +144,7 @@ async function assertViewport(viewport) {
       fullPage: true,
     });
 
-    await page.getByRole("button", { name: "進入", exact: true }).click();
+    await page.locator('[data-theater-surface-tab="ENTER"]').click();
     const enterRowList = page.locator('[data-theater-enter-row-list="true"]');
     await enterRowList.waitFor({ state: "visible", timeout: 10000 });
     const enterRows = page.locator('[data-theater-enter-row="true"]');
@@ -161,6 +163,80 @@ async function assertViewport(viewport) {
   } finally {
     await context.close();
   }
+}
+
+async function assertHeaderActions(page, viewportName) {
+  const headerActions = page.locator('[data-theater-header-actions="true"]');
+  await headerActions.waitFor({ state: "visible", timeout: 10000 });
+  push((await headerActions.locator('[data-theater-utility-rail="true"]').count()) === 1, `${viewportName} header keeps one utility rail`);
+  const utilityTriggers = headerActions.locator("[data-theater-utility-trigger]");
+  push((await utilityTriggers.count()) === 2, `${viewportName} header keeps two utility icon triggers`);
+
+  for (const triggerName of ["review", "history"]) {
+    const trigger = headerActions.locator(`[data-theater-utility-trigger="${triggerName}"]`);
+    const className = (await trigger.getAttribute("class")) ?? "";
+    push(!className.includes("border-hairline"), `${viewportName} ${triggerName} trigger removes individual bordered button chrome`);
+    push(!className.includes("bg-paper"), `${viewportName} ${triggerName} trigger removes individual paper pill`);
+  }
+
+  const surfaceTabs = headerActions.locator('[data-theater-surface-tabs="true"]');
+  push((await surfaceTabs.count()) === 0, `${viewportName} header actions do not contain surface tabs`);
+  push(!(await hasElementHorizontalOverflow(headerActions)), `${viewportName} header actions have no internal horizontal overflow`);
+
+  await headerActions.locator('[data-theater-utility-trigger="review"]').click();
+  const reviewPopover = page.locator('[data-theater-review-popover="true"]');
+  await reviewPopover.waitFor({ state: "visible", timeout: 10000 });
+  push(
+    (await reviewPopover.getAttribute("data-theater-popover-card-free")) === "true",
+    `${viewportName} review popover is card-free`,
+  );
+  push((await reviewPopover.locator(".rounded-lg").count()) === 0, `${viewportName} review popover has no rounded card rows`);
+  push((await reviewPopover.locator('[data-theater-review-counts="true"]').count()) === 1, `${viewportName} review popover uses inline counts`);
+  push(!(await hasElementHorizontalOverflow(reviewPopover)), `${viewportName} review popover has no internal horizontal overflow`);
+  await page.keyboard.press("Escape");
+
+  await headerActions.locator('[data-theater-utility-trigger="history"]').click();
+  const historyPopover = page.locator('[data-theater-history-popover="true"]');
+  await historyPopover.waitFor({ state: "visible", timeout: 10000 });
+  push(
+    (await historyPopover.getAttribute("data-theater-popover-card-free")) === "true",
+    `${viewportName} history popover is card-free`,
+  );
+  push((await historyPopover.locator(".rounded-lg").count()) === 0, `${viewportName} history popover has no rounded card rows`);
+  push(!(await hasElementHorizontalOverflow(historyPopover)), `${viewportName} history popover has no internal horizontal overflow`);
+  await page.keyboard.press("Escape");
+}
+
+async function assertSurfaceTabs(page, viewportName) {
+  const surfaceTabs = page.locator('[data-theater-surface-tabs="true"]');
+  await surfaceTabs.waitFor({ state: "visible", timeout: 10000 });
+  push((await surfaceTabs.count()) === 1, `${viewportName} theater home keeps one surface tablist`);
+  push((await surfaceTabs.getByRole("tab").count()) === 2, `${viewportName} surface tablist exposes build and enter tabs`);
+  push(
+    (await surfaceTabs.getByRole("tab", { selected: true }).getAttribute("data-theater-surface-tab")) === "BUILD",
+    `${viewportName} surface tablist defaults to build`,
+  );
+  push((await page.locator('[data-theater-surface-panel="BUILD"]').count()) === 1, `${viewportName} build surface panel is visible by default`);
+
+  await surfaceTabs.getByRole("tab", { name: "進入" }).click();
+  const enterPanel = page.locator('[data-theater-surface-panel="ENTER"]');
+  await enterPanel.waitFor({ state: "visible", timeout: 10000 });
+  push(
+    (await surfaceTabs.getByRole("tab", { selected: true }).getAttribute("data-theater-surface-tab")) === "ENTER",
+    `${viewportName} surface tablist switches to enter`,
+  );
+  push((await enterPanel.locator('[data-theater-enter-row-list="true"]').count()) === 1, `${viewportName} enter surface panel shows row list`);
+  push((await page.locator('[data-theater-build-mode-tabs="true"]').count()) === 0, `${viewportName} enter surface hides build-mode tabs`);
+
+  await surfaceTabs.getByRole("tab", { name: "建立" }).click();
+  const buildPanel = page.locator('[data-theater-surface-panel="BUILD"]');
+  await buildPanel.waitFor({ state: "visible", timeout: 10000 });
+  push(
+    (await surfaceTabs.getByRole("tab", { selected: true }).getAttribute("data-theater-surface-tab")) === "BUILD",
+    `${viewportName} surface tablist returns to build`,
+  );
+  push((await buildPanel.locator('[data-theater-build-mode-tabs="true"]').count()) === 1, `${viewportName} build surface restores build-mode tabs`);
+  push(!(await hasElementHorizontalOverflow(surfaceTabs)), `${viewportName} surface tablist has no internal horizontal overflow`);
 }
 
 async function assertSetupMode(page, tabName, mode, viewportName) {

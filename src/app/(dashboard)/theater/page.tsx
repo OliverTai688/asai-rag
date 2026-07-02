@@ -431,61 +431,71 @@ function TheaterListContent() {
           </Tooltip>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-1.5">
-          <ReviewQueuePopover
-            queue={complianceReviewQueue}
-            loading={complianceReviewQueueLoading}
-            error={complianceReviewQueueError}
-            onOpenSession={(sessionId) => router.push(`/theater/${sessionId}`)}
-          />
-          <HistoryPopover sessions={theaterSessions} />
-          <div
-            className="ml-1 inline-flex rounded-full border border-hairline bg-paper p-1"
-            role="group"
-            aria-label="劇場模式"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setSurface("BUILD");
-                setStep(1);
-              }}
-              aria-pressed={surface === "BUILD"}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                surface === "BUILD" ? "bg-ink text-paper" : "text-muted-foreground hover:text-ink",
-              )}
-            >
-              <Clapperboard className="h-4 w-4" />
-              建立
-            </button>
-            <button
-              type="button"
-              onClick={() => setSurface("ENTER")}
-              aria-pressed={surface === "ENTER"}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                surface === "ENTER" ? "bg-ink text-paper" : "text-muted-foreground hover:text-ink",
-              )}
-            >
-              <Play className="h-4 w-4" />
-              進入
-            </button>
+        <div className="flex flex-wrap items-center justify-end gap-1.5" data-theater-header-actions="true">
+          <div className="inline-flex items-center gap-1 border-y border-hairline py-0.5" data-theater-utility-rail="true">
+            <ReviewQueuePopover
+              queue={complianceReviewQueue}
+              loading={complianceReviewQueueLoading}
+              error={complianceReviewQueueError}
+              onOpenSession={(sessionId) => router.push(`/theater/${sessionId}`)}
+            />
+            <HistoryPopover sessions={theaterSessions} />
           </div>
         </div>
       </header>
 
-      {surface === "ENTER" ? (
-        <EnterTheaterView
-          sessions={routeBSessions}
-          loading={routeBSessionsLoading}
-          onBuild={() => {
+      <div
+        className="mx-auto inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-hairline bg-paper p-1"
+        role="tablist"
+        aria-label="劇場模式"
+        data-theater-surface-tabs="true"
+      >
+        <button
+          type="button"
+          role="tab"
+          onClick={() => {
             setSurface("BUILD");
             setStep(1);
           }}
-        />
+          aria-selected={surface === "BUILD"}
+          data-theater-surface-tab="BUILD"
+          className={cn(
+            "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            surface === "BUILD" ? "bg-ink text-paper" : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
+          )}
+        >
+          <Clapperboard className="h-4 w-4" />
+          建立
+        </button>
+        <button
+          type="button"
+          role="tab"
+          onClick={() => setSurface("ENTER")}
+          aria-selected={surface === "ENTER"}
+          data-theater-surface-tab="ENTER"
+          className={cn(
+            "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            surface === "ENTER" ? "bg-ink text-paper" : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
+          )}
+        >
+          <Play className="h-4 w-4" />
+          進入
+        </button>
+      </div>
+
+      {surface === "ENTER" ? (
+        <section data-theater-surface-panel="ENTER">
+          <EnterTheaterView
+            sessions={routeBSessions}
+            loading={routeBSessionsLoading}
+            onBuild={() => {
+              setSurface("BUILD");
+              setStep(1);
+            }}
+          />
+        </section>
       ) : (
-        <div className="flex flex-1 flex-col gap-6">
+        <div className="flex flex-1 flex-col gap-6" data-theater-surface-panel="BUILD">
           <StageRail step={step} onGoStep={setStep} />
 
           <div
@@ -933,7 +943,8 @@ function ReviewQueuePopover({
       <PopoverTrigger
         type="button"
         aria-label={count ? `審閱佇列，${count} 項待審閱` : "審閱佇列"}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-theater-utility-trigger="review"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ShieldCheck className="h-4 w-4" />
         {count > 0 || hasUnmetBoundary ? (
@@ -942,7 +953,13 @@ function ReviewQueuePopover({
           </span>
         ) : null}
       </PopoverTrigger>
-      <PopoverContent side="bottom" align="end" className="max-h-[70vh] w-80 overflow-y-auto">
+      <PopoverContent
+        side="bottom"
+        align="end"
+        className="max-h-[70vh] w-80 overflow-y-auto"
+        data-theater-review-popover="true"
+        data-theater-popover-card-free="true"
+      >
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-semibold text-ink">審閱佇列</p>
           <Badge variant="outline" className="rounded-full">{queue?.status ?? "NO_PROVIDER"}</Badge>
@@ -951,48 +968,48 @@ function ReviewQueuePopover({
           只整理 Route B 待審閱候選，不代表正式法遵處置，也不會發真實通知。
         </p>
 
-        <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 border-y border-hairline py-2" data-theater-review-counts="true">
           <ReviewCount label="待審閱" value={queue?.candidateCount ?? 0} />
           <ReviewCount label="需要佐證" value={queue?.needsEvidenceCount ?? 0} />
           <ReviewCount label="升級候選" value={queue?.escalationCount ?? 0} />
         </div>
 
         {hasUnmetBoundary ? (
-          <p className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-2.5 text-xs leading-5 text-destructive">
+          <p className="flex items-start gap-2 border-y border-destructive/30 py-2.5 text-xs leading-5 text-destructive">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>有安全邊界未確認，請檢查下方清單。</span>
           </p>
         ) : null}
 
         {loading ? (
-          <p className="rounded-lg border border-dashed border-hairline bg-muted/20 p-3 text-sm leading-6 text-muted-foreground">
+          <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
             正在整理待審閱候選…
           </p>
         ) : null}
 
         {error ? (
-          <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm leading-6 text-destructive">
+          <p className="border-y border-destructive/30 py-3 text-sm leading-6 text-destructive">
             {error}
           </p>
         ) : null}
 
         {!loading && !error && items.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-hairline bg-muted/20 p-3 text-sm leading-6 text-muted-foreground">
+          <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
             目前沒有待審閱候選。
           </p>
         ) : null}
 
         {items.length ? (
-          <div className="space-y-2">
+          <div className="divide-y divide-hairline border-y border-hairline" data-theater-review-row-list="true">
             {items.slice(0, 3).map((item) => (
-              <div key={item.sessionId} className="rounded-lg border border-hairline bg-background p-3">
+              <div key={item.sessionId} className="py-3" data-theater-review-row="true">
                 <div className="flex items-center justify-between gap-2">
                   <p className="truncate text-xs text-muted-foreground">{item.sessionId}</p>
                   <Badge variant="outline" className="rounded-full">{item.candidateCount} 項</Badge>
                 </div>
-                <div className="mt-2 space-y-2">
+                <div className="mt-2 divide-y divide-hairline border-y border-hairline">
                   {item.candidates.slice(0, 2).map((candidate) => (
-                    <div key={candidate.id} className="rounded-md border border-hairline bg-muted/20 p-2">
+                    <div key={candidate.id} className="py-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant={candidate.actionState === "ESCALATE" ? "destructive" : "outline"} className="rounded-full">
                           {candidate.actionState === "ESCALATE" ? "升級候選" : "需要佐證"}
@@ -1044,30 +1061,37 @@ function HistoryPopover({ sessions }: { sessions: TheaterSession[] }) {
       <PopoverTrigger
         type="button"
         aria-label={ordered.length ? `最近演練，${ordered.length} 場` : "最近演練"}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-theater-utility-trigger="history"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <History className="h-4 w-4" />
       </PopoverTrigger>
-      <PopoverContent side="bottom" align="end" className="max-h-[70vh] w-80 overflow-y-auto">
+      <PopoverContent
+        side="bottom"
+        align="end"
+        className="max-h-[70vh] w-80 overflow-y-auto"
+        data-theater-history-popover="true"
+        data-theater-popover-card-free="true"
+      >
         <p className="text-sm font-semibold text-ink">最近演練</p>
         {recent.length ? (
-          <div className="grid gap-1.5">
+          <div className="divide-y divide-hairline border-y border-hairline" data-theater-history-row-list="true">
             {recent.map((session) => (
               <RecentSessionRow key={session.id} session={session} />
             ))}
           </div>
         ) : (
-          <p className="rounded-lg border border-dashed border-hairline bg-muted/20 p-4 text-sm leading-6 text-muted-foreground">
+          <p className="border-y border-dashed border-hairline py-4 text-sm leading-6 text-muted-foreground">
             尚無歷史演練。
           </p>
         )}
         {ordered.length > 5 ? (
-          <details className="group rounded-lg border border-hairline">
-            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between px-3 text-sm font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
+          <details className="group border-y border-hairline">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between text-sm font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
               <span>完整歷史・{ordered.length} 場</span>
               <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
             </summary>
-            <div className="grid gap-1.5 border-t border-hairline p-2">
+            <div className="divide-y divide-hairline border-t border-hairline">
               {ordered.slice(5).map((session) => (
                 <RecentSessionRow key={session.id} session={session} compact />
               ))}
@@ -1475,9 +1499,10 @@ function RecentSessionRow({ compact, session }: { compact?: boolean; session: Th
     <a
       href={`/theater/${session.id}`}
       className={cn(
-        "grid min-h-11 gap-1 rounded-lg border border-hairline p-3 transition hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        compact ? "border-transparent" : "bg-background",
+        "grid min-h-11 gap-1 py-3 transition hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        compact ? "pl-2" : "",
       )}
+      data-theater-history-row="true"
     >
       <span className="flex items-center justify-between gap-2">
         <span className="truncate text-sm font-semibold text-ink">{session.clientName}</span>
