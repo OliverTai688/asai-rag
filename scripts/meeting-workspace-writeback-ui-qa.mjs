@@ -90,6 +90,14 @@ async function runDesktopProof(visitPlanId) {
     const sessionId = await page.getByTestId("meeting-session-id").getAttribute("data-session-id");
     push(Boolean(sessionId), "desktop writeback proof creates/resumes meeting session", sessionId ? "session-created" : "missing");
 
+    const actionDockCardFree = await page.getByTestId("meeting-action-dock").getAttribute("data-meeting-action-dock-card-free");
+    const actionDockTabRailCardFree = await page
+      .locator('[data-meeting-action-dock-tab-rail-card-free="true"]')
+      .count();
+    push(actionDockCardFree === "true", "desktop meeting action dock is card-free");
+    push(actionDockTabRailCardFree === 1, "desktop meeting action dock uses one card-free tab rail");
+
+    await page.getByRole("tab", { name: /寫回/ }).click();
     const preSummaryPanel = await page.getByTestId("meeting-writeback-panel").innerText();
     push(preSummaryPanel.includes("先生成摘要"), "desktop writeback panel shows summary-required UI state");
 
@@ -124,6 +132,7 @@ async function runDesktopProof(visitPlanId) {
     );
 
     const summaryResponsePromise = waitForMeetingSummaryPostResponse(page);
+    await page.getByRole("tab", { name: /摘要/ }).click();
     await page.getByRole("button", { name: "生成摘要" }).click();
     const summaryResponse = await summaryResponsePromise;
     push(
@@ -132,6 +141,7 @@ async function runDesktopProof(visitPlanId) {
       `status=${summaryResponse.status()}`,
     );
 
+    await page.getByRole("tab", { name: /寫回/ }).click();
     await page.getByTestId("meeting-writeback-candidate").first().waitFor({ timeout: 60000 });
     const candidateCount = await page.getByTestId("meeting-writeback-candidate").count();
     push(candidateCount >= 3, "desktop renders meeting writeback confirmation cards", `cards=${candidateCount}`);
@@ -188,6 +198,7 @@ async function runMobileProof(visitPlanId, sessionId) {
       timeout: 60000,
     });
     await page.getByTestId("meeting-workspace").waitFor({ timeout: 60000 });
+    await page.getByRole("tab", { name: /寫回/ }).click();
     await page.getByTestId("meeting-writeback-candidate").first().waitFor({ timeout: 60000 });
     const overflow = await hasHorizontalOverflow(page);
 
@@ -317,7 +328,7 @@ async function waitForMeetingTurnResponse(page) {
 }
 
 async function appendFinalTranscript(page, text) {
-  await page.getByRole("tab", { name: "會議" }).click();
+  await page.getByRole("tab", { name: "會議", exact: true }).click();
   await page.getByTestId("meeting-transcript-input").fill(text);
   const responsePromise = waitForMeetingTurnResponse(page);
   await page.getByRole("button", { name: "加入 final transcript" }).click();

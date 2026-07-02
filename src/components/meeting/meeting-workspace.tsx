@@ -1259,58 +1259,15 @@ export function MeetingWorkspace({
             stateLoading={routeBStateProposalContextLoading}
           />
 
-          <section
-            data-testid="meeting-summary-panel"
-            className={cn(
-              "rounded-2xl border bg-card p-4 transition-colors",
-              phase === "summarize" ? "border-[#1A3A6B]/40 ring-1 ring-[#1A3A6B]/15" : "border-hairline",
-            )}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex text-[#1A3A6B]" title="會議摘要：自動整理決策、行動與待確認，並標註引用">
-                <FileText className="size-5" aria-hidden="true" />
-              </span>
-              <Button
-                type="button"
-                variant="mono"
-                size="icon"
-                className="rounded-lg"
-                onClick={handleGenerateSummary}
-                disabled={!canSubmit || turnCount === 0}
-                aria-label="生成摘要"
-                title="生成摘要"
-              >
-                {isSummarizing ? (
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Sparkles className="size-4" aria-hidden="true" />
-                )}
-              </Button>
-            </div>
-
-            {summary ? (
-              <SummaryPanel summary={summary} />
-            ) : (
-              <EmptyState
-                className="mt-4"
-                icon={<FileText className="size-5" aria-hidden="true" />}
-                title={turnCount === 0 ? "先加入會議內容" : "整理這場會議"}
-                description={
-                  turnCount === 0
-                    ? EMPTY_SUMMARY_NOTICE
-                    : `已有 ${turnCount} 段記錄，點「生成摘要」整理出決策、行動與待確認。`
-                }
-              />
-            )}
-          </section>
-
-          <RouteBWritebackBridgeDock
+          <MeetingActionDock
+            phase={phase}
+            turnCount={turnCount}
+            summary={summary}
+            canSubmit={canSubmit}
+            isSummarizing={isSummarizing}
+            onGenerateSummary={handleGenerateSummary}
             feedbackBridge={routeBFeedbackAdvisorWritebackBridge}
             stateBridge={routeBStateProposalWritebackBridge}
-          />
-
-          <WritebackPanel
-            summary={summary}
             preview={enrichedWritebackPreview}
             result={writebackResult}
             state={writebackState}
@@ -1376,8 +1333,6 @@ function RouteBMeetingContextDock({
   const feedbackVisible = feedbackLoading || Boolean(feedbackError) || Boolean(feedbackContext);
   const stateVisible = stateLoading || Boolean(stateError) || Boolean(stateContext);
 
-  if (!redLineVisible && !feedbackVisible && !stateVisible) return null;
-
   const redLineSignalCount =
     redLineContext?.status === "READY"
       ? redLineContext.summary.evidenceNeededCount +
@@ -1399,7 +1354,7 @@ function RouteBMeetingContextDock({
   const totalSignalCount = redLineSignalCount + feedbackSignalCount + stateSignalCount;
   const activeLoadingCount = [redLineLoading, feedbackLoading, stateLoading].filter(Boolean).length;
   const hasError = Boolean(redLineError || feedbackError || stateError);
-  const defaultTab: RouteBMeetingContextDockTab =
+  const preferredTab: RouteBMeetingContextDockTab =
     redLineVisible && (redLineLoading || Boolean(redLineError) || redLineSignalCount > 0)
       ? "red-line"
       : feedbackVisible && (feedbackLoading || Boolean(feedbackError) || feedbackSignalCount > 0)
@@ -1407,6 +1362,15 @@ function RouteBMeetingContextDock({
         : stateVisible
           ? "state-proposal"
           : "red-line";
+  const [selectedTab, setSelectedTab] = useState<RouteBMeetingContextDockTab>(preferredTab);
+  const activeTab =
+    (selectedTab === "red-line" && redLineVisible) ||
+    (selectedTab === "feedback" && feedbackVisible) ||
+    (selectedTab === "state-proposal" && stateVisible)
+      ? selectedTab
+      : preferredTab;
+
+  if (!redLineVisible && !feedbackVisible && !stateVisible) return null;
 
   return (
     <section
@@ -1447,7 +1411,11 @@ function RouteBMeetingContextDock({
         </div>
       </div>
 
-      <Tabs defaultValue={defaultTab} className="gap-0 border-t border-hairline">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setSelectedTab(value as RouteBMeetingContextDockTab)}
+        className="gap-0 border-t border-hairline"
+      >
         <TabsList
           variant="line"
           data-route-b-meeting-context-tab-rail-card-free="true"
@@ -1776,6 +1744,238 @@ function RouteBFeedbackAdvisorContextPanel({
   );
 }
 
+type MeetingActionDockTab = "summary" | "evidence" | "writeback";
+
+function MeetingActionDock({
+  phase,
+  turnCount,
+  summary,
+  canSubmit,
+  isSummarizing,
+  onGenerateSummary,
+  feedbackBridge,
+  stateBridge,
+  preview,
+  result,
+  state,
+  error,
+  selectedIds,
+  approvals,
+  onRefresh,
+  onSelectAll,
+  onClear,
+  onToggleCandidate,
+  onUpdateApproval,
+  onSubmit,
+}: {
+  phase: MeetingPhase;
+  turnCount: number;
+  summary: PersistedMeetingSummaryDto | null;
+  canSubmit: boolean;
+  isSummarizing: boolean;
+  onGenerateSummary: () => void;
+  feedbackBridge: MeetingRouteBFeedbackAdvisorWritebackBridge;
+  stateBridge: MeetingRouteBStateProposalWritebackBridge;
+  preview: MeetingWritebackPreviewDto | null;
+  result: MeetingWritebackResultDto | null;
+  state: WritebackState;
+  error: string | null;
+  selectedIds: string[];
+  approvals: Record<string, CandidateApprovalState>;
+  onRefresh: () => void;
+  onSelectAll: () => void;
+  onClear: () => void;
+  onToggleCandidate: (candidateId: string) => void;
+  onUpdateApproval: (candidateId: string, patch: Partial<CandidateApprovalState>) => void;
+  onSubmit: () => void;
+}) {
+  const feedbackVisible =
+    feedbackBridge.status !== "NO_CONTEXT" && feedbackBridge.status !== "NO_FEEDBACK_PROFILE_ITEMS";
+  const stateVisible = stateBridge.status !== "NO_CONTEXT" && stateBridge.status !== "NO_STATE_PROPOSALS";
+  const bridgeVisible = feedbackVisible || stateVisible;
+  const readyPreview = preview?.status === "ready" ? preview : null;
+  const evidenceCount =
+    (feedbackVisible ? feedbackBridge.summary.cardCount : 0) + (stateVisible ? stateBridge.summary.cardCount : 0);
+  const preferredTab: MeetingActionDockTab = !summary || phase === "summarize" ? "summary" : "writeback";
+  const [selectedTab, setSelectedTab] = useState<MeetingActionDockTab>(preferredTab);
+  const activeTab = selectedTab === "evidence" && !bridgeVisible ? preferredTab : selectedTab;
+
+  return (
+    <section
+      data-testid="meeting-action-dock"
+      data-meeting-action-dock-card-free="true"
+      className="overflow-hidden border-y border-hairline bg-background"
+    >
+      <div className="flex items-start justify-between gap-3 px-3 py-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <span className="mt-0.5 inline-flex text-[#1A3A6B]" title="會議行動">
+            <ListChecks className="size-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">會議行動</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              摘要、劇場旁證與寫回確認收在同一流程；人工確認前不直接寫入正式 CRM 事實。
+            </p>
+          </div>
+        </div>
+        <Badge variant={summary ? "success" : "outline"}>{summary ? "summary ready" : `${turnCount} turns`}</Badge>
+      </div>
+
+      <div className="grid grid-cols-3 divide-x divide-hairline border-t border-hairline text-[11px] text-muted-foreground">
+        <div className="px-3 py-2">
+          <p className="font-medium text-ink">摘要</p>
+          <p className="mt-1 tabular-nums">{summary ? 1 : 0}</p>
+        </div>
+        <div className="px-3 py-2">
+          <p className="font-medium text-ink">旁證</p>
+          <p className="mt-1 tabular-nums">{evidenceCount}</p>
+        </div>
+        <div className="px-3 py-2">
+          <p className="font-medium text-ink">寫回</p>
+          <p className="mt-1 tabular-nums">{readyPreview?.candidates.length ?? 0}</p>
+        </div>
+      </div>
+
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setSelectedTab(value as MeetingActionDockTab)}
+        className="gap-0 border-t border-hairline"
+      >
+        <TabsList
+          variant="line"
+          data-meeting-action-dock-tab-rail-card-free="true"
+          className="grid h-10 w-full grid-cols-3 gap-0 rounded-none p-0"
+        >
+          <TabsTrigger
+            value="summary"
+            aria-label="會議摘要"
+            title="會議摘要"
+            className="rounded-none border-0 px-2 text-xs"
+          >
+            <FileText className="size-3.5" aria-hidden="true" />
+            <span>摘要</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="evidence"
+            disabled={!bridgeVisible}
+            aria-label="劇場旁證"
+            title="劇場旁證"
+            className="rounded-none border-0 px-2 text-xs"
+          >
+            <ClipboardList className="size-3.5" aria-hidden="true" />
+            <span>旁證</span>
+            <span className="tabular-nums text-muted-foreground">{evidenceCount}</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="writeback"
+            aria-label="確認寫回"
+            title="確認寫回"
+            className="rounded-none border-0 px-2 text-xs"
+          >
+            <CheckCircle2 className="size-3.5" aria-hidden="true" />
+            <span>寫回</span>
+            <span className="tabular-nums text-muted-foreground">{readyPreview?.candidates.length ?? 0}</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <div className="px-3">
+          <TabsContent value="summary" className="mt-0" keepMounted>
+            <MeetingSummaryActionPanel
+              phase={phase}
+              turnCount={turnCount}
+              summary={summary}
+              canSubmit={canSubmit}
+              isSummarizing={isSummarizing}
+              onGenerateSummary={onGenerateSummary}
+            />
+          </TabsContent>
+          <TabsContent value="evidence" className="mt-0" keepMounted>
+            <RouteBWritebackBridgeDock feedbackBridge={feedbackBridge} stateBridge={stateBridge} />
+          </TabsContent>
+          <TabsContent value="writeback" className="mt-0" keepMounted>
+            <WritebackPanel
+              summary={summary}
+              preview={preview}
+              result={result}
+              state={state}
+              error={error}
+              selectedIds={selectedIds}
+              approvals={approvals}
+              onRefresh={onRefresh}
+              onSelectAll={onSelectAll}
+              onClear={onClear}
+              onToggleCandidate={onToggleCandidate}
+              onUpdateApproval={onUpdateApproval}
+              onSubmit={onSubmit}
+            />
+          </TabsContent>
+        </div>
+      </Tabs>
+    </section>
+  );
+}
+
+function MeetingSummaryActionPanel({
+  phase,
+  turnCount,
+  summary,
+  canSubmit,
+  isSummarizing,
+  onGenerateSummary,
+}: {
+  phase: MeetingPhase;
+  turnCount: number;
+  summary: PersistedMeetingSummaryDto | null;
+  canSubmit: boolean;
+  isSummarizing: boolean;
+  onGenerateSummary: () => void;
+}) {
+  return (
+    <section
+      data-testid="meeting-summary-panel"
+      data-meeting-action-dock-section="summary"
+      data-meeting-action-dock-panel-card-free="true"
+      className={cn("space-y-3 py-3 transition-colors", phase === "summarize" && "border-l-2 border-[#1A3A6B] pl-3")}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex text-[#1A3A6B]" title="會議摘要：自動整理決策、行動與待確認，並標註引用">
+          <FileText className="size-5" aria-hidden="true" />
+        </span>
+        <Button
+          type="button"
+          variant="mono"
+          size="icon"
+          className="rounded-lg"
+          onClick={onGenerateSummary}
+          disabled={!canSubmit || turnCount === 0}
+          aria-label="生成摘要"
+          title="生成摘要"
+        >
+          {isSummarizing ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Sparkles className="size-4" aria-hidden="true" />
+          )}
+        </Button>
+      </div>
+
+      {summary ? (
+        <SummaryPanel summary={summary} />
+      ) : (
+        <RouteBContextEmpty
+          icon={<FileText className="size-5" aria-hidden="true" />}
+          title={turnCount === 0 ? "先加入會議內容" : "整理這場會議"}
+          description={
+            turnCount === 0
+              ? EMPTY_SUMMARY_NOTICE
+              : `已有 ${turnCount} 段記錄，點「生成摘要」整理出決策、行動與待確認。`
+          }
+        />
+      )}
+    </section>
+  );
+}
+
 type RouteBWritebackBridgeDockTab = "feedback" | "state-proposal";
 
 function RouteBWritebackBridgeDock({
@@ -1789,21 +1989,27 @@ function RouteBWritebackBridgeDock({
     feedbackBridge.status !== "NO_CONTEXT" && feedbackBridge.status !== "NO_FEEDBACK_PROFILE_ITEMS";
   const stateVisible = stateBridge.status !== "NO_CONTEXT" && stateBridge.status !== "NO_STATE_PROPOSALS";
 
-  if (!feedbackVisible && !stateVisible) return null;
-
   const feedbackCount = feedbackVisible ? feedbackBridge.summary.cardCount : 0;
   const stateCount = stateVisible ? stateBridge.summary.cardCount : 0;
   const readyCount = [
     feedbackVisible && feedbackBridge.status === "READY_FOR_ADVISOR_REVIEW",
     stateVisible && stateBridge.status === "READY_FOR_ADVISOR_REVIEW",
   ].filter(Boolean).length;
-  const defaultTab: RouteBWritebackBridgeDockTab = feedbackVisible ? "feedback" : "state-proposal";
+  const preferredTab: RouteBWritebackBridgeDockTab = feedbackVisible ? "feedback" : "state-proposal";
+  const [selectedTab, setSelectedTab] = useState<RouteBWritebackBridgeDockTab>(preferredTab);
+  const activeTab =
+    (selectedTab === "feedback" && feedbackVisible) || (selectedTab === "state-proposal" && stateVisible)
+      ? selectedTab
+      : preferredTab;
+
+  if (!feedbackVisible && !stateVisible) return null;
 
   return (
     <section
       data-testid="meeting-route-b-writeback-bridge-dock"
       data-route-b-writeback-bridge-dock
       data-route-b-writeback-bridge-card-free="true"
+      data-meeting-action-dock-section="evidence"
       className="overflow-hidden border-y border-hairline bg-background"
     >
       <div className="flex items-start justify-between gap-3 px-3 py-3">
@@ -1834,7 +2040,11 @@ function RouteBWritebackBridgeDock({
         </div>
       </div>
 
-      <Tabs defaultValue={defaultTab} className="gap-0 border-t border-hairline">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setSelectedTab(value as RouteBWritebackBridgeDockTab)}
+        className="gap-0 border-t border-hairline"
+      >
         <TabsList
           variant="line"
           data-route-b-writeback-bridge-tab-rail-card-free="true"
@@ -2396,7 +2606,7 @@ function SummaryPanel({ summary }: { summary: PersistedMeetingSummaryDto }) {
 
   return (
     <motion.div
-      className="mt-4 space-y-4"
+      className="space-y-4"
       initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: "easeOut" }}
@@ -2454,7 +2664,12 @@ function WritebackPanel({
   const selectedCount = selectedIds.length;
 
   return (
-    <section data-testid="meeting-writeback-panel" className="rounded-2xl border border-hairline bg-card p-4">
+    <section
+      data-testid="meeting-writeback-panel"
+      data-meeting-action-dock-section="writeback"
+      data-meeting-action-dock-panel-card-free="true"
+      className="space-y-3 py-3"
+    >
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex text-[#1A3A6B]" title="寫回確認：選擇摘要項目成為 CRM 候選、洞察或追蹤任務">
           <ListChecks className="size-5" aria-hidden="true" />
@@ -2479,29 +2694,27 @@ function WritebackPanel({
 
       {!summary ? (
         <EmptyState
-          className="mt-4"
           icon={<ClipboardList className="size-5" aria-hidden="true" />}
           title="先生成摘要"
           description="寫回候選只會從已持久化、可引用的會議摘要產生。"
         />
       ) : preview?.status === "summary_required" ? (
         <EmptyState
-          className="mt-4"
           icon={<FileText className="size-5" aria-hidden="true" />}
           title="摘要尚未就緒"
           description="請先生成會議摘要，再回來確認可寫回的項目。"
         />
       ) : isLoading && !readyPreview ? (
-        <div className="mt-4 rounded-lg border border-hairline bg-paper p-4 text-sm text-muted-foreground">
+        <div className="border-y border-hairline py-3 text-sm text-muted-foreground">
           <Loader2 className="mr-2 inline size-4 animate-spin" aria-hidden="true" />
           正在讀取寫回候選...
         </div>
       ) : readyPreview ? (
-        <div className="mt-4 space-y-4">
-          <div className="grid grid-cols-3 gap-2 text-sm">
-            <RailMetric label="決策" value={readyPreview.sourceCounts.decisions} />
-            <RailMetric label="行動" value={readyPreview.sourceCounts.actionItems} />
-            <RailMetric label="待確認" value={readyPreview.sourceCounts.openQuestions} />
+        <div className="space-y-4">
+          <div className="grid grid-cols-3 divide-x divide-hairline border-y border-hairline text-sm">
+            <ContextRailMetric label="決策" value={readyPreview.sourceCounts.decisions} />
+            <ContextRailMetric label="行動" value={readyPreview.sourceCounts.actionItems} />
+            <ContextRailMetric label="待確認" value={readyPreview.sourceCounts.openQuestions} />
           </div>
 
           <div className="flex items-center gap-2">
@@ -2584,7 +2797,6 @@ function WritebackPanel({
         </div>
       ) : (
         <EmptyState
-          className="mt-4"
           icon={<ClipboardList className="size-5" aria-hidden="true" />}
           title="尚未讀取寫回候選"
           description="摘要生成後會自動載入，也可以手動更新。"
@@ -2791,15 +3003,6 @@ function SummaryItemCard({
         <Badge variant="outline">{citations.length} 引用</Badge>
       </div>
       <p className="mt-2 text-sm leading-6 text-ink">{text}</p>
-    </div>
-  );
-}
-
-function RailMetric({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-lg border border-hairline bg-paper px-3 py-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums text-ink">{value}</p>
     </div>
   );
 }

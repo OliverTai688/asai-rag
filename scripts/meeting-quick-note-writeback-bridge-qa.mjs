@@ -63,6 +63,9 @@ function runSourceContractAudit() {
   assertIncludes(notesPage, "meetingQuickNoteResult.writebackBridge.acceptedWorkspaceHref", "notes page links to accepted meeting workspace");
   assertIncludes(notesPage, "CRM fact: no direct write", "notes page shows no direct CRM fact write boundary");
 
+  assertIncludes(meetingWorkspace, "data-testid=\"meeting-action-dock\"", "meeting workspace owns one action dock for summary, evidence, and writeback");
+  assertIncludes(meetingWorkspace, "data-meeting-action-dock-card-free=\"true\"", "meeting action dock is card-free");
+  assertIncludes(meetingWorkspace, "data-meeting-action-dock-tab-rail-card-free=\"true\"", "meeting action dock uses a card-free tab rail");
   assertIncludes(meetingWorkspace, "meeting-writeback-panel", "meeting workspace owns writeback panel");
   assertIncludes(meetingWorkspace, "/writebacks", "meeting workspace calls writeback endpoint");
   assertIncludes(meetingWorkspace, "先生成摘要", "meeting workspace still shows summary-required state");

@@ -725,6 +725,7 @@ function PostVisitNotesWorkspace({
               <p className="text-xs leading-5 text-muted-foreground">
                 先生成可引用摘要，再從 writeback 卡片選 CRM 候選、洞察或追蹤任務。
               </p>
+              <Badge variant="secondary">CRM fact: no direct write</Badge>
               <Button
                 type="button"
                 variant="outline"

@@ -109,6 +109,21 @@ function runSourceContractAudit() {
   );
   assertIncludes(
     meetingWorkspace,
+    "data-testid=\"meeting-action-dock\"",
+    "workspace folds summary, Route B evidence, and writeback into one action dock",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-meeting-action-dock-card-free=\"true\"",
+    "workspace marks the meeting action dock as card-free",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-meeting-action-dock-tab-rail-card-free=\"true\"",
+    "workspace uses a card-free tab rail for meeting actions",
+  );
+  assertIncludes(
+    meetingWorkspace,
     "data-testid=\"meeting-route-b-writeback-bridge-dock\"",
     "workspace merges Route B writeback bridge panels into one dock",
   );
