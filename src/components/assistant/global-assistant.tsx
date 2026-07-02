@@ -16,15 +16,17 @@ import {
   Bot,
   X,
   Sparkles,
-  Zap,
   ArrowRight,
   SquarePen,
   Clock,
   Trash2,
-  MessageSquare
+  MessageSquare,
+  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -342,23 +344,43 @@ export function GlobalAssistant() {
   return (
     <div
       className={cn(
-        "h-full border-r bg-white dark:bg-[#0F2744] transition-all duration-300 overflow-hidden flex flex-col z-30",
-        "border-[#CFD8DC] dark:border-[rgba(144,202,249,0.15)]",
-        isPanelOpen ? "w-80 opacity-100 shadow-xl" : "w-0 opacity-0 border-none"
+        "z-30 flex h-full flex-col overflow-hidden border-r border-hairline bg-background transition-all duration-300 motion-reduce:transition-none",
+        isPanelOpen ? "w-80 opacity-100" : "w-0 border-none opacity-0"
       )}
+      data-global-assistant-panel="true"
+      data-global-assistant-panel-card-free="true"
     >
       <div className="flex flex-col h-full min-w-[20rem]">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#CFD8DC] dark:border-[rgba(144,202,249,0.15)] bg-[#F7FAFF]/80 dark:bg-[#1A3A6B]/20 flex items-center justify-between shrink-0">
+        <div
+          className="flex shrink-0 items-center justify-between border-b border-hairline bg-background px-4 py-3"
+          data-global-assistant-header="true"
+        >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#1A3A6B] flex items-center justify-center text-white shadow-sm">
-              <Bot className="w-5 h-5 text-[#C9A227]" strokeWidth={1.5} />
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-paper text-ink">
+              <Bot className="h-4 w-4" strokeWidth={1.5} />
             </div>
-            <div>
-              <h2 className="text-[14px] font-bold leading-tight text-[#0A2342] dark:text-white">誠問 AI 助手</h2>
-              <p className="text-[9px] font-semibold text-[#546E7A] dark:text-[#90CAF9] uppercase tracking-widest mt-0.5">
-                Sincere Question Copilot
-              </p>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h2 className="truncate text-sm font-semibold leading-tight text-ink">誠問 AI</h2>
+              <Popover>
+                <PopoverTrigger
+                  aria-label="誠問 AI 工作台資訊"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-global-assistant-info-trigger="true"
+                >
+                  <Info className="h-3.5 w-3.5" />
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-72 max-w-[calc(100vw-2rem)] border border-hairline bg-popover p-3 shadow-none"
+                  data-global-assistant-info-popover="true"
+                >
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sincere Question Copilot</p>
+                  <p className="mt-2 text-sm leading-6 text-ink">
+                    {activeClientName ? `目前聚焦：${activeClientName}` : "依目前工作頁面提供摘要、導覽與下一步建議。"}
+                  </p>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -367,8 +389,7 @@ export function GlobalAssistant() {
               size="icon"
               onClick={handleHistoryToggle}
               aria-label={showHistory ? "關閉對話歷史" : "開啟對話歷史"}
-              className={cn("rounded-xl w-8 h-8 text-[#546E7A] hover:text-[#1565C0] hover:bg-[#EBF3FB]", showHistory && "bg-[#EBF3FB] text-[#1565C0]")}
-              title="對話歷史"
+              className={cn("h-8 w-8 rounded-full text-muted-foreground hover:text-ink", showHistory && "bg-paper-2 text-ink")}
             >
               <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
             </Button>
@@ -377,8 +398,7 @@ export function GlobalAssistant() {
               size="icon"
               onClick={handleNewChat}
               aria-label="開始新對話"
-              className="rounded-xl w-8 h-8 text-[#546E7A] hover:text-[#1565C0] hover:bg-[#EBF3FB]"
-              title="新對話"
+              className="h-8 w-8 rounded-full text-muted-foreground hover:text-ink"
             >
               <SquarePen className="w-3.5 h-3.5" strokeWidth={1.5} />
             </Button>
@@ -387,7 +407,7 @@ export function GlobalAssistant() {
               size="icon"
               onClick={() => togglePanel(false)}
               aria-label="關閉誠問 AI 助手"
-              className="rounded-xl w-8 h-8 text-[#546E7A] hover:text-[#0A2342] hover:bg-[#EBF3FB]"
+              className="h-8 w-8 rounded-full text-muted-foreground hover:text-ink"
             >
               <X className="w-3.5 h-3.5" strokeWidth={1.5} />
             </Button>
@@ -400,11 +420,11 @@ export function GlobalAssistant() {
           className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar"
         >
           <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); if (v !== "chat") setShowHistory(false); }} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-4 bg-[#EBF3FB] dark:bg-[#1A3A6B]/30 rounded-xl p-1 h-9">
-              <TabsTrigger value="insights" className="rounded-lg text-xs font-semibold text-[#546E7A] data-[state=active]:bg-white dark:data-[state=active]:bg-[#0F2744] data-[state=active]:text-[#1565C0] data-[state=active]:shadow-sm">
+            <TabsList className="mb-4 grid h-9 w-full grid-cols-2 border-y border-hairline bg-background p-0">
+              <TabsTrigger value="insights" className="rounded-none text-xs font-semibold text-muted-foreground data-[state=active]:bg-ink data-[state=active]:text-paper">
                 AI 洞察
               </TabsTrigger>
-              <TabsTrigger value="chat" className="rounded-lg text-xs font-semibold text-[#546E7A] data-[state=active]:bg-white dark:data-[state=active]:bg-[#0F2744] data-[state=active]:text-[#1565C0] data-[state=active]:shadow-sm">
+              <TabsTrigger value="chat" className="rounded-none text-xs font-semibold text-muted-foreground data-[state=active]:bg-ink data-[state=active]:text-paper">
                 智能對話
               </TabsTrigger>
             </TabsList>
@@ -548,24 +568,22 @@ export function GlobalAssistant() {
         </div>
 
         {/* Input Area */}
-        <div className="p-4 border-t border-[#CFD8DC] dark:border-[rgba(144,202,249,0.15)] space-y-3 bg-white/70 dark:bg-[#0F2744]/70 backdrop-blur-sm shrink-0">
-          {!showHistory && (
-            <div className="flex flex-wrap gap-1.5">
-              {suggestions.map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => handleSend(s.label)}
-                  className="px-3 py-1.5 rounded-full bg-[#F7FAFF] dark:bg-[#1A3A6B]/20 border border-[#CFD8DC] dark:border-[rgba(144,202,249,0.2)] text-[10px] font-semibold text-[#546E7A] dark:text-[#90CAF9] hover:bg-[#EBF3FB] hover:text-[#1565C0] hover:border-[#90CAF9] transition-all flex items-center gap-1.5 text-left"
-                >
-                  <Zap className="w-3 h-3 text-[#C9A227]" strokeWidth={1.5} /> {s.label}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="relative">
+        <div
+          className="shrink-0 border-t border-hairline bg-background px-4 py-3"
+          data-global-assistant-composer="true"
+          data-global-assistant-composer-card-free="true"
+        >
+          <div
+            className="flex items-end gap-2 border-y border-hairline bg-paper py-2"
+            data-global-assistant-command-dock="true"
+            data-global-assistant-command-dock-card-free="true"
+          >
+            {!showHistory && suggestions.length > 0 ? (
+              <AssistantSuggestionPopover suggestions={suggestions} onSelect={handleSend} />
+            ) : null}
             <Textarea
-              placeholder="輸入指令或問題..."
-              className="rounded-2xl border-[#CFD8DC] dark:border-[rgba(144,202,249,0.2)] bg-[#F7FAFF] dark:bg-[#1A3A6B]/20 min-h-[56px] max-h-[120px] pr-12 focus-visible:ring-[#1565C0]/20 focus-visible:border-[#1565C0] py-3.5 text-sm text-[#0A1929] dark:text-[#E8F0FE] placeholder:text-[#546E7A] font-medium resize-none"
+              placeholder="輸入指令或問題"
+              className="min-h-11 max-h-[120px] flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-2 text-sm font-medium text-ink shadow-none placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-0 disabled:bg-transparent"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -578,21 +596,77 @@ export function GlobalAssistant() {
                   handleSend();
                 }
               }}
+              aria-label="輸入誠問 AI 助手訊息"
+              data-global-assistant-input="true"
             />
-            <Button
-              size="icon"
-              aria-label="送出誠問 AI 助手訊息"
-              className={cn(
-                "absolute right-2 bottom-2 w-8 h-8 rounded-xl transition-all",
-                input.trim() ? "bg-[#1A3A6B] text-white scale-100 hover:bg-[#1565C0]" : "scale-0 bg-[#EBF3FB]"
-              )}
-              onClick={() => handleSend()}
-            >
-              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label="送出誠問 AI 助手訊息"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                    disabled={!input.trim() || isTyping}
+                    onClick={() => handleSend()}
+                    data-global-assistant-send="true"
+                  />
+                }
+              >
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </TooltipTrigger>
+              <TooltipContent side="top">送出</TooltipContent>
+            </Tooltip>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function AssistantSuggestionPopover({
+  onSelect,
+  suggestions,
+}: {
+  onSelect: (value: string) => void;
+  suggestions: Array<{ id: string; label: string }>;
+}) {
+  return (
+    <Popover>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              aria-label="開啟建議提示"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-global-assistant-suggestions-trigger="true"
+            />
+          }
+        >
+          <Sparkles className="h-4 w-4" strokeWidth={1.5} />
+        </TooltipTrigger>
+        <TooltipContent side="top">建議提示</TooltipContent>
+      </Tooltip>
+      <PopoverContent
+        align="start"
+        side="top"
+        className="w-72 max-w-[calc(100vw-2rem)] border border-hairline bg-popover p-3 shadow-none"
+        data-global-assistant-suggestions-popover="true"
+      >
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Suggestions</p>
+        <div className="mt-3 divide-y divide-hairline border-y border-hairline" data-global-assistant-suggestions-list="true">
+          {suggestions.map((suggestion) => (
+            <button
+              key={suggestion.id}
+              type="button"
+              className="flex w-full items-center justify-between gap-3 py-2 text-left text-sm text-ink transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => onSelect(suggestion.label)}
+            >
+              <span className="min-w-0 truncate">{suggestion.label}</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -1,0 +1,227 @@
+#!/usr/bin/env node
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+loadEnvFile(".env");
+
+const require = createRequire(`${process.cwd()}/node_modules/playwright-core/`);
+const { chromium } = require("playwright-core");
+
+const baseUrl = process.env.DEMO_QA_BASE_URL ?? process.argv[2] ?? "http://localhost:3000";
+const demoEmail = process.env.DEMO_QA_EMAIL ?? "demo.member@asai.local";
+const screenshotDir = resolve(
+  process.env.DEMO_QA_SCREENSHOT_DIR ?? "docs/06_audits-and-reports/screenshots/modern-ui/assistant-workbench-entry",
+);
+
+const checks = [];
+const consoleErrors = [];
+
+mkdirSync(screenshotDir, { recursive: true });
+
+await runAssistantWorkbenchProof();
+
+for (const check of checks) {
+  const icon = check.status === "pass" ? "PASS" : "FAIL";
+  console.log(`${icon} ${check.label}${check.detail ? ` - ${check.detail}` : ""}`);
+}
+
+if (consoleErrors.length > 0) {
+  console.log(`FAIL Console errors - ${consoleErrors.slice(0, 3).join(" | ")}`);
+  process.exitCode = 1;
+}
+
+if (checks.some((check) => check.status === "fail")) {
+  process.exitCode = 1;
+}
+
+async function runAssistantWorkbenchProof() {
+  const browser = await launchBrowser();
+
+  try {
+    await assertAssistantWorkbench(browser, "desktop", { width: 1440, height: 1000 });
+    await assertAssistantWorkbench(browser, "mobile", { width: 390, height: 844 }, true);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function assertAssistantWorkbench(browser, viewportName, viewport, isMobile = false) {
+  const context = await browser.newContext({
+    viewport,
+    deviceScaleFactor: 2,
+    isMobile,
+    extraHTTPHeaders: {
+      "x-asai-demo-user-email": demoEmail,
+    },
+  });
+  const page = await context.newPage();
+  bindConsoleErrors(page);
+  let assistantChatRequests = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/api/ai/chat")) assistantChatRequests += 1;
+  });
+
+  try {
+    await page.goto(`${baseUrl}/dashboard`, {
+      waitUntil: "networkidle",
+      timeout: 60000,
+    });
+    await page.addStyleTag({
+      content: "nextjs-portal { pointer-events: none !important; }",
+    });
+
+    if (isMobile) {
+      await page.getByLabel("開啟導覽選單").click();
+    }
+
+    const assistantEntry = await firstVisible(page.locator('[data-sidebar-item="ask-asai"]'), 30000);
+    push(
+      (await assistantEntry.getAttribute("data-assistant-scope")) === "member-own-assigned",
+      `${viewportName} assistant entry keeps member-owned assistant scope`,
+    );
+    push(
+      Boolean(await assistantEntry.getAttribute("data-sidebar-boundary")),
+      `${viewportName} assistant entry keeps sidebar data boundary marker`,
+    );
+    await assistantEntry.click();
+
+    const panel = page.locator('[data-global-assistant-panel="true"]');
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-global-assistant-panel="true"]');
+      return node?.className.includes("w-80") && node?.getAttribute("data-global-assistant-panel-card-free") === "true";
+    }, null, { timeout: 30000 });
+    const panelClass = (await panel.getAttribute("class")) ?? "";
+    push(panelClass.includes("border-hairline") && !panelClass.includes("shadow-xl"), `${viewportName} assistant panel is a card-free rail`);
+
+    const header = page.locator('[data-global-assistant-header="true"]');
+    await header.waitFor({ state: "visible", timeout: 10000 });
+    const headerClass = (await header.getAttribute("class")) ?? "";
+    push(headerClass.includes("border-hairline") && headerClass.includes("bg-background"), `${viewportName} assistant header uses semantic flat styling`);
+    push((await header.innerText()).includes("誠問 AI"), `${viewportName} assistant header keeps brand label`);
+
+    const infoTrigger = page.locator('[data-global-assistant-info-trigger="true"]');
+    await infoTrigger.waitFor({ state: "visible", timeout: 10000 });
+    push((await infoTrigger.getAttribute("aria-label")) === "誠問 AI 工作台資訊", `${viewportName} assistant info is behind an icon label`);
+    await infoTrigger.click();
+    const infoPopover = page.locator('[data-global-assistant-info-popover="true"]');
+    await infoPopover.waitFor({ state: "visible", timeout: 10000 });
+    const infoPopoverText = (await infoPopover.textContent({ timeout: 10000 })) ?? "";
+    push(
+      infoPopoverText.includes("Sincere Question Copilot") ||
+        infoPopoverText.includes("下一步建議") ||
+        infoPopoverText.includes("目前聚焦"),
+      `${viewportName} assistant info popover keeps workbench context`,
+    );
+    await page.keyboard.press("Escape");
+
+    const composer = page.locator('[data-global-assistant-composer="true"]');
+    await composer.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await composer.getAttribute("data-global-assistant-composer-card-free")) === "true",
+      `${viewportName} assistant composer declares card-free surface`,
+    );
+    const commandDock = page.locator('[data-global-assistant-command-dock="true"]');
+    const commandDockClass = (await commandDock.getAttribute("class")) ?? "";
+    push(
+      (await commandDock.getAttribute("data-global-assistant-command-dock-card-free")) === "true" &&
+        commandDockClass.includes("border-y") &&
+        !commandDockClass.includes("rounded-"),
+      `${viewportName} assistant command dock is a flat command strip`,
+    );
+
+    const suggestionsTrigger = page.locator('[data-global-assistant-suggestions-trigger="true"]');
+    await suggestionsTrigger.waitFor({ state: "visible", timeout: 10000 });
+    push((await suggestionsTrigger.getAttribute("aria-label")) === "開啟建議提示", `${viewportName} assistant suggestions are collapsed behind an icon`);
+    await suggestionsTrigger.click();
+    const suggestionsPopover = page.locator('[data-global-assistant-suggestions-popover="true"]');
+    await suggestionsPopover.waitFor({ state: "visible", timeout: 10000 });
+    push((await suggestionsPopover.locator('[data-global-assistant-suggestions-list="true"] button').count()) > 0, `${viewportName} assistant suggestions popover renders suggestion actions`);
+    await page.keyboard.press("Escape");
+
+    const input = page.locator('[data-global-assistant-input="true"]');
+    const inputClass = (await input.getAttribute("class")) ?? "";
+    const placeholder = (await input.getAttribute("placeholder")) ?? "";
+    push(inputClass.includes("rounded-none") && inputClass.includes("border-0"), `${viewportName} assistant input is unboxed inside the dock`);
+    push(placeholder === "輸入指令或問題", `${viewportName} assistant input removes extra visible punctuation`);
+
+    const send = page.locator('[data-global-assistant-send="true"]');
+    await send.waitFor({ state: "visible", timeout: 10000 });
+    push((await send.getAttribute("aria-label")) === "送出誠問 AI 助手訊息", `${viewportName} assistant send remains icon-only with aria label`);
+    push(await send.isDisabled(), `${viewportName} assistant send is disabled before text entry`);
+    await input.fill("整理這頁的下一步");
+    push(!(await send.isDisabled()), `${viewportName} assistant send enables after text entry`);
+    await input.fill("");
+    push(assistantChatRequests === 0, `${viewportName} assistant entry proof does not call /api/ai/chat`);
+    push(!(await hasHorizontalOverflow(page)), `${viewportName} assistant workbench entry has no horizontal overflow`);
+
+    await page.screenshot({
+      path: resolve(screenshotDir, `assistant-workbench-entry-${viewportName}.png`),
+      fullPage: true,
+    });
+  } finally {
+    await context.close();
+  }
+}
+
+async function launchBrowser() {
+  const preferredChannel = process.env.PLAYWRIGHT_CHANNEL ?? "msedge";
+  try {
+    return await chromium.launch({ channel: preferredChannel });
+  } catch (error) {
+    if (process.env.PLAYWRIGHT_CHANNEL) throw error;
+    return chromium.launch({ channel: "chrome" });
+  }
+}
+
+function bindConsoleErrors(page) {
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  page.on("pageerror", (error) => consoleErrors.push(error.message));
+}
+
+async function hasHorizontalOverflow(page) {
+  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+}
+
+async function firstVisible(locator, timeout) {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < timeout) {
+    const count = await locator.count();
+    for (let index = 0; index < count; index += 1) {
+      const candidate = locator.nth(index);
+      if (await candidate.isVisible()) return candidate;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100);
+    });
+  }
+
+  throw new Error("No visible locator candidate found.");
+}
+
+function push(condition, label, detail = "") {
+  checks.push({ status: condition ? "pass" : "fail", label, detail });
+}
+
+function loadEnvFile(path) {
+  if (!existsSync(path)) return;
+
+  const contents = readFileSync(path, "utf8");
+
+  for (const line of contents.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+
+    const separatorIndex = trimmed.indexOf("=");
+    if (separatorIndex === -1) continue;
+
+    const key = trimmed.slice(0, separatorIndex).trim();
+    const rawValue = trimmed.slice(separatorIndex + 1).trim();
+
+    if (!key || process.env[key] !== undefined) continue;
+
+    process.env[key] = rawValue.replace(/^["']|["']$/g, "");
+  }
+}
