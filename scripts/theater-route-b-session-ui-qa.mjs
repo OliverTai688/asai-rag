@@ -514,6 +514,36 @@ async function assertStageViewport(browser, viewportName, viewport) {
       if ((await nextTurnTab.count()) === 0) continue;
       nextTurnTabCount += 1;
       await nextTurnTab.click();
+      if (nextTurnLabel === "來源") {
+        const nextTurnSourceView = nextTurnBrowser.locator('[data-route-b-next-turn-view="sources"]');
+        await nextTurnSourceView.waitFor({ state: "visible", timeout: 10000 });
+        const runtimeGroundingPanels = nextTurnSourceView.locator(
+          '[data-route-b-next-turn-runtime-grounding-card-free="true"]',
+        );
+        const runtimeGroundingPanelCount = await runtimeGroundingPanels.count();
+        const emptyGroundingRailCount = await nextTurnSourceView
+          .locator('[data-route-b-next-turn-runtime-grounding-empty-card-free="true"]')
+          .count();
+        push(
+          runtimeGroundingPanelCount >= 1 || emptyGroundingRailCount === 1,
+          `${viewportName} next-turn source view renders runtime grounding rail`,
+        );
+        push(
+          emptyGroundingRailCount === 1 ||
+            (await nextTurnSourceView.locator('[data-route-b-next-turn-runtime-row-card-free="true"]').count()) >=
+              runtimeGroundingPanelCount,
+          `${viewportName} next-turn runtime grounding panels use card-free rows`,
+        );
+        push(
+          (await nextTurnSourceView.locator('[class*="rounded-md"][class*="border"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) ===
+            0,
+          `${viewportName} next-turn runtime source view avoids mini-card shells`,
+        );
+        push(
+          !(await hasElementHorizontalOverflow(nextTurnSourceView)),
+          `${viewportName} next-turn runtime source view has no internal horizontal overflow`,
+        );
+      }
       push(!(await hasHorizontalOverflow(page)), `${viewportName} next-turn browser ${nextTurnLabel} view has no horizontal overflow`);
     }
     push(nextTurnTabCount === 4, `${viewportName} next-turn browser exposes four icon tabs`);
@@ -534,7 +564,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
       if (tabLabel === "來源證據") {
         const sourceBrowser = page.locator('[data-route-b-source-browser="true"]');
         await sourceBrowser.waitFor({ state: "visible", timeout: 10000 });
+        const sourceBrowserClass = (await sourceBrowser.getAttribute("class")) ?? "";
         push(await sourceBrowser.isVisible(), `${viewportName} source evidence tab renders single source browser`);
+        push(
+          (await sourceBrowser.getAttribute("data-route-b-source-browser-card-free")) === "true" &&
+            sourceBrowserClass.includes("border-y") &&
+            !/rounded-(lg|xl|2xl)|shadow-/.test(sourceBrowserClass),
+          `${viewportName} source browser shell is a card-free band`,
+          sourceBrowserClass,
+        );
         let visibleSourceTabCount = 0;
         const expectedSourceLabels = ["會議訊號", "人物 profile", "關係邊"];
         const sourceTabProofLabels = {
@@ -587,6 +625,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser meeting signal view avoids pill clusters`,
             );
             push(
+              (await meetingSignalSource.locator('[class*="rounded-md"][class*="border"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) ===
+                0,
+              `${viewportName} source browser meeting signal view avoids mini-card shells`,
+            );
+            push(
               (meetingSourceTypeRailCount === 0 || !(await hasElementHorizontalOverflow(meetingSourceTypes))) &&
                 !(await hasElementHorizontalOverflow(meetingSignalRowList)),
               `${viewportName} source browser meeting signal rows have no internal horizontal overflow`,
@@ -636,6 +679,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser family profile view avoids pill clusters`,
             );
             push(
+              (await familyProfileSource.locator('[class*="rounded-md"][class*="border"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) ===
+                0,
+              `${viewportName} source browser family profile view avoids mini-card shells`,
+            );
+            push(
               !(await hasElementHorizontalOverflow(familyProfileRowList)),
               `${viewportName} source browser family profile rows have no internal horizontal overflow`,
             );
@@ -682,6 +730,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               (await edgeShadowSource.locator('[class*="rounded-full"][class*="border"]').count()) === 0,
               `${viewportName} source browser edge shadow view avoids pill clusters`,
+            );
+            push(
+              (await edgeShadowSource.locator('[class*="rounded-md"][class*="border"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) ===
+                0,
+              `${viewportName} source browser edge shadow view avoids mini-card shells`,
             );
             push(
               !(await hasElementHorizontalOverflow(edgeShadowRowList)) &&

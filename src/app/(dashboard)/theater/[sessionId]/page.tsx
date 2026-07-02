@@ -1352,8 +1352,9 @@ function RouteBSourceEvidenceBrowser({
 
   return (
     <section
-      className="rounded-lg border border-hairline bg-background"
+      className="border-y border-hairline bg-background"
       data-route-b-source-browser="true"
+      data-route-b-source-browser-card-free="true"
       data-route-b-source-browser-active={selectedSource.id}
     >
       <div className="border-b border-hairline p-3">
@@ -3844,7 +3845,7 @@ function RouteBNextTurnPreviewPanel({
       </div>
 
       {status === "error" ? (
-        <p className="m-3 rounded-lg border border-hairline bg-paper px-3 py-2 text-sm leading-6 text-muted-foreground">
+        <p className="m-3 border-y border-hairline py-2 text-sm leading-6 text-muted-foreground">
           {error ?? "Route B next-turn preview failed."}
         </p>
       ) : null}
@@ -3887,7 +3888,10 @@ function RouteBNextTurnPreviewPanel({
                   <RouteBNextTurnFamilyProfileRuntimeGroundingPanel grounding={familyProfileRuntimeGrounding} />
                 ) : null}
                 {!runtimeSourceCount ? (
-                  <p className="rounded-lg border border-dashed border-hairline bg-paper px-3 py-3 text-sm leading-6 text-muted-foreground">
+                  <p
+                    className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground"
+                    data-route-b-next-turn-runtime-grounding-empty-card-free="true"
+                  >
                     此 draft 尚未帶入 runtime source grounding。
                   </p>
                 ) : null}
@@ -3959,7 +3963,10 @@ function RouteBNextTurnPreviewPanel({
             ) : null}
           </>
         ) : (
-          <p className="rounded-lg border border-dashed border-hairline bg-paper px-3 py-3 text-sm leading-6 text-muted-foreground">
+          <p
+            className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground"
+            data-route-b-next-turn-runtime-grounding-empty-card-free="true"
+          >
             尚未讀取下一回合。顧問寫入群聊或私聊後會自動嘗試讀取，也可以手動按「讀取預覽」。
           </p>
         )}
@@ -3975,8 +3982,10 @@ function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
 }) {
   return (
     <div
-      className="mt-3 rounded-lg border border-hairline bg-background px-3 py-3"
+      className="mt-3 border-y border-hairline py-3"
       data-route-b-next-turn-meeting-signal-runtime-grounding="true"
+      data-route-b-next-turn-meeting-signal-runtime-grounding-card-free="true"
+      data-route-b-next-turn-runtime-grounding-card-free="true"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="rounded-full">
@@ -3987,9 +3996,9 @@ function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
         </span>
       </div>
 
-      <div className="mt-2 space-y-2">
+      <div className="mt-2 divide-y divide-hairline">
         {grounding.cards.slice(0, 2).map((card) => (
-          <div key={card.cardLabel} className="rounded-md border border-hairline bg-paper px-3 py-2">
+          <div key={card.cardLabel} className="py-2" data-route-b-next-turn-runtime-row-card-free="true">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline" className="text-[10px]">
                 {routeBMeetingSignalStatusLabel(card.status)}
@@ -4026,8 +4035,10 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
 
   return (
     <div
-      className="mt-3 rounded-lg border border-hairline bg-background px-3 py-3"
+      className="mt-3 border-y border-hairline py-3"
       data-route-b-next-turn-edge-shadow-runtime-grounding="true"
+      data-route-b-next-turn-edge-shadow-runtime-grounding-card-free="true"
+      data-route-b-next-turn-runtime-grounding-card-free="true"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="rounded-full">
@@ -4038,14 +4049,14 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
         </span>
       </div>
 
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        <div className="rounded-md border border-hairline bg-paper px-3 py-2">
+      <div className="mt-2 grid gap-x-5 gap-y-0 sm:grid-cols-2">
+        <div className="border-t border-hairline py-2" data-route-b-next-turn-runtime-row-card-free="true">
           <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">edge types</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             {edgeTypes.length ? edgeTypes.map(([key, count]) => `${key} ${count}`).join("・") : "none"}
           </p>
         </div>
-        <div className="rounded-md border border-hairline bg-paper px-3 py-2">
+        <div className="border-t border-hairline py-2" data-route-b-next-turn-runtime-row-card-free="true">
           <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">fact status</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             {factStatuses.length ? factStatuses.map(([key, count]) => `${key} ${count}`).join("・") : "none"}
@@ -4054,7 +4065,7 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
       </div>
 
       {grounding.warningCodes.length ? (
-        <p className="mt-2 rounded-md border border-hairline bg-paper px-3 py-2 text-xs leading-5 text-muted-foreground">
+        <p className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
           warnings: {grounding.warningCodes.slice(0, 3).join("・")}
         </p>
       ) : null}
@@ -4078,8 +4089,10 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
 
   return (
     <div
-      className="mt-3 rounded-lg border border-hairline bg-background px-3 py-3"
+      className="mt-3 border-y border-hairline py-3"
       data-route-b-next-turn-family-profile-runtime-grounding="true"
+      data-route-b-next-turn-family-profile-runtime-grounding-card-free="true"
+      data-route-b-next-turn-runtime-grounding-card-free="true"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="rounded-full">
@@ -4090,14 +4103,18 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
         </span>
       </div>
 
-      <div className="mt-2 rounded-md border border-hairline bg-paper px-3 py-2">
+      <div className="mt-2 border-t border-hairline py-2" data-route-b-next-turn-runtime-row-card-free="true">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">fact status</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">{statusText}</p>
       </div>
 
-      <div className="mt-2 space-y-2">
+      <div className="mt-2 divide-y divide-hairline">
         {grounding.fields.slice(0, 3).map((field) => (
-          <div key={`${field.memberLabel}-${field.fieldLabel}-${field.valueSummary}`} className="rounded-md border border-hairline bg-paper px-3 py-2">
+          <div
+            key={`${field.memberLabel}-${field.fieldLabel}-${field.valueSummary}`}
+            className="py-2"
+            data-route-b-next-turn-runtime-row-card-free="true"
+          >
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline" className="text-[10px]">
                 {routeBFamilyProfileRuntimeStatusLabel(field.status)}
@@ -4115,7 +4132,7 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
       </div>
 
       {grounding.unknownPrompts.length ? (
-        <p className="mt-2 rounded-md border border-hairline bg-paper px-3 py-2 text-xs leading-5 text-muted-foreground">
+        <p className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
           unknown prompts: {grounding.unknownPrompts.slice(0, 2).join("・")}
         </p>
       ) : null}

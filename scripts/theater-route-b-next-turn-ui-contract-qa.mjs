@@ -25,12 +25,14 @@ check(source.includes("cache: \"no-store\""), "next-turn preview fetch is no-sto
 check(source.includes("RouteBNextTurnPreviewPanel"), "next-turn preview panel is rendered in Route B stage");
 check(
   source.includes("data-route-b-next-turn-meeting-signal-runtime-grounding") &&
+    source.includes("data-route-b-next-turn-meeting-signal-runtime-grounding-card-free") &&
     source.includes("meetingRelationshipSignalGrounding") &&
     source.includes("sourceReferenceIdsIncluded"),
   "next-turn preview renders safe meeting signal runtime grounding marker",
 );
 check(
   source.includes("data-route-b-next-turn-edge-shadow-runtime-grounding") &&
+    source.includes("data-route-b-next-turn-edge-shadow-runtime-grounding-card-free") &&
     source.includes("relationshipEdgeShadowGrounding") &&
     source.includes("rawDraftEdgesIncluded") &&
     source.includes("formalSchemaApproved"),
@@ -38,6 +40,7 @@ check(
 );
 check(
   source.includes("data-route-b-next-turn-family-profile-runtime-grounding") &&
+    source.includes("data-route-b-next-turn-family-profile-runtime-grounding-card-free") &&
     source.includes("familyProfileGrounding") &&
     source.includes("rawMetadataIncluded") &&
     source.includes("sourceReferenceIdsIncluded") &&
@@ -54,6 +57,31 @@ check(source.includes("draft.persistenceEnvelope.writesConfirmedCrmFact"), "UI e
 check(!source.includes("draftEdges.map"), "session UI does not render relationship edge draft internals");
 check(!source.includes("sourceReferenceIds.map"), "session UI does not render relationship edge source reference ids");
 check(source.includes("nextTurnGuardLines"), "UI renders named-addressee and consecutive-speaker guard evidence");
+check(source.includes("data-route-b-next-turn-runtime-grounding-card-free"), "next-turn runtime grounding panels declare card-free marker");
+check(source.includes("data-route-b-next-turn-runtime-row-card-free"), "next-turn runtime grounding rows declare card-free marker");
+check(
+  source.includes("data-route-b-next-turn-runtime-grounding-empty-card-free") &&
+    source.includes("border-y border-dashed border-hairline"),
+  "next-turn runtime grounding empty state renders as card-free rail",
+);
+for (const [name, slice] of [
+  [
+    "RouteBNextTurnMeetingSignalRuntimeGroundingPanel",
+    sliceBetween(source, "function RouteBNextTurnMeetingSignalRuntimeGroundingPanel", "function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel"),
+  ],
+  [
+    "RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel",
+    sliceBetween(source, "function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel", "function RouteBNextTurnFamilyProfileRuntimeGroundingPanel"),
+  ],
+  [
+    "RouteBNextTurnFamilyProfileRuntimeGroundingPanel",
+    sliceBetween(source, "function RouteBNextTurnFamilyProfileRuntimeGroundingPanel", "function routeBFamilyProfileRuntimeStatusLabel"),
+  ],
+]) {
+  check(Boolean(slice), `${name} source slice is inspectable`);
+  const fragments = getRuntimeGroundingCardFragments(slice);
+  check(fragments.length === 0, `${name} removes nested mini-card fragments`);
+}
 check(
   source.includes('providerCandidateStatus === "generating"') &&
     source.includes("setProviderCandidateStatus(\"ready\")") &&
@@ -88,3 +116,26 @@ console.log(
     2,
   ),
 );
+
+function sliceBetween(contents, start, end) {
+  const startIndex = contents.indexOf(start);
+  const endIndex = contents.indexOf(end, startIndex + start.length);
+  if (startIndex === -1 || endIndex === -1) return "";
+  return contents.slice(startIndex, endIndex);
+}
+
+function getRuntimeGroundingCardFragments(contents) {
+  return [
+    "rounded-md",
+    "rounded-lg",
+    "rounded-xl",
+    "rounded-2xl",
+    "shadow-sm",
+    "shadow-md",
+    "shadow-lg",
+    "shadow-xl",
+    "bg-paper",
+    "bg-card",
+    "border border-hairline bg-paper",
+  ].filter((fragment) => contents.includes(fragment));
+}
