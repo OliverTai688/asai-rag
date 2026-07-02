@@ -24,6 +24,16 @@ check(
 check(source.includes("cache: \"no-store\""), "next-turn preview fetch is no-store");
 check(source.includes("RouteBNextTurnPreviewPanel"), "next-turn preview panel is rendered in Route B stage");
 check(
+  source.includes('data-route-b-next-turn-browser-card-free="true"') &&
+    source.includes("border-y border-hairline bg-background") &&
+    !sliceBetween(
+      source,
+      "function RouteBNextTurnPreviewPanel",
+      "function RouteBNextTurnMeetingSignalRuntimeGroundingPanel",
+    ).includes("rounded-lg border border-hairline bg-background"),
+  "next-turn browser shell renders as card-free band",
+);
+check(
   source.includes("data-route-b-next-turn-meeting-signal-runtime-grounding") &&
     source.includes("data-route-b-next-turn-meeting-signal-runtime-grounding-card-free") &&
     source.includes("meetingRelationshipSignalGrounding") &&

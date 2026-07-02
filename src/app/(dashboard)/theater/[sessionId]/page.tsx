@@ -3789,8 +3789,9 @@ function RouteBNextTurnPreviewPanel({
 
   return (
     <section
-      className="mx-auto max-w-3xl overflow-hidden rounded-lg border border-hairline bg-background"
+      className="mx-auto max-w-3xl overflow-hidden border-y border-hairline bg-background"
       data-route-b-next-turn-browser="true"
+      data-route-b-next-turn-browser-card-free="true"
       data-route-b-next-turn-browser-active={selectedView.id}
     >
       <div className="border-b border-hairline p-3">

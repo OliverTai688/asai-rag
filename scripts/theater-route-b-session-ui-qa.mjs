@@ -508,6 +508,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const nextTurnBrowser = page.locator('[data-route-b-next-turn-browser="true"]');
     await nextTurnBrowser.waitFor({ state: "visible", timeout: 10000 });
     push(await nextTurnBrowser.isVisible(), `${viewportName} next-turn preview renders single browser`);
+    const nextTurnBrowserClass = (await nextTurnBrowser.getAttribute("class")) ?? "";
+    push(
+      (await nextTurnBrowser.getAttribute("data-route-b-next-turn-browser-card-free")) === "true" &&
+        nextTurnBrowserClass.includes("border-y") &&
+        !/rounded-(lg|xl|2xl)|shadow-/.test(nextTurnBrowserClass),
+      `${viewportName} next-turn browser shell is a card-free band`,
+      nextTurnBrowserClass,
+    );
     let nextTurnTabCount = 0;
     for (const nextTurnLabel of ["預覽", "來源", "Provider", "Guard"]) {
       const nextTurnTab = nextTurnBrowser.getByRole("tab", { name: nextTurnLabel });
