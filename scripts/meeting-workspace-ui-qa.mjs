@@ -108,6 +108,11 @@ async function runDesktopProof(visitPlanId) {
     await page.getByRole("button", { name: "加入筆記" }).click();
     const noteResponse = await noteResponsePromise;
     push(noteResponse.status() === 201, "desktop appends manual meeting note via BFF", `status=${noteResponse.status()}`);
+    await page.locator('[data-meeting-note-row-card-free="true"]').first().waitFor({ timeout: 60000 });
+    const noteListCardFree = await page.locator('[data-meeting-note-list-card-free="true"]').count();
+    const noteRowsCardFree = await page.locator('[data-meeting-note-row-card-free="true"]').count();
+    push(noteListCardFree === 1, "desktop meeting notes use one card-free divided list");
+    push(noteRowsCardFree >= 1, "desktop meeting note rows are card-free", `rows=${noteRowsCardFree}`);
 
     await page.getByRole("tab", { name: "會議", exact: true }).click();
     await page.getByTestId("meeting-transcript-input").fill(

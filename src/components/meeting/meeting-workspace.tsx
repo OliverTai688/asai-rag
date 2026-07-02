@@ -1213,7 +1213,10 @@ export function MeetingWorkspace({
 
               <section className="border-t border-hairline py-3">
               {sortedNoteTurns.length ? (
-                <div className="gap-3 sm:columns-2 [&>*]:mb-3">
+                <div
+                  data-meeting-note-list-card-free="true"
+                  className="divide-y divide-hairline border-y border-hairline"
+                >
                   {sortedNoteTurns.map((turn) => (
                     <KeepNoteCard
                       key={turn.id}
@@ -2481,9 +2484,13 @@ function KeepNoteCard({
 
   if (editing) {
     return (
-      <article className="break-inside-avoid rounded-xl border border-[#1A3A6B]/40 bg-card p-3">
+      <article
+        data-meeting-note-row-card-free="true"
+        data-meeting-note-edit-row-card-free="true"
+        className="break-inside-avoid border-l-2 border-[#1A3A6B] py-3 pl-3"
+      >
         <Textarea
-          className="min-h-24 resize-y rounded-lg border-hairline bg-card text-sm leading-6"
+          className="min-h-24 resize-y rounded-none border-hairline bg-background text-sm leading-6"
           value={draft}
           disabled={disabled}
           onChange={(event) => setDraft(event.target.value)}
@@ -2520,9 +2527,10 @@ function KeepNoteCard({
 
   return (
     <article
+      data-meeting-note-row-card-free="true"
       className={cn(
-        "break-inside-avoid rounded-xl border bg-paper/70 p-3 transition-shadow hover:shadow-sm",
-        pinned ? "border-[#1A3A6B]/40" : "border-hairline",
+        "break-inside-avoid py-3",
+        pinned && "border-l-2 border-[#1A3A6B] pl-3",
       )}
     >
       <p className="whitespace-pre-wrap text-sm leading-6 text-ink">{turn.content}</p>
