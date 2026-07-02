@@ -936,17 +936,31 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await page.getByRole("button", { name: "Route B comment 設定" }).click();
     const commentSettings = page.locator('[data-route-b-composer-settings="comment"]');
     await commentSettings.waitFor({ state: "visible", timeout: 10000 });
+    const commentTargetRows = commentSettings.locator('[data-route-b-comment-target-row-list="true"]');
+    await commentTargetRows.waitFor({ state: "visible", timeout: 10000 });
+    const selectedCommentTargetRow = commentTargetRows.locator('[data-route-b-comment-target-row="true"][aria-pressed="true"]');
+    await selectedCommentTargetRow.waitFor({ state: "visible", timeout: 10000 });
     push(await commentSettings.isVisible(), `${viewportName} comment settings opens scoped controls popover`);
     push(
       (await commentSettings.getByLabel("選擇 Route B comment 注記範圍").count()) === 1 &&
         (await commentSettings.locator('[data-route-b-comment-scope-tabs="true"]').count()) === 1 &&
-        (await commentSettings.locator('[data-route-b-comment-target-select="true"]').count()) === 1 &&
-        (await commentSettings.locator('[data-route-b-comment-private-target-select="true"]').count()) <= 1,
+        (await commentTargetRows.count()) === 1 &&
+        (await commentTargetRows.locator('[data-route-b-comment-target-row="true"]').count()) >= 2 &&
+        (await commentSettings.locator('[data-route-b-comment-private-target-row-list="true"]').count()) === 1,
       `${viewportName} comment settings keeps annotation controls in one popover`,
+    );
+    push(
+      (await selectedCommentTargetRow.getAttribute("data-route-b-comment-target-id")) === "character_spouse",
+      `${viewportName} comment settings keeps selected target as decision-maker row`,
     );
     push(
       (await commentSettings.getByLabel("選擇 Route B comment 私聊可見對象").count()) === 0,
       `${viewportName} comment settings removes duplicate private target selector`,
+    );
+    push(
+      (await commentSettings.locator('select[aria-label="選擇 Route B comment 指定人物"]').count()) === 0 &&
+        (await commentSettings.locator('select[aria-label="選擇 Route B comment 注記對象"]').count()) === 0,
+      `${viewportName} comment settings removes target select chrome`,
     );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} comment settings popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
