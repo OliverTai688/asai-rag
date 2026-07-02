@@ -126,6 +126,7 @@ async function assertViewport(viewport) {
       `${viewport.name} theater home renders one active setup panel`,
     );
     await assertSetupSurface(page, "outline", viewport.name);
+    await assertLaunchDock(page, viewport.name, "outline");
     await assertSetupMode(page, "帶客戶資料建場", "client", viewport.name);
     await assertSetupMode(page, "從既有訪談轉入", "interview", viewport.name);
     await assertSetupMode(page, "用劇場訪綱建場", "outline", viewport.name);
@@ -169,6 +170,7 @@ async function assertSetupMode(page, tabName, mode, viewportName) {
   await modeTabs.getByRole("tab", { name: tabName }).click();
   await page.getByRole("button", { name: /下一步：確認素材/ }).click();
   await assertSetupSurface(page, mode, viewportName);
+  await assertLaunchDock(page, viewportName, mode);
 }
 
 async function assertSetupSurface(page, mode, viewportName) {
@@ -184,6 +186,39 @@ async function assertSetupSurface(page, mode, viewportName) {
   push((await setupSurface.count()) === 1, `${viewportName} ${mode} setup panel is card-free`);
   push((await activePanel.locator(".shadow-none").count()) === 0, `${viewportName} ${mode} setup panel has no Card shadow shell`);
   push(!(await hasElementHorizontalOverflow(activePanel)), `${viewportName} ${mode} setup panel has no internal horizontal overflow`);
+}
+
+async function assertLaunchDock(page, viewportName, mode) {
+  const launchDock = page.locator('[data-theater-launch-dock="true"]');
+  await launchDock.waitFor({ state: "visible", timeout: 10000 });
+  push((await launchDock.getAttribute("data-theater-launch-dock-style")) === "strip", `${viewportName} ${mode} launch dock is a strip`);
+  push(
+    (await launchDock.getAttribute("data-theater-launch-dock-card-free")) === "true",
+    `${viewportName} ${mode} launch dock is card-free`,
+  );
+  const launchDockClassName = (await launchDock.getAttribute("class")) ?? "";
+  push(!launchDockClassName.includes("rounded-2xl"), `${viewportName} ${mode} launch dock removes large rounded card shell`);
+  push(!launchDockClassName.includes("bg-ink"), `${viewportName} ${mode} launch dock removes inverted card background`);
+  push(!launchDockClassName.includes("text-paper"), `${viewportName} ${mode} launch dock removes inverted text color`);
+  push(!launchDockClassName.includes("p-5"), `${viewportName} ${mode} launch dock removes large card padding`);
+  push(
+    (await launchDock.locator('[data-theater-launch-primary="true"]').count()) === 1,
+    `${viewportName} ${mode} launch dock keeps one primary launch button`,
+  );
+  push(
+    (await launchDock.locator('[data-theater-launch-note="true"]').count()) === 1,
+    `${viewportName} ${mode} launch dock keeps one concise note`,
+  );
+  const statCount = await launchDock.locator('[data-theater-launch-stat="true"]').count();
+  push(
+    statCount === (mode === "interview" ? 4 : 2),
+    `${viewportName} ${mode} launch dock keeps expected stat count`,
+    `count=${statCount}`,
+  );
+  const box = await launchDock.boundingBox();
+  const maxHeight = viewportName === "mobile" ? 170 : 96;
+  push(Boolean(box) && box.height <= maxHeight, `${viewportName} ${mode} launch dock remains compact`, box ? `height=${box.height}` : "");
+  push(!(await hasElementHorizontalOverflow(launchDock)), `${viewportName} ${mode} launch dock has no internal horizontal overflow`);
 }
 
 async function ensureEnterableSession() {

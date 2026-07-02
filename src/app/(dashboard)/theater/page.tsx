@@ -624,39 +624,47 @@ function TheaterListContent() {
                   ) : null}
                 </div>
 
-                <div className="rounded-2xl border border-ink bg-ink p-5 text-paper" data-theater-launch-dock="true">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <dl className="flex flex-wrap gap-x-6 gap-y-2">
-                      <LaunchStat label="方式" value={BUILD_MODES.find((m) => m.value === mode)?.label ?? ""} />
-                      {mode === "interview" ? (
-                        <>
-                          <LaunchStat label="客戶" value={selectedSpin?.clientName ?? "尚未選擇"} />
-                          <LaunchStat label="目標" value={GOALS.find((g) => g.id === selectedGoal)?.label ?? ""} />
-                          <LaunchStat label="難度" value={DIFFICULTIES.find((d) => d.value === difficulty)?.label ?? ""} />
-                        </>
-                      ) : (
-                        <LaunchStat
-                          label="客戶"
-                          value={mode === "client" ? selectedClient?.name ?? "選填・未選" : "訪綱中補齊"}
-                        />
-                      )}
-                    </dl>
+                <div
+                  className="border-y border-hairline bg-paper/60 py-3"
+                  data-theater-launch-dock="true"
+                  data-theater-launch-dock-style="strip"
+                  data-theater-launch-dock-card-free="true"
+                >
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                    <div className="min-w-0">
+                      <dl className="flex flex-wrap gap-x-4 gap-y-1" data-theater-launch-stats="true">
+                        <LaunchStat label="方式" value={BUILD_MODES.find((m) => m.value === mode)?.label ?? ""} />
+                        {mode === "interview" ? (
+                          <>
+                            <LaunchStat label="客戶" value={selectedSpin?.clientName ?? "尚未選擇"} />
+                            <LaunchStat label="目標" value={GOALS.find((g) => g.id === selectedGoal)?.label ?? ""} />
+                            <LaunchStat label="難度" value={DIFFICULTIES.find((d) => d.value === difficulty)?.label ?? ""} />
+                          </>
+                        ) : (
+                          <LaunchStat
+                            label="客戶"
+                            value={mode === "client" ? selectedClient?.name ?? "選填・未選" : "訪綱中補齊"}
+                          />
+                        )}
+                      </dl>
+                      <p className="mt-1.5 text-xs leading-5 text-muted-foreground" data-theater-launch-note="true">
+                        {mode === "interview"
+                          ? "按下後直接進入對話演練。"
+                          : "按下後進入訪綱建場；建場完成才會進入演練。"}
+                      </p>
+                    </div>
                     <Button
                       type="button"
                       variant="mono"
-                      className="h-11 shrink-0 rounded-full bg-paper px-7 text-ink hover:bg-paper hover:opacity-90"
+                      className="h-10 shrink-0 rounded-full px-5 sm:w-auto"
                       onClick={handlePrimary}
                       disabled={primary.disabled}
+                      data-theater-launch-primary="true"
                     >
                       <Play className="mr-2 h-4 w-4 fill-current" />
                       {primary.label}
                     </Button>
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-paper/60">
-                    {mode === "interview"
-                      ? "按下後直接進入對話演練。"
-                      : "按下後進入訪綱建場；建場完成才會進入演練。"}
-                  </p>
                 </div>
               </section>
             )}
@@ -767,9 +775,9 @@ function StageRail({ step, onGoStep }: { step: 1 | 2; onGoStep: (s: 1 | 2) => vo
 
 function LaunchStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-[11px] uppercase tracking-wide text-paper/50">{label}</dt>
-      <dd className="mt-0.5 truncate text-sm font-semibold text-paper">{value}</dd>
+    <div className="min-w-0" data-theater-launch-stat="true">
+      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 truncate text-sm font-semibold text-ink">{value}</dd>
     </div>
   );
 }
