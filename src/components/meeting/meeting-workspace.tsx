@@ -33,6 +33,7 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -2747,9 +2748,12 @@ function WritebackPanel({
             </span>
           </div>
 
-          <div className="space-y-3">
-            {readyPreview.candidates.length ? (
-              readyPreview.candidates.map((candidate) => (
+          {readyPreview.candidates.length ? (
+            <div
+              data-meeting-writeback-candidate-list-card-free="true"
+              className="divide-y divide-hairline border-y border-hairline"
+            >
+              {readyPreview.candidates.map((candidate) => (
                 <WritebackCandidateCard
                   key={candidate.id}
                   candidate={candidate}
@@ -2759,15 +2763,15 @@ function WritebackPanel({
                   onToggle={() => onToggleCandidate(candidate.id)}
                   onApprovalChange={(patch) => onUpdateApproval(candidate.id, patch)}
                 />
-              ))
-            ) : (
-              <EmptyState
-                icon={<ClipboardList className="size-5" aria-hidden="true" />}
-                title="沒有可寫回候選"
-                description="目前摘要沒有決策、行動項或待確認問題。"
-              />
-            )}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<ClipboardList className="size-5" aria-hidden="true" />}
+              title="沒有可寫回候選"
+              description="目前摘要沒有決策、行動項或待確認問題。"
+            />
+          )}
 
           {error ? (
             <div className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
@@ -2822,7 +2826,11 @@ function WritebackCandidateCard({
   onApprovalChange: (patch: Partial<CandidateApprovalState>) => void;
 }) {
   return (
-    <article data-testid="meeting-writeback-candidate" className="rounded-lg border border-hairline bg-paper p-3">
+    <article
+      data-testid="meeting-writeback-candidate"
+      data-meeting-writeback-candidate-card-free="true"
+      className={cn("py-3", selected && "border-l-2 border-[#1A3A6B] pl-3")}
+    >
       <div className="flex items-start gap-3">
         <input
           data-testid="meeting-writeback-checkbox"
@@ -2838,6 +2846,55 @@ function WritebackCandidateCard({
             <Badge variant={candidate.kind === "CONFIRMED_FACT" ? "default" : "outline"}>{displayCandidateKind(candidate.kind)}</Badge>
             <Badge variant={candidate.target === "CRM_CANDIDATE" ? "blue" : "secondary"}>{displayWritebackTarget(candidate.target)}</Badge>
             <Badge variant={candidate.sensitivity === "HIGHLY_SENSITIVE" ? "warning" : "outline"}>{displayCandidateSensitivity(candidate.sensitivity)}</Badge>
+            {candidate.reviewContext?.length ? (
+              <Popover>
+                <PopoverTrigger
+                  aria-label="查看劇場回饋旁證"
+                  title="查看劇場回饋旁證"
+                  className="inline-flex h-7 items-center gap-1 rounded-none border border-hairline bg-background px-2 text-xs text-ink transition hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-meeting-writeback-review-context-trigger-card-free="true"
+                >
+                  <Lightbulb className="size-3.5" aria-hidden="true" />
+                  <span className="tabular-nums">{candidate.reviewContext.length}</span>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="end"
+                  className="max-h-[min(70vh,520px)] w-[min(360px,calc(100vw-2rem))] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                  data-testid="meeting-writeback-feedback-advisor-review-context"
+                  data-meeting-writeback-feedback-advisor-review-context-card-free="true"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary">劇場回饋旁證</Badge>
+                    <Badge variant="outline">MEETING_WRITEBACK_PREVIEW_CONTEXT</Badge>
+                    <Badge variant="success">人工確認必要</Badge>
+                  </div>
+                  <div className="mt-3 divide-y divide-hairline border-y border-hairline">
+                    {candidate.reviewContext.map((context) => (
+                      <div key={context.contextCardId} className="py-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant={context.status === "confirmed" ? "success" : context.status === "unknown" ? "warning" : "outline"}>
+                            {displayFeedbackAdvisorReviewStatus(context.status)}
+                          </Badge>
+                          <Badge variant="outline">{context.targetLabel}</Badge>
+                          <Badge variant="outline">{context.fieldLabel}</Badge>
+                        </div>
+                        <p className="mt-2 text-xs font-medium leading-5 text-ink">{context.label}</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">{context.detail}</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">補問：{context.followUpQuestion}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Badge variant="secondary">provider: none</Badge>
+                    <Badge variant="secondary">relationship graph: none</Badge>
+                    <Badge variant="secondary">VisitPlan: none</Badge>
+                    <Badge variant="secondary">client profile: none</Badge>
+                    <Badge variant="secondary">policy: none</Badge>
+                    <Badge variant="secondary">CRM fact: no direct write</Badge>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            ) : null}
           </div>
           <p className="mt-2 break-words text-sm leading-6 text-ink">{candidate.text}</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -2845,54 +2902,18 @@ function WritebackCandidateCard({
             <Badge variant="outline">{candidate.citationTurnIds.length} 則引用</Badge>
           </div>
           {candidate.blockedReason ? <p className="mt-2 text-xs leading-5 text-destructive">{candidate.blockedReason}</p> : null}
-          {candidate.reviewContext?.length ? (
-            <div
-              data-testid="meeting-writeback-feedback-advisor-review-context"
-              className="mt-3 rounded-lg border border-hairline bg-card p-3"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">劇場回饋旁證</Badge>
-                <Badge variant="outline">MEETING_WRITEBACK_PREVIEW_CONTEXT</Badge>
-                <Badge variant="success">人工確認必要</Badge>
-              </div>
-              <div className="mt-2 space-y-2">
-                {candidate.reviewContext.map((context) => (
-                  <div key={context.contextCardId} className="rounded-md border border-hairline bg-paper px-2.5 py-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={context.status === "confirmed" ? "success" : context.status === "unknown" ? "warning" : "outline"}>
-                        {displayFeedbackAdvisorReviewStatus(context.status)}
-                      </Badge>
-                      <Badge variant="outline">{context.targetLabel}</Badge>
-                      <Badge variant="outline">{context.fieldLabel}</Badge>
-                    </div>
-                    <p className="mt-2 text-xs font-medium leading-5 text-ink">{context.label}</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">{context.detail}</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">補問：{context.followUpQuestion}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Badge variant="secondary">provider: none</Badge>
-                <Badge variant="secondary">relationship graph: none</Badge>
-                <Badge variant="secondary">VisitPlan: none</Badge>
-                <Badge variant="secondary">client profile: none</Badge>
-                <Badge variant="secondary">policy: none</Badge>
-                <Badge variant="secondary">CRM fact: no direct write</Badge>
-              </div>
-            </div>
-          ) : null}
         </div>
       </div>
 
       {selected && candidate.requiresReason ? (
-        <div className="mt-3 rounded-lg border border-hairline bg-card p-3">
+        <div data-meeting-writeback-confirmation-strip-card-free="true" className="mt-3 border-y border-hairline py-3">
           <label className="text-xs font-medium text-ink" htmlFor={`meeting-writeback-reason-${candidate.id}`}>
             確認理由
           </label>
           <Textarea
             id={`meeting-writeback-reason-${candidate.id}`}
             data-testid="meeting-writeback-reason"
-            className="mt-2 min-h-20 resize-y rounded-lg text-sm"
+            className="mt-2 min-h-20 resize-y rounded-none text-sm"
             value={approval.reason}
             placeholder={candidate.reasonHint ?? "請補上這個寫回候選的確認理由..."}
             disabled={disabled}
@@ -2917,16 +2938,20 @@ function WritebackCandidateCard({
 
 function WritebackResultSummary({ result }: { result: MeetingWritebackResultDto }) {
   return (
-    <div data-testid="meeting-writeback-result" className="rounded-lg border border-hairline bg-paper p-3 text-sm">
-      <div className="grid grid-cols-3 gap-2">
+    <div
+      data-testid="meeting-writeback-result"
+      data-meeting-writeback-result-card-free="true"
+      className="border-y border-hairline py-3 text-sm"
+    >
+      <div className="grid grid-cols-3 divide-x divide-hairline border-y border-hairline">
         <ResultMetric label="已建立" value={result.createdEvents.length} testId="meeting-writeback-created-count" />
         <ResultMetric label="被阻擋" value={result.blocked.length} testId="meeting-writeback-blocked-count" />
         <ResultMetric label="略過" value={result.skipped.length} testId="meeting-writeback-skipped-count" />
       </div>
       {result.createdEvents.length ? (
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 divide-y divide-hairline border-y border-hairline">
           {result.createdEvents.slice(0, 4).map((event) => (
-            <div key={event.id} className="rounded-md border border-hairline bg-card px-3 py-2">
+            <div key={event.id} className="py-2">
               <p className="font-medium text-ink">{event.title}</p>
               <p className="mt-1 text-xs text-muted-foreground">{displayWritebackTarget(event.target)} / {formatDateTime(event.occurredAt)}</p>
             </div>
@@ -2934,9 +2959,9 @@ function WritebackResultSummary({ result }: { result: MeetingWritebackResultDto 
         </div>
       ) : null}
       {result.blocked.length ? (
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 divide-y divide-destructive/20 border-y border-destructive/30">
           {result.blocked.slice(0, 3).map((item) => (
-            <p key={item.candidateId} className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">
+            <p key={item.candidateId} className="py-2 text-xs leading-5 text-destructive">
               {item.reason}
             </p>
           ))}
@@ -2948,7 +2973,7 @@ function WritebackResultSummary({ result }: { result: MeetingWritebackResultDto 
 
 function ResultMetric({ label, value, testId }: { label: string; value: number; testId: string }) {
   return (
-    <div className="rounded-md border border-hairline bg-card px-3 py-2">
+    <div className="px-3 py-2">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p data-testid={testId} className="mt-1 text-lg font-semibold tabular-nums text-ink">
         {value}

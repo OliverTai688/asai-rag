@@ -112,6 +112,16 @@ function runSourceContractAudit() {
   );
   assertIncludes(
     meetingWorkspace,
+    "data-meeting-writeback-candidate-list-card-free=\"true\"",
+    "workspace renders writeback candidates as one card-free divided list",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-meeting-writeback-candidate-card-free=\"true\"",
+    "workspace marks each writeback candidate row as card-free",
+  );
+  assertIncludes(
+    meetingWorkspace,
     "MEETING_WRITEBACK_PREVIEW_CONTEXT",
     "workspace labels the bridge as writeback preview context",
   );

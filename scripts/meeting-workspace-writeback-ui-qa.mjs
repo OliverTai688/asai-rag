@@ -144,7 +144,13 @@ async function runDesktopProof(visitPlanId) {
     await page.getByRole("tab", { name: /寫回/ }).click();
     await page.getByTestId("meeting-writeback-candidate").first().waitFor({ timeout: 60000 });
     const candidateCount = await page.getByTestId("meeting-writeback-candidate").count();
-    push(candidateCount >= 3, "desktop renders meeting writeback confirmation cards", `cards=${candidateCount}`);
+    const candidateListCardFree = await page.locator('[data-meeting-writeback-candidate-list-card-free="true"]').count();
+    const candidateCardFreeCount = await page
+      .locator('[data-testid="meeting-writeback-candidate"][data-meeting-writeback-candidate-card-free="true"]')
+      .count();
+    push(candidateCount >= 3, "desktop renders meeting writeback confirmation rows", `rows=${candidateCount}`);
+    push(candidateListCardFree === 1, "desktop meeting writeback candidates use one card-free divided list");
+    push(candidateCardFreeCount === candidateCount, "desktop meeting writeback candidate rows are card-free", `${candidateCardFreeCount}/${candidateCount}`);
 
     await page.getByRole("button", { name: "全選可寫回" }).click();
     const writebackResponsePromise = waitForMeetingWritebackPostResponse(page);

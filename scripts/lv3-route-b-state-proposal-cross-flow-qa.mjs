@@ -159,6 +159,16 @@ function runSourceContractAudit() {
     "data-meeting-action-dock-tab-rail-card-free=\"true\"",
     "meeting workspace uses a card-free tab rail for meeting actions",
   );
+  assertIncludes(
+    meetingWorkspace,
+    "data-meeting-writeback-candidate-list-card-free=\"true\"",
+    "meeting workspace renders writeback candidates as a card-free divided list",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-meeting-writeback-candidate-card-free=\"true\"",
+    "meeting workspace marks writeback candidate rows as card-free",
+  );
   assertIncludes(meetingWorkspace, "data-testid=\"meeting-route-b-writeback-bridge-dock\"", "meeting workspace merges Route B writeback bridge panels into one dock");
   assertIncludes(meetingWorkspace, "data-route-b-writeback-bridge-card-free=\"true\"", "meeting workspace marks Route B writeback bridge dock as card-free");
   assertIncludes(

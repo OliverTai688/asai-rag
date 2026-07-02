@@ -66,6 +66,8 @@ function runSourceContractAudit() {
   assertIncludes(meetingWorkspace, "data-testid=\"meeting-action-dock\"", "meeting workspace owns one action dock for summary, evidence, and writeback");
   assertIncludes(meetingWorkspace, "data-meeting-action-dock-card-free=\"true\"", "meeting action dock is card-free");
   assertIncludes(meetingWorkspace, "data-meeting-action-dock-tab-rail-card-free=\"true\"", "meeting action dock uses a card-free tab rail");
+  assertIncludes(meetingWorkspace, "data-meeting-writeback-candidate-list-card-free=\"true\"", "meeting writeback candidates use a card-free divided list");
+  assertIncludes(meetingWorkspace, "data-meeting-writeback-candidate-card-free=\"true\"", "meeting writeback candidate rows are card-free");
   assertIncludes(meetingWorkspace, "meeting-writeback-panel", "meeting workspace owns writeback panel");
   assertIncludes(meetingWorkspace, "/writebacks", "meeting workspace calls writeback endpoint");
   assertIncludes(meetingWorkspace, "先生成摘要", "meeting workspace still shows summary-required state");

@@ -150,7 +150,27 @@ function runSourceContractAudit() {
   assertIncludes(
     meetingWorkspace,
     "data-testid=\"meeting-writeback-feedback-advisor-review-context\"",
-    "workspace renders feedback advisor context inside writeback candidate cards",
+    "workspace renders feedback advisor context inside writeback candidate popover",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-meeting-writeback-candidate-list-card-free=\"true\"",
+    "workspace renders writeback candidates as one card-free divided list",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-meeting-writeback-candidate-card-free=\"true\"",
+    "workspace marks each writeback candidate row as card-free",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-meeting-writeback-review-context-trigger-card-free=\"true\"",
+    "workspace exposes feedback advisor review context through a card-free popover trigger",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-meeting-writeback-feedback-advisor-review-context-card-free=\"true\"",
+    "workspace marks feedback advisor review context popover as card-free",
   );
   assertIncludes(
     meetingWorkspace,
