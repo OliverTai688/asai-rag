@@ -2549,6 +2549,74 @@ function RouteBAdvisorComposer({
   );
 }
 
+function RouteBCharacterSelectorRows({
+  ariaLabel,
+  characters,
+  icon,
+  idDataAttribute,
+  listDataAttribute,
+  listDataAttributes,
+  onSelect,
+  rowDataAttribute,
+  selectedRouteBCharacterId,
+}: {
+  ariaLabel: string;
+  characters: RouteBSessionSnapshot["characters"];
+  icon: "note" | "user";
+  idDataAttribute: string;
+  listDataAttribute: string;
+  listDataAttributes?: Record<string, string | undefined>;
+  onSelect: (routeBCharacterId: string) => void;
+  rowDataAttribute: string;
+  selectedRouteBCharacterId: string;
+}) {
+  const Icon = icon === "note" ? StickyNote : UserRound;
+
+  return (
+    <div
+      className="divide-y divide-hairline border-y border-hairline"
+      role="group"
+      aria-label={ariaLabel}
+      {...{ [listDataAttribute]: "true", ...listDataAttributes }}
+    >
+      {characters.map((character) => {
+        const isSelected = selectedRouteBCharacterId === character.routeBCharacterId;
+
+        return (
+          <button
+            key={character.id}
+            type="button"
+            aria-pressed={isSelected}
+            className={cn(
+              "flex w-full min-w-0 items-center gap-2 px-1 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              isSelected ? "bg-ink text-paper hover:text-paper" : "text-muted-foreground hover:text-ink",
+            )}
+            {...{ [rowDataAttribute]: "true", [idDataAttribute]: character.routeBCharacterId }}
+            onClick={() => onSelect(character.routeBCharacterId)}
+          >
+            <span
+              className={cn(
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border",
+                isSelected ? "border-paper/20 bg-paper/10 text-paper" : "border-hairline bg-background text-muted-foreground",
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className={cn("block truncate text-sm font-semibold", isSelected ? "text-paper" : "text-ink")}>
+                {character.displayName}
+              </span>
+              <span className={cn("mt-0.5 block truncate text-xs font-normal", isSelected ? "text-paper/70" : "text-muted-foreground")}>
+                {ROUTE_B_ROLE_LABEL[character.role] ?? character.role}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function RouteBAdvisorComposerSettingsPopover({
   addresseeRouteBCharacterId,
   onAddresseeRouteBCharacterIdChange,
@@ -2628,108 +2696,34 @@ function RouteBAdvisorComposerSettingsPopover({
           {visibilityScope === "PRIVATE" ? (
             <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
               <span>私聊對象</span>
-              <div
-                className="divide-y divide-hairline border-y border-hairline"
-                role="group"
-                aria-label="選擇 Route B 私聊對象"
-                data-route-b-advisor-addressee-row-list="true"
-              >
-                {snapshot.characters.map((character) => {
-                  const isSelected = addresseeRouteBCharacterId === character.routeBCharacterId;
-
-                  return (
-                    <button
-                      key={character.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      className={cn(
-                        "flex w-full min-w-0 items-center gap-2 px-1 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                        isSelected ? "bg-ink text-paper hover:text-paper" : "text-muted-foreground hover:text-ink",
-                      )}
-                      data-route-b-advisor-addressee-row="true"
-                      data-route-b-advisor-addressee-id={character.routeBCharacterId}
-                      onClick={() => {
-                        onAddresseeRouteBCharacterIdChange(character.routeBCharacterId);
-                        onStatePatchTargetRouteBCharacterIdChange(character.routeBCharacterId);
-                      }}
-                    >
-                      <span
-                        className={cn(
-                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border",
-                          isSelected ? "border-paper/20 bg-paper/10 text-paper" : "border-hairline bg-background text-muted-foreground",
-                        )}
-                      >
-                        <UserRound className="h-3.5 w-3.5" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className={cn("block truncate text-sm font-semibold", isSelected ? "text-paper" : "text-ink")}>
-                          {character.displayName}
-                        </span>
-                        <span
-                          className={cn(
-                            "mt-0.5 block truncate text-xs font-normal",
-                            isSelected ? "text-paper/70" : "text-muted-foreground",
-                          )}
-                        >
-                          {ROUTE_B_ROLE_LABEL[character.role] ?? character.role}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <RouteBCharacterSelectorRows
+                ariaLabel="選擇 Route B 私聊對象"
+                characters={snapshot.characters}
+                icon="user"
+                idDataAttribute="data-route-b-advisor-addressee-id"
+                listDataAttribute="data-route-b-advisor-addressee-row-list"
+                rowDataAttribute="data-route-b-advisor-addressee-row"
+                selectedRouteBCharacterId={addresseeRouteBCharacterId}
+                onSelect={(routeBCharacterId) => {
+                  onAddresseeRouteBCharacterIdChange(routeBCharacterId);
+                  onStatePatchTargetRouteBCharacterIdChange(routeBCharacterId);
+                }}
+              />
             </div>
           ) : null}
 
           <div className="grid gap-1 text-xs font-medium text-muted-foreground">
             <span>狀態對象</span>
-            <div
-              className="divide-y divide-hairline border-y border-hairline"
-              role="group"
-              aria-label="選擇 Route B 狀態更新對象"
-              data-route-b-advisor-state-target-row-list="true"
-            >
-              {snapshot.characters.map((character) => {
-                const isSelected = statePatchTargetRouteBCharacterId === character.routeBCharacterId;
-
-                return (
-                  <button
-                    key={character.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    className={cn(
-                      "flex w-full min-w-0 items-center gap-2 px-1 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                      isSelected ? "bg-ink text-paper hover:text-paper" : "text-muted-foreground hover:text-ink",
-                    )}
-                    data-route-b-advisor-state-target-row="true"
-                    data-route-b-advisor-state-target-id={character.routeBCharacterId}
-                    onClick={() => onStatePatchTargetRouteBCharacterIdChange(character.routeBCharacterId)}
-                  >
-                    <span
-                      className={cn(
-                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border",
-                        isSelected ? "border-paper/20 bg-paper/10 text-paper" : "border-hairline bg-background text-muted-foreground",
-                      )}
-                    >
-                      <StickyNote className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className={cn("block truncate text-sm font-semibold", isSelected ? "text-paper" : "text-ink")}>
-                        {character.displayName}
-                      </span>
-                      <span
-                        className={cn(
-                          "mt-0.5 block truncate text-xs font-normal",
-                          isSelected ? "text-paper/70" : "text-muted-foreground",
-                        )}
-                      >
-                        {ROUTE_B_ROLE_LABEL[character.role] ?? character.role}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <RouteBCharacterSelectorRows
+              ariaLabel="選擇 Route B 狀態更新對象"
+              characters={snapshot.characters}
+              icon="note"
+              idDataAttribute="data-route-b-advisor-state-target-id"
+              listDataAttribute="data-route-b-advisor-state-target-row-list"
+              rowDataAttribute="data-route-b-advisor-state-target-row"
+              selectedRouteBCharacterId={statePatchTargetRouteBCharacterId}
+              onSelect={onStatePatchTargetRouteBCharacterIdChange}
+            />
           </div>
 
           <Textarea
@@ -2983,54 +2977,17 @@ function RouteBCommentComposerSettingsPopover({
 
           <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
             <span>{visibilityScope === "PRIVATE" ? "指定人物" : "注記對象"}</span>
-            <div
-              className="divide-y divide-hairline border-y border-hairline"
-              role="group"
-              aria-label={visibilityScope === "PRIVATE" ? "選擇 Route B comment 指定人物" : "選擇 Route B comment 注記對象"}
-              data-route-b-comment-target-row-list="true"
-              data-route-b-comment-private-target-row-list={visibilityScope === "PRIVATE" ? "true" : undefined}
-            >
-              {snapshot.characters.map((character) => {
-                const isSelected = selectedTargetId === character.routeBCharacterId;
-
-                return (
-                  <button
-                    key={character.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    className={cn(
-                      "flex w-full min-w-0 items-center gap-2 px-1 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                      isSelected ? "bg-ink text-paper hover:text-paper" : "text-muted-foreground hover:text-ink",
-                    )}
-                    data-route-b-comment-target-row="true"
-                    data-route-b-comment-target-id={character.routeBCharacterId}
-                    onClick={() => handleTargetChange(character.routeBCharacterId)}
-                  >
-                    <span
-                      className={cn(
-                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border",
-                        isSelected ? "border-paper/20 bg-paper/10 text-paper" : "border-hairline bg-background text-muted-foreground",
-                      )}
-                    >
-                      <UserRound className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className={cn("block truncate text-sm font-semibold", isSelected ? "text-paper" : "text-ink")}>
-                        {character.displayName}
-                      </span>
-                      <span
-                        className={cn(
-                          "mt-0.5 block truncate text-xs font-normal",
-                          isSelected ? "text-paper/70" : "text-muted-foreground",
-                        )}
-                      >
-                        {ROUTE_B_ROLE_LABEL[character.role] ?? character.role}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <RouteBCharacterSelectorRows
+              ariaLabel={visibilityScope === "PRIVATE" ? "選擇 Route B comment 指定人物" : "選擇 Route B comment 注記對象"}
+              characters={snapshot.characters}
+              icon="user"
+              idDataAttribute="data-route-b-comment-target-id"
+              listDataAttribute="data-route-b-comment-target-row-list"
+              listDataAttributes={{ "data-route-b-comment-private-target-row-list": visibilityScope === "PRIVATE" ? "true" : undefined }}
+              rowDataAttribute="data-route-b-comment-target-row"
+              selectedRouteBCharacterId={selectedTargetId}
+              onSelect={handleTargetChange}
+            />
           </div>
 
           <div className="grid gap-2 text-[11px] text-muted-foreground" data-route-b-comment-settings-boundary="true">
