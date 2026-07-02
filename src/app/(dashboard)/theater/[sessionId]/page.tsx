@@ -1084,35 +1084,35 @@ function RouteBSessionStage({
                   />
                 </div>
                 <div className="flex items-center gap-2" data-route-b-composer-actions="true">
-                  <RouteBNextTurnPopover
-                    appendCandidate={pendingAppendCandidate}
-                    appendUsageLogId={pendingAppendUsageLogId}
-                    draft={nextTurnDraft}
-                    error={nextTurnError}
-                    isAppending={isConfirmingNextTurnAppend}
-                    onConfirmAppend={handleConfirmNextTurnAppend}
-                    onGenerateProviderCandidate={generateNextTurnProviderCandidate}
-                    onRefresh={fetchNextTurnDraft}
-                    providerCandidateError={providerCandidateError}
-                    providerCandidateStatus={providerCandidateStatus}
-                    snapshot={snapshot}
-                    status={nextTurnStatus}
-                  />
-                  <Button
-                    type="button"
-                    variant="mono"
-                    className="h-10 w-10 rounded-full p-0"
-                    disabled
-                    aria-label={
-                      stageMode === "OBSERVE"
-                        ? "讓角色自然互動（待 provider）"
-                        : stageMode === "COMMENT"
-                          ? "Comment 不觸發 provider"
-                          : "待 provider proof"
-                    }
-                  >
-                    <Sparkles className="h-4 w-4" />
-                  </Button>
+                  {stageMode === "COMMENT" ? (
+                    <RouteBCommentModeBoundaryPopover />
+                  ) : (
+                    <>
+                      <RouteBNextTurnPopover
+                        appendCandidate={pendingAppendCandidate}
+                        appendUsageLogId={pendingAppendUsageLogId}
+                        draft={nextTurnDraft}
+                        error={nextTurnError}
+                        isAppending={isConfirmingNextTurnAppend}
+                        onConfirmAppend={handleConfirmNextTurnAppend}
+                        onGenerateProviderCandidate={generateNextTurnProviderCandidate}
+                        onRefresh={fetchNextTurnDraft}
+                        providerCandidateError={providerCandidateError}
+                        providerCandidateStatus={providerCandidateStatus}
+                        snapshot={snapshot}
+                        status={nextTurnStatus}
+                      />
+                      <Button
+                        type="button"
+                        variant="mono"
+                        className="h-10 w-10 rounded-full p-0"
+                        disabled
+                        aria-label={stageMode === "OBSERVE" ? "讓角色自然互動（待 provider）" : "待 provider proof"}
+                      >
+                        <Sparkles className="h-4 w-4" />
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -2631,22 +2631,47 @@ function RouteBCommentComposer({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mx-auto grid max-w-3xl gap-2"
+      className="mx-auto max-w-3xl border-y border-hairline py-2"
       data-route-b-comment-mode="true"
+      data-route-b-comment-card-free="true"
+      data-route-b-comment-annotation-strip="true"
+      data-route-b-comment-visibility={visibilityScope.toLowerCase()}
       data-provider-call-attempted="false"
       data-ai-usage-log-written="false"
       data-writes-confirmed-crm-fact="false"
     >
-      <div className="flex items-end gap-2">
-        <Textarea
-          value={comment}
-          onChange={(event) => setComment(event.target.value)}
-          placeholder="注記此刻情境、顧問觀察或稍後要追問的線索"
-          maxLength={480}
-          className="min-h-24 flex-1 resize-y rounded-lg border-hairline bg-background text-sm leading-6 focus-visible:ring-ring"
-          disabled={isSubmitting}
-          aria-label="Route B 情境注記"
-        />
+      <div className="flex items-start gap-2" data-route-b-comment-input-row="true">
+        <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-ink">
+          <StickyNote className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div
+            className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground"
+            data-route-b-comment-metadata="true"
+            data-route-b-comment-summary-rail="true"
+          >
+            <span className="font-medium text-ink">情境注記</span>
+            <span>
+              {visibilityScope === "PRIVATE"
+                ? `私聊：${routeBCharacterDisplayName(snapshot, selectedAddresseeId) ?? "未選定"}`
+                : "群聊"}
+            </span>
+            <span>狀態對象：{routeBCharacterDisplayName(snapshot, selectedStatePatchTargetId) ?? "未選定"}</span>
+            <span className={cn("ml-auto tabular-nums", isCommentTooLong && "text-destructive")} data-route-b-comment-char-count="true">
+              {persistedComment.length}/500
+            </span>
+          </div>
+          <textarea
+            value={comment}
+            onChange={(event) => setComment(event.target.value)}
+            placeholder="注記此刻情境、顧問觀察或稍後要追問的線索"
+            maxLength={480}
+            className="block min-h-14 w-full resize-y border-0 bg-transparent px-0 py-1 text-sm leading-6 text-ink outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            disabled={isSubmitting}
+            aria-label="Route B 情境注記"
+            data-route-b-comment-input="true"
+          />
+        </div>
         <RouteBCommentComposerSettingsPopover
           addresseeRouteBCharacterId={selectedAddresseeId}
           onAddresseeRouteBCharacterIdChange={onAddresseeRouteBCharacterIdChange}
@@ -2659,22 +2684,14 @@ function RouteBCommentComposer({
         <Button
           type="submit"
           variant="mono"
-          className="h-10 w-10 shrink-0 rounded-full p-0"
+          className="mt-1 h-10 w-10 shrink-0 rounded-full p-0"
           disabled={!trimmedComment || trimmedComment.length < 3 || isCommentTooLong || !defaultCharacterId || isSubmitting}
           aria-label="保存 Route B 情境注記"
+          data-route-b-comment-submit="true"
         >
           {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <StickyNote className="h-4 w-4" />}
           <span className="sr-only">保存注記</span>
         </Button>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          {visibilityScope === "PRIVATE" ? `私聊注記：${routeBCharacterDisplayName(snapshot, selectedAddresseeId) ?? "未選定"}` : "群聊情境注記"}
-          ・狀態對象：{routeBCharacterDisplayName(snapshot, selectedStatePatchTargetId) ?? "未選定"}
-        </span>
-        <span className={cn("tabular-nums", isCommentTooLong && "text-destructive")}>
-          {persistedComment.length}/500
-        </span>
       </div>
     </form>
   );
@@ -2697,11 +2714,35 @@ function RouteBCommentComposerSettingsPopover({
   statePatchTargetRouteBCharacterId: string;
   visibilityScope: "GROUP" | "PRIVATE";
 }) {
+  const firstCharacterId = snapshot.characters[0]?.routeBCharacterId ?? "";
+  const selectedTargetId =
+    (visibilityScope === "PRIVATE" ? addresseeRouteBCharacterId : statePatchTargetRouteBCharacterId) ||
+    statePatchTargetRouteBCharacterId ||
+    addresseeRouteBCharacterId ||
+    firstCharacterId;
+
+  const handleScopeChange = (nextScope: "GROUP" | "PRIVATE") => {
+    onVisibilityScopeChange(nextScope);
+
+    if (nextScope === "PRIVATE") {
+      const targetId = selectedTargetId || firstCharacterId;
+      if (targetId) {
+        onAddresseeRouteBCharacterIdChange(targetId);
+        onStatePatchTargetRouteBCharacterIdChange(targetId);
+      }
+    }
+  };
+
+  const handleTargetChange = (value: string) => {
+    onStatePatchTargetRouteBCharacterIdChange(value);
+    if (visibilityScope === "PRIVATE") onAddresseeRouteBCharacterIdChange(value);
+  };
+
   return (
     <Popover>
       <PopoverTrigger
         type="button"
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label="Route B comment 設定"
         data-route-b-composer-settings-trigger="comment"
       >
@@ -2711,10 +2752,11 @@ function RouteBCommentComposerSettingsPopover({
         align="end"
         className="max-h-[min(70vh,540px)] w-[min(360px,calc(100vw-2rem))] overflow-y-auto border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
         data-route-b-composer-settings="comment"
+        data-route-b-comment-settings-card-free="true"
         style={{ backgroundColor: "var(--popover)", opacity: 1 }}
       >
-        <div className="space-y-3">
-          <div>
+        <div className="space-y-3" data-route-b-comment-settings-row-list="true">
+          <div className="border-b border-hairline pb-3">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Comment Settings</p>
             <h3 className="mt-1 text-sm font-semibold text-ink">注記設定</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -2722,31 +2764,43 @@ function RouteBCommentComposerSettingsPopover({
             </p>
           </div>
 
-          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-            注記範圍
-            <select
-              value={visibilityScope}
-              onChange={(event) => onVisibilityScopeChange(event.target.value === "PRIVATE" ? "PRIVATE" : "GROUP")}
-              className="h-10 rounded-lg border border-hairline bg-background px-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
+            <span>注記範圍</span>
+            <div
+              className="inline-grid grid-cols-2 rounded-full border border-hairline bg-background p-1"
+              role="group"
               aria-label="選擇 Route B comment 注記範圍"
+              data-route-b-comment-scope-tabs="true"
             >
-              <option value="GROUP">群聊情境</option>
-              <option value="PRIVATE">指定人物</option>
-            </select>
-          </label>
+              {[
+                { value: "GROUP", label: "群聊" },
+                { value: "PRIVATE", label: "指定人物" },
+              ].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={visibilityScope === option.value}
+                  className={cn(
+                    "h-8 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    visibilityScope === option.value ? "bg-ink text-paper" : "text-muted-foreground hover:text-ink",
+                  )}
+                  onClick={() => handleScopeChange(option.value as "GROUP" | "PRIVATE")}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-            注記對象
+          <label className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
+            {visibilityScope === "PRIVATE" ? "指定人物" : "注記對象"}
             <select
-              value={statePatchTargetRouteBCharacterId}
-              onChange={(event) => {
-                onStatePatchTargetRouteBCharacterIdChange(event.target.value);
-                if (visibilityScope === "PRIVATE") {
-                  onAddresseeRouteBCharacterIdChange(event.target.value);
-                }
-              }}
+              value={selectedTargetId}
+              onChange={(event) => handleTargetChange(event.target.value)}
               className="h-10 rounded-lg border border-hairline bg-background px-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="選擇 Route B comment 注記對象"
+              aria-label={visibilityScope === "PRIVATE" ? "選擇 Route B comment 指定人物" : "選擇 Route B comment 注記對象"}
+              data-route-b-comment-target-select="true"
+              data-route-b-comment-private-target-select={visibilityScope === "PRIVATE" ? "true" : undefined}
             >
               {snapshot.characters.map((character) => (
                 <option key={character.id} value={character.routeBCharacterId}>
@@ -2756,31 +2810,44 @@ function RouteBCommentComposerSettingsPopover({
             </select>
           </label>
 
-          {visibilityScope === "PRIVATE" ? (
-            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-              私聊可見對象
-              <select
-                value={addresseeRouteBCharacterId}
-                onChange={(event) => {
-                  onAddresseeRouteBCharacterIdChange(event.target.value);
-                  onStatePatchTargetRouteBCharacterIdChange(event.target.value);
-                }}
-                className="h-10 rounded-lg border border-hairline bg-background px-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="選擇 Route B comment 私聊可見對象"
-              >
-                {snapshot.characters.map((character) => (
-                  <option key={character.id} value={character.routeBCharacterId}>
-                    {character.displayName}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-
-          <div className="grid gap-2 text-[11px] text-muted-foreground">
+          <div className="grid gap-2 text-[11px] text-muted-foreground" data-route-b-comment-settings-boundary="true">
             <ContextLine label="requiresConfirmation" value="true" />
             <ContextLine label="writesConfirmedCrmFact" value="false" />
           </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function RouteBCommentModeBoundaryPopover() {
+  return (
+    <Popover>
+      <div className="flex items-center gap-2" data-route-b-comment-mode-actions="boundary-only">
+        <PopoverTrigger
+          type="button"
+          aria-label="注記 provider 邊界"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          data-route-b-comment-provider-guard="true"
+          data-provider-call-attempted="false"
+          data-ai-usage-log-written="false"
+          data-writes-confirmed-crm-fact="false"
+        >
+          <ShieldCheck className="h-4 w-4" />
+        </PopoverTrigger>
+      </div>
+      <PopoverContent
+        align="end"
+        className="w-[min(320px,calc(100vw-2rem))] border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+        data-route-b-comment-provider-guard-popover="true"
+        style={{ backgroundColor: "var(--popover)", opacity: 1 }}
+      >
+        <div className="grid gap-2 text-[11px] text-muted-foreground">
+          <p className="text-sm font-semibold text-ink">Comment mode boundary</p>
+          <ContextLine label="providerCallAttempted" value="false" />
+          <ContextLine label="usageLogWritten" value="false" />
+          <ContextLine label="requiresConfirmation" value="true" />
+          <ContextLine label="writesConfirmedCrmFact" value="false" />
         </div>
       </PopoverContent>
     </Popover>
@@ -3928,19 +3995,68 @@ function RouteBTurnBubble({ snapshot, turn }: { snapshot: RouteBSessionSnapshot;
           ? "旁白"
           : turn.role);
 
+  if (isComment) {
+    const annotationTarget =
+      routeBCharacterDisplayName(snapshot, turn.addresseeRouteBCharacterId ?? undefined) ??
+      routeBCharacterDisplayName(snapshot, turn.speakerRouteBCharacterId ?? undefined);
+
+    return (
+      <div
+        className="border-y border-dashed border-hairline bg-background/70 px-3 py-2"
+        data-route-b-comment-turn="true"
+        data-route-b-comment-annotation-row="true"
+        data-provider-call-attempted="false"
+        data-ai-usage-log-written="false"
+        data-writes-confirmed-crm-fact="false"
+      >
+        <div className="flex items-start gap-2">
+          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-ink">
+            <StickyNote className="h-3.5 w-3.5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground">
+              <span className="font-semibold text-ink">{speaker}</span>
+              <span>{turn.visibilityScope ? ROUTE_B_SCOPE_LABEL[turn.visibilityScope] ?? turn.visibilityScope : "群聊"}</span>
+              {annotationTarget ? <span>對象：{annotationTarget}</span> : null}
+              <Popover>
+                <PopoverTrigger
+                  type="button"
+                  aria-label="Route B 注記邊界"
+                  className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-route-b-comment-boundary-popover="true"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                </PopoverTrigger>
+                <PopoverContent
+                  align="end"
+                  className="w-[min(300px,calc(100vw-2rem))] border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+                  data-route-b-comment-boundary-popover-content="true"
+                  style={{ backgroundColor: "var(--popover)", opacity: 1 }}
+                >
+                  <div className="grid gap-2 text-[11px] text-muted-foreground">
+                    <ContextLine label="providerCallAttempted" value="false" />
+                    <ContextLine label="usageLogWritten" value="false" />
+                    <ContextLine label="requiresConfirmation" value="true" />
+                    <ContextLine label="writesConfirmedCrmFact" value="false" />
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{content}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
-      className={cn(
-        "rounded-lg border border-hairline bg-paper px-3 py-3",
-        isComment && "border-dashed bg-background",
-      )}
-      data-route-b-comment-turn={isComment ? "true" : undefined}
+      className="rounded-lg border border-hairline bg-paper px-3 py-3"
       data-provider-call-attempted="false"
       data-writes-confirmed-crm-fact="false"
     >
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-          {isComment ? <StickyNote className="h-3.5 w-3.5" /> : null}
           {speaker}
         </p>
         <Badge variant="outline" className="rounded-full">
@@ -3948,11 +4064,6 @@ function RouteBTurnBubble({ snapshot, turn }: { snapshot: RouteBSessionSnapshot;
         </Badge>
       </div>
       <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{content}</p>
-      {isComment ? (
-        <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
-          Comment mode：只作情境注記與待確認 state proposal，不觸發 provider、不寫 CRM confirmed fact。
-        </p>
-      ) : null}
     </div>
   );
 }

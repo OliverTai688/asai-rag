@@ -643,18 +643,96 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(!(await hasHorizontalOverflow(page)), `${viewportName} composer settings popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: "Comment" }).click();
+    await page.getByRole("button", { name: "Comment", exact: true }).click();
+    const commentComposer = page.locator('[data-route-b-comment-mode="true"]');
+    await commentComposer.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await commentComposer.getAttribute("data-route-b-comment-card-free")) === "true" &&
+        (await commentComposer.getAttribute("data-route-b-comment-annotation-strip")) === "true",
+      `${viewportName} comment mode renders card-free annotation strip`,
+    );
+    push(
+      (await commentComposer.locator('[data-route-b-comment-summary-rail="true"]').count()) === 1 &&
+        (await commentComposer.locator('[data-route-b-comment-char-count="true"]').count()) === 1,
+      `${viewportName} comment composer keeps scope and count in one metadata rail`,
+    );
+    push(
+      (await commentComposer.locator('[class*="rounded-lg"][class*="border"]').count()) === 0,
+      `${viewportName} comment composer avoids nested card-like controls`,
+    );
+    const commentModeActions = page.locator('[data-route-b-comment-mode-actions="boundary-only"]');
+    await commentModeActions.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await commentModeActions.locator('[data-route-b-comment-provider-guard="true"]').count()) === 1 &&
+        (await modeDock.getByRole("button", { name: "下一回合預覽" }).count()) === 0,
+      `${viewportName} comment mode actions collapse to boundary-only proof`,
+    );
+    await page.getByRole("button", { name: "注記 provider 邊界" }).click();
+    const commentProviderGuard = page.locator('[data-route-b-comment-provider-guard-popover="true"]');
+    await commentProviderGuard.waitFor({ state: "visible", timeout: 10000 });
+    const commentProviderGuardText = await commentProviderGuard.innerText({ timeout: 10000 });
+    push(
+      /providerCallAttempted\s+false/.test(commentProviderGuardText) &&
+        /usageLogWritten\s+false/.test(commentProviderGuardText) &&
+        /writesConfirmedCrmFact\s+false/.test(commentProviderGuardText),
+      `${viewportName} comment provider guard proves no provider and no confirmed CRM write`,
+    );
+    await page.keyboard.press("Escape");
+
     await page.getByRole("button", { name: "Route B comment 設定" }).click();
     const commentSettings = page.locator('[data-route-b-composer-settings="comment"]');
     await commentSettings.waitFor({ state: "visible", timeout: 10000 });
     push(await commentSettings.isVisible(), `${viewportName} comment settings opens scoped controls popover`);
     push(
       (await commentSettings.getByLabel("選擇 Route B comment 注記範圍").count()) === 1 &&
-        (await commentSettings.getByLabel("選擇 Route B comment 注記對象").count()) === 1,
-      `${viewportName} comment settings keeps annotation controls in popover`,
+        (await commentSettings.locator('[data-route-b-comment-scope-tabs="true"]').count()) === 1 &&
+        (await commentSettings.locator('[data-route-b-comment-target-select="true"]').count()) === 1 &&
+        (await commentSettings.locator('[data-route-b-comment-private-target-select="true"]').count()) <= 1,
+      `${viewportName} comment settings keeps annotation controls in one popover`,
+    );
+    push(
+      (await commentSettings.getByLabel("選擇 Route B comment 私聊可見對象").count()) === 0,
+      `${viewportName} comment settings removes duplicate private target selector`,
     );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} comment settings popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
+
+    const commentText = `QA 情境注記 ${viewportName}`;
+    await commentComposer.locator('[data-route-b-comment-input="true"]').fill(commentText);
+    await commentComposer.locator('[data-route-b-comment-submit="true"]').click();
+    const savedCommentRow = page.locator('[data-route-b-comment-annotation-row="true"]').filter({ hasText: commentText });
+    await savedCommentRow.waitFor({ state: "visible", timeout: 10000 });
+    const savedCommentRowText = await savedCommentRow.innerText({ timeout: 10000 });
+    push(
+      savedCommentRowText.includes("情境注記") && savedCommentRowText.includes(commentText) && !savedCommentRowText.includes("【情境注記】"),
+      `${viewportName} saved comment renders as annotation row without persistence prefix`,
+    );
+    push(
+      (await savedCommentRow.getAttribute("data-provider-call-attempted")) === "false" &&
+        (await savedCommentRow.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await savedCommentRow.getAttribute("data-writes-confirmed-crm-fact")) === "false",
+      `${viewportName} saved comment row preserves no-provider/no-CRM-write markers`,
+    );
+    const savedBoundaryTrigger = savedCommentRow.locator('[data-route-b-comment-boundary-popover="true"]');
+    push((await savedBoundaryTrigger.count()) === 1, `${viewportName} saved comment row exposes boundary icon popover`);
+    await savedBoundaryTrigger.click();
+    const savedBoundaryContent = page.locator('[data-route-b-comment-boundary-popover-content="true"]');
+    await savedBoundaryContent.waitFor({ state: "visible", timeout: 10000 });
+    const savedBoundaryText = await savedBoundaryContent.innerText({ timeout: 10000 });
+    push(
+      /providerCallAttempted\s+false/.test(savedBoundaryText) &&
+        /usageLogWritten\s+false/.test(savedBoundaryText) &&
+        /writesConfirmedCrmFact\s+false/.test(savedBoundaryText),
+      `${viewportName} saved comment boundary popover keeps provider and write proof`,
+    );
+    push(!(await hasElementHorizontalOverflow(savedCommentRow)), `${viewportName} saved comment annotation row has no internal overflow`);
+    await clearPointerState(page);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-comment-annotation-${viewportName}.png`),
+      fullPage: true,
+    });
+    await page.keyboard.press("Escape");
+
     await page.getByRole("button", { name: "對話模式" }).click();
 
     const guardedButton = page.getByRole("button", { name: /待 provider proof/ }).first();
