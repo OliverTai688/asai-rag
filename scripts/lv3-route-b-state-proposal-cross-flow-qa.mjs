@@ -152,6 +152,13 @@ function runSourceContractAudit() {
     "meeting workspace uses a card-free tab rail for Route B contexts",
   );
   assertIncludes(meetingWorkspace, "data-testid=\"meeting-route-b-state-proposal-context\"", "meeting workspace renders state proposal context panel");
+  assertIncludes(meetingWorkspace, "data-testid=\"meeting-route-b-writeback-bridge-dock\"", "meeting workspace merges Route B writeback bridge panels into one dock");
+  assertIncludes(meetingWorkspace, "data-route-b-writeback-bridge-card-free=\"true\"", "meeting workspace marks Route B writeback bridge dock as card-free");
+  assertIncludes(
+    meetingWorkspace,
+    "data-route-b-writeback-bridge-tab-rail-card-free=\"true\"",
+    "meeting workspace uses a card-free tab rail for Route B writeback bridge panels",
+  );
   assertIncludes(meetingWorkspace, "data-testid=\"meeting-route-b-state-proposal-writeback-bridge\"", "meeting workspace renders writeback preview bridge");
   assertIncludes(meetingWorkspace, "MEETING_WRITEBACK_PREVIEW_CONTEXT", "meeting workspace scopes bridge to writeback preview context");
   assertIncludes(meetingWorkspace, "persisted summary required", "meeting workspace shows persisted summary prerequisite");

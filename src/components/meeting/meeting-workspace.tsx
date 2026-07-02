@@ -1304,9 +1304,10 @@ export function MeetingWorkspace({
             )}
           </section>
 
-          <RouteBFeedbackAdvisorWritebackBridgePanel bridge={routeBFeedbackAdvisorWritebackBridge} />
-
-          <RouteBStateProposalWritebackBridgePanel bridge={routeBStateProposalWritebackBridge} />
+          <RouteBWritebackBridgeDock
+            feedbackBridge={routeBFeedbackAdvisorWritebackBridge}
+            stateBridge={routeBStateProposalWritebackBridge}
+          />
 
           <WritebackPanel
             summary={summary}
@@ -1775,6 +1776,107 @@ function RouteBFeedbackAdvisorContextPanel({
   );
 }
 
+type RouteBWritebackBridgeDockTab = "feedback" | "state-proposal";
+
+function RouteBWritebackBridgeDock({
+  feedbackBridge,
+  stateBridge,
+}: {
+  feedbackBridge: MeetingRouteBFeedbackAdvisorWritebackBridge;
+  stateBridge: MeetingRouteBStateProposalWritebackBridge;
+}) {
+  const feedbackVisible =
+    feedbackBridge.status !== "NO_CONTEXT" && feedbackBridge.status !== "NO_FEEDBACK_PROFILE_ITEMS";
+  const stateVisible = stateBridge.status !== "NO_CONTEXT" && stateBridge.status !== "NO_STATE_PROPOSALS";
+
+  if (!feedbackVisible && !stateVisible) return null;
+
+  const feedbackCount = feedbackVisible ? feedbackBridge.summary.cardCount : 0;
+  const stateCount = stateVisible ? stateBridge.summary.cardCount : 0;
+  const readyCount = [
+    feedbackVisible && feedbackBridge.status === "READY_FOR_ADVISOR_REVIEW",
+    stateVisible && stateBridge.status === "READY_FOR_ADVISOR_REVIEW",
+  ].filter(Boolean).length;
+  const defaultTab: RouteBWritebackBridgeDockTab = feedbackVisible ? "feedback" : "state-proposal";
+
+  return (
+    <section
+      data-testid="meeting-route-b-writeback-bridge-dock"
+      data-route-b-writeback-bridge-dock
+      data-route-b-writeback-bridge-card-free="true"
+      className="overflow-hidden border-y border-hairline bg-background"
+    >
+      <div className="flex items-start justify-between gap-3 px-3 py-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <span className="mt-0.5 inline-flex text-[#1A3A6B]" title="寫回預覽旁證">
+            <ClipboardList className="size-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">寫回預覽旁證</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              Route B 人物與狀態只進 MEETING_WRITEBACK_PREVIEW_CONTEXT；摘要與人工確認前不建立寫回候選。
+            </p>
+          </div>
+        </div>
+        <Badge variant={readyCount ? "success" : "warning"}>
+          {readyCount ? `${readyCount} ready` : "summary required"}
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline text-[11px] text-muted-foreground">
+        <div className="px-3 py-2">
+          <p className="font-medium text-ink">人物旁證</p>
+          <p className="mt-1 tabular-nums">{feedbackCount}</p>
+        </div>
+        <div className="px-3 py-2">
+          <p className="font-medium text-ink">狀態旁證</p>
+          <p className="mt-1 tabular-nums">{stateCount}</p>
+        </div>
+      </div>
+
+      <Tabs defaultValue={defaultTab} className="gap-0 border-t border-hairline">
+        <TabsList
+          variant="line"
+          data-route-b-writeback-bridge-tab-rail-card-free="true"
+          className="grid h-10 w-full grid-cols-2 gap-0 rounded-none p-0"
+        >
+          <TabsTrigger
+            value="feedback"
+            disabled={!feedbackVisible}
+            aria-label="人物脈絡到寫回預覽"
+            title="人物脈絡到寫回預覽"
+            className="rounded-none border-0 px-2 text-xs"
+          >
+            <Lightbulb className="size-3.5" aria-hidden="true" />
+            <span>人物</span>
+            <span className="tabular-nums text-muted-foreground">{feedbackCount}</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="state-proposal"
+            disabled={!stateVisible}
+            aria-label="劇場狀態到寫回預覽"
+            title="劇場狀態到寫回預覽"
+            className="rounded-none border-0 px-2 text-xs"
+          >
+            <ListChecks className="size-3.5" aria-hidden="true" />
+            <span>狀態</span>
+            <span className="tabular-nums text-muted-foreground">{stateCount}</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <div className="px-3">
+          <TabsContent value="feedback" className="mt-0">
+            <RouteBFeedbackAdvisorWritebackBridgePanel bridge={feedbackBridge} />
+          </TabsContent>
+          <TabsContent value="state-proposal" className="mt-0">
+            <RouteBStateProposalWritebackBridgePanel bridge={stateBridge} />
+          </TabsContent>
+        </div>
+      </Tabs>
+    </section>
+  );
+}
+
 function RouteBStateProposalWritebackBridgePanel({
   bridge,
 }: {
@@ -1792,7 +1894,8 @@ function RouteBStateProposalWritebackBridgePanel({
     <section
       data-testid="meeting-route-b-state-proposal-writeback-bridge"
       data-route-b-state-proposal-writeback-bridge
-      className="rounded-lg border border-hairline bg-card p-4"
+      data-route-b-writeback-bridge-panel-card-free="true"
+      className="space-y-3 py-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -1804,21 +1907,21 @@ function RouteBStateProposalWritebackBridgePanel({
         <Badge variant={isReady ? "success" : "warning"}>{bridge.status}</Badge>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
-        <RailMetric label="預覽脈絡" value={bridge.summary.cardCount} />
-        <RailMetric label="待確認" value={bridge.summary.unknownCount} />
-        <RailMetric label="需佐證" value={bridge.summary.evidenceNeededCount} />
+      <div className="grid grid-cols-3 divide-x divide-hairline border-y border-hairline text-sm">
+        <ContextRailMetric label="預覽脈絡" value={bridge.summary.cardCount} />
+        <ContextRailMetric label="待確認" value={bridge.summary.unknownCount} />
+        <ContextRailMetric label="需佐證" value={bridge.summary.evidenceNeededCount} />
       </div>
 
       {bridge.status === "SUMMARY_REQUIRED" ? (
-        <div className="mt-3 rounded-lg border border-hairline bg-paper p-3 text-xs leading-5 text-muted-foreground">
+        <div className="border-y border-hairline py-3 text-xs leading-5 text-muted-foreground">
           persisted summary required：先生成並保存會議摘要，之後這些狀態提案才可作為寫回候選審查的旁證脈絡。
         </div>
       ) : null}
 
-      <div className="mt-3 space-y-2">
+      <div className="divide-y divide-hairline border-y border-hairline">
         {visibleCards.map((card) => (
-          <article key={card.id} className="rounded-lg border border-hairline bg-paper p-3">
+          <article key={card.id} className="py-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={card.status === "unknown" ? "warning" : "outline"}>
                 {card.status === "unknown" ? "待確認" : "推論"}
@@ -1828,7 +1931,7 @@ function RouteBStateProposalWritebackBridgePanel({
             </div>
             <p className="mt-2 text-sm font-medium leading-6 text-ink">{card.label}</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{card.detail}</p>
-            <div className="mt-2 rounded-md border border-hairline bg-card px-2 py-1.5 text-xs leading-5 text-muted-foreground">
+            <div className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
               <p>補問：{card.followUpQuestion}</p>
               <p>advisor confirmation required；這不是 relationship graph 或 CRM fact 寫入。</p>
             </div>
@@ -1836,7 +1939,7 @@ function RouteBStateProposalWritebackBridgePanel({
         ))}
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         <Badge variant="secondary">provider: none</Badge>
         <Badge variant="secondary">AiUsageLog: no-provider</Badge>
         <Badge variant="secondary">relationship graph: none</Badge>
@@ -1864,7 +1967,8 @@ function RouteBFeedbackAdvisorWritebackBridgePanel({
     <section
       data-testid="meeting-route-b-feedback-advisor-writeback-bridge"
       data-route-b-feedback-advisor-writeback-bridge
-      className="rounded-lg border border-hairline bg-card p-4"
+      data-route-b-writeback-bridge-panel-card-free="true"
+      className="space-y-3 py-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -1876,21 +1980,21 @@ function RouteBFeedbackAdvisorWritebackBridgePanel({
         <Badge variant={isReady ? "success" : "warning"}>{bridge.status}</Badge>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
-        <RailMetric label="預覽脈絡" value={bridge.summary.cardCount} />
-        <RailMetric label="推論" value={bridge.summary.inferenceCount} />
-        <RailMetric label="待確認" value={bridge.summary.unknownCount} />
+      <div className="grid grid-cols-3 divide-x divide-hairline border-y border-hairline text-sm">
+        <ContextRailMetric label="預覽脈絡" value={bridge.summary.cardCount} />
+        <ContextRailMetric label="推論" value={bridge.summary.inferenceCount} />
+        <ContextRailMetric label="待確認" value={bridge.summary.unknownCount} />
       </div>
 
       {bridge.status === "SUMMARY_REQUIRED" ? (
-        <div className="mt-3 rounded-lg border border-hairline bg-paper p-3 text-xs leading-5 text-muted-foreground">
+        <div className="border-y border-hairline py-3 text-xs leading-5 text-muted-foreground">
           persisted summary required：先生成並保存會議摘要，之後這些人物脈絡才可作為寫回候選審查的旁證脈絡。
         </div>
       ) : null}
 
-      <div className="mt-3 space-y-2">
+      <div className="divide-y divide-hairline border-y border-hairline">
         {visibleCards.map((card) => (
-          <article key={card.id} className="rounded-lg border border-hairline bg-paper p-3">
+          <article key={card.id} className="py-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={card.status === "confirmed" ? "success" : card.status === "inference" ? "outline" : "warning"}>
                 {card.status === "confirmed" ? "已知" : card.status === "inference" ? "推論" : "待確認"}
@@ -1901,7 +2005,7 @@ function RouteBFeedbackAdvisorWritebackBridgePanel({
             </div>
             <p className="mt-2 text-sm font-medium leading-6 text-ink">{card.label}</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{card.detail}</p>
-            <div className="mt-2 rounded-md border border-hairline bg-card px-2 py-1.5 text-xs leading-5 text-muted-foreground">
+            <div className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
               <p>補問：{card.followUpQuestion}</p>
               <p>advisor confirmation required；這不是 relationship graph、VisitPlan、client profile、policy 或 CRM fact 寫入。</p>
             </div>
@@ -1909,7 +2013,7 @@ function RouteBFeedbackAdvisorWritebackBridgePanel({
         ))}
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         <Badge variant="secondary">provider: none</Badge>
         <Badge variant="secondary">AiUsageLog: no-provider</Badge>
         <Badge variant="secondary">relationship graph: none</Badge>

@@ -82,6 +82,21 @@ function runSourceContractAudit() {
   );
   assertIncludes(
     meetingWorkspace,
+    "data-testid=\"meeting-route-b-writeback-bridge-dock\"",
+    "workspace merges Route B writeback bridge panels into one dock",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-route-b-writeback-bridge-card-free=\"true\"",
+    "workspace marks Route B writeback bridge dock as card-free",
+  );
+  assertIncludes(
+    meetingWorkspace,
+    "data-route-b-writeback-bridge-tab-rail-card-free=\"true\"",
+    "workspace uses a card-free tab rail for Route B writeback bridge panels",
+  );
+  assertIncludes(
+    meetingWorkspace,
     "MEETING_WRITEBACK_PREVIEW_CONTEXT",
     "workspace labels the bridge as writeback preview context",
   );
