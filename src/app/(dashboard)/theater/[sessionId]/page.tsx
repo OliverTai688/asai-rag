@@ -451,28 +451,50 @@ function TheaterSimulationContent() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="border-t border-hairline bg-paper p-3">
+          <form
+            onSubmit={handleSubmit}
+            className="border-t border-hairline bg-background px-4 py-2 sm:px-6"
+            data-theater-legacy-composer-form="true"
+            data-theater-legacy-composer-form-card-free="true"
+          >
             {!isCompleted ? (
-              <div className="mx-auto grid max-w-3xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                <Textarea
-                  value={input}
-                  onChange={(event) => setInput(event.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder="輸入你的回應；Enter 送出，Shift+Enter 換行"
-                  className="min-h-20 max-h-36 resize-y rounded-lg border-hairline bg-background text-base leading-6 focus-visible:ring-ring"
-                  disabled={isTyping}
-                  aria-label="輸入演練回應"
-                />
-                <Button
-                  type="submit"
-                  variant="mono"
-                  size="icon"
-                  className="h-11 w-full rounded-full sm:w-11"
-                  disabled={!input.trim() || isTyping}
-                  aria-label="送出演練回應"
-                >
-                  <Send className="h-4 w-4" />
-                </Button>
+              <div
+                className="mx-auto flex max-w-3xl items-end gap-3 border-y border-hairline bg-paper py-2"
+                data-theater-legacy-composer-dock="true"
+                data-theater-legacy-composer-dock-card-free="true"
+              >
+                <div className="min-w-0 flex-1">
+                  <span id="legacy-theater-composer-help" className="sr-only">
+                    Enter 送出，Shift+Enter 換行。
+                  </span>
+                  <Textarea
+                    value={input}
+                    onChange={(event) => setInput(event.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="輸入你的回應"
+                    className="min-h-12 max-h-28 resize-none rounded-none border-0 bg-transparent px-0 py-2 text-base leading-6 shadow-none focus-visible:border-transparent focus-visible:ring-0 disabled:bg-transparent"
+                    disabled={isTyping}
+                    aria-describedby="legacy-theater-composer-help"
+                    aria-label="輸入演練回應"
+                    data-theater-legacy-composer-input="true"
+                  />
+                </div>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="submit"
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                        disabled={!input.trim() || isTyping}
+                        aria-label="送出演練回應"
+                        data-theater-legacy-composer-send="true"
+                      />
+                    }
+                  >
+                    <Send className="h-4 w-4" />
+                  </TooltipTrigger>
+                  <TooltipContent>送出</TooltipContent>
+                </Tooltip>
               </div>
             ) : (
               <div

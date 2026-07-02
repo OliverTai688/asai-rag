@@ -87,6 +87,38 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     push(emptyChatClass.includes("border-y") && !emptyChatClass.includes("rounded-lg"), `${viewportName} empty chat state avoids card styling`);
     push(emptyChatText.includes("模擬開始") && emptyChatText.includes("先用一句開場"), `${viewportName} empty chat keeps starter guidance`);
 
+    const composerForm = page.locator('[data-theater-legacy-composer-form="true"]');
+    await composerForm.waitFor({ state: "visible", timeout: 10000 });
+    const composerFormClass = (await composerForm.getAttribute("class")) ?? "";
+    push(
+      (await composerForm.getAttribute("data-theater-legacy-composer-form-card-free")) === "true",
+      `${viewportName} composer form declares card-free surface`,
+    );
+    push(!composerFormClass.includes("rounded-lg"), `${viewportName} composer form avoids rounded card styling`);
+
+    const composerDock = page.locator('[data-theater-legacy-composer-dock="true"]');
+    await composerDock.waitFor({ state: "visible", timeout: 10000 });
+    const composerDockClass = (await composerDock.getAttribute("class")) ?? "";
+    push(
+      (await composerDock.getAttribute("data-theater-legacy-composer-dock-card-free")) === "true",
+      `${viewportName} composer dock declares card-free command strip`,
+    );
+    push(composerDockClass.includes("border-y") && !composerDockClass.includes("rounded-lg"), `${viewportName} composer dock uses a flat command strip`);
+
+    const composerInput = page.locator('[data-theater-legacy-composer-input="true"]');
+    const composerInputClass = (await composerInput.getAttribute("class")) ?? "";
+    const composerPlaceholder = (await composerInput.getAttribute("placeholder")) ?? "";
+    push((await composerInput.count()) === 1, `${viewportName} composer renders exactly one reply input`);
+    push(composerInputClass.includes("rounded-none") && composerInputClass.includes("border-0"), `${viewportName} composer input is unboxed inside the dock`);
+    push(composerPlaceholder === "輸入你的回應", `${viewportName} composer placeholder removes visible shortcut instructions`);
+    push((await composerInput.getAttribute("aria-describedby")) === "legacy-theater-composer-help", `${viewportName} composer keeps keyboard help for assistive tech`);
+
+    const composerSend = page.locator('[data-theater-legacy-composer-send="true"]');
+    await composerSend.waitFor({ state: "visible", timeout: 10000 });
+    push((await composerSend.count()) === 1, `${viewportName} composer renders exactly one send control`);
+    push((await composerSend.getAttribute("aria-label")) === "送出演練回應", `${viewportName} composer send remains icon-only with aria label`);
+    push(await composerSend.isDisabled(), `${viewportName} composer send is disabled before text entry`);
+
     const sideRail = page.locator('[data-theater-legacy-side-rail="true"]');
     await sideRail.waitFor({ state: "visible", timeout: 10000 });
     const pendingText = await sideRail.innerText({ timeout: 10000 });
@@ -113,8 +145,9 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
       fullPage: true,
     });
 
-    await page.getByLabel("輸入演練回應").fill("我想先確認你最擔心的是預算，還是保障內容不透明。");
-    await page.getByLabel("送出演練回應").click();
+    await composerInput.fill("我想先確認你最擔心的是預算，還是保障內容不透明。");
+    push(!(await composerSend.isDisabled()), `${viewportName} composer send enables after text entry`);
+    await composerInput.press("Enter");
 
     const typingRow = page.locator('[data-theater-legacy-typing-row="true"]');
     const typingStrip = page.locator('[data-theater-legacy-typing-strip="true"]');
@@ -149,6 +182,7 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     push(completionStripClass.includes("border-y") && !completionStripClass.includes("rounded-lg"), `${viewportName} completion state avoids card styling`);
     push(completionStripText.includes("這場演練已完成"), `${viewportName} completion strip keeps finished-state copy`);
     push((await page.getByLabel("輸入演練回應").count()) === 0, `${viewportName} completed session hides the reply input`);
+    push((await page.locator('[data-theater-legacy-composer-send="true"]').count()) === 0, `${viewportName} completed session hides the send control`);
     push(readyText.includes("評分摘要") && readyText.includes("8"), `${viewportName} side rail renders score summary`);
     for (const label of ["同理心", "提問力", "清晰度", "異議處理", "締結感"]) {
       push(readyText.includes(label), `${viewportName} side rail keeps score row ${label}`);
