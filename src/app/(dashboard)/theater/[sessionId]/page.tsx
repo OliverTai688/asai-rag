@@ -886,8 +886,10 @@ function RouteBSessionStage({
       </header>
 
       <main
-        className="grid min-h-[calc(100vh-220px)] flex-1 overflow-hidden rounded-xl border border-hairline bg-background xl:grid-cols-[minmax(0,0.95fr)_minmax(420px,1.05fr)]"
+        className="grid min-h-[calc(100vh-220px)] flex-1 overflow-hidden border-y border-hairline bg-background xl:grid-cols-[minmax(0,0.95fr)_minmax(420px,1.05fr)]"
         data-route-b-stage-workspace="single-surface"
+        data-route-b-stage-workspace-card-free="true"
+        data-route-b-stage-workspace-surface="stage-band"
       >
         <section className="flex min-h-[520px] flex-col border-b border-hairline xl:border-b-0 xl:border-r">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-4 py-3">

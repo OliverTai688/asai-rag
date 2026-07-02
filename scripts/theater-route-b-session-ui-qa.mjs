@@ -136,6 +136,7 @@ async function assertEmptyStageViewport(browser, viewportName, viewport) {
   try {
     await page.goto(`${baseUrl}/theater/${createdSessionId}`, { waitUntil: "networkidle", timeout: 60000 });
     await page.getByRole("heading", { name: /多角色劇場/ }).waitFor({ timeout: 30000 });
+    await assertStageWorkspaceSurface(page, `${viewportName} empty`);
 
     const stageLaneBrowser = page.locator('[data-route-b-stage-lane-browser="true"]');
     await stageLaneBrowser.waitFor({ state: "visible", timeout: 10000 });
@@ -224,6 +225,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(checksFromDom.hasFocusCharacter && checksFromDom.hasDecisionMaker, `${viewportName} stage renders focus and decision-maker characters`);
     push(checksFromDom.hasProviderGuard, `${viewportName} stage renders guarded-disabled provider proof`);
     push(!checksFromDom.hasHorizontalOverflow, `${viewportName} stage has no horizontal overflow`);
+    await assertStageWorkspaceSurface(page, viewportName);
     const gameChatHud = page.locator('[data-route-b-game-chat-hud="true"]');
     await gameChatHud.waitFor({ state: "visible", timeout: 10000 });
     const gameChatHudMetricRail = gameChatHud.locator('[data-route-b-inline-metrics="true"]');
@@ -975,6 +977,35 @@ function includesMetricValue(text, label, value) {
 
   const metricWindow = normalized.slice(Math.max(0, labelIndex - 32), labelIndex + label.length + 48);
   return metricWindow.includes(String(value));
+}
+
+async function assertStageWorkspaceSurface(page, viewportName) {
+  const stageWorkspace = page.locator('[data-route-b-stage-workspace="single-surface"]');
+  await stageWorkspace.waitFor({ state: "visible", timeout: 10000 });
+  const workspaceClass = await stageWorkspace.getAttribute("class");
+  push((await stageWorkspace.count()) === 1, `${viewportName} stage workspace renders one shell`);
+  push(
+    (await stageWorkspace.getAttribute("data-route-b-stage-workspace-card-free")) === "true" &&
+      (await stageWorkspace.getAttribute("data-route-b-stage-workspace-surface")) === "stage-band",
+    `${viewportName} stage workspace declares card-free surface`,
+  );
+  push(
+    (await stageWorkspace.evaluate((node) =>
+      Array.from(node.children).filter((child) => child.tagName === "SECTION").length,
+    )) === 2,
+    `${viewportName} stage workspace keeps two direct experience regions`,
+  );
+  push(
+    (await stageWorkspace.locator('[data-slot="card"]').count()) === 0,
+    `${viewportName} stage workspace avoids data-slot card surfaces`,
+  );
+  push(
+    Boolean(workspaceClass?.includes("border-y")) &&
+      !workspaceClass?.includes("rounded-xl") &&
+      !workspaceClass?.includes("shadow"),
+    `${viewportName} stage workspace uses border-y band instead of card shell`,
+  );
+  push(!(await hasElementHorizontalOverflow(stageWorkspace)), `${viewportName} stage workspace has no internal horizontal overflow`);
 }
 
 function hasNoRawSourceIdentifiers(text) {
