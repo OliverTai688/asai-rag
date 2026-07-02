@@ -67,6 +67,30 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     await page.waitForURL(/\/theater\/[^/?]+(?:\?.*)?$/, { timeout: 30000 });
     await page.getByRole("heading", { name: "王大明" }).waitFor({ timeout: 30000 });
 
+    const legacyHeader = page.locator('[data-theater-legacy-header="true"]');
+    await legacyHeader.waitFor({ state: "visible", timeout: 10000 });
+    const headerMetaTrigger = page.locator('[data-theater-legacy-header-meta-trigger="true"]');
+    await headerMetaTrigger.waitFor({ state: "visible", timeout: 10000 });
+    push((await headerMetaTrigger.getAttribute("aria-label")) === "演練資訊", `${viewportName} legacy header metadata is collapsed behind an icon label`);
+    await headerMetaTrigger.click();
+    const headerMetaPopover = page.locator('[data-theater-legacy-header-meta-popover="true"]');
+    await headerMetaPopover.waitFor({ state: "visible", timeout: 10000 });
+    const headerMetaText = await headerMetaPopover.innerText({ timeout: 10000 });
+    push(headerMetaText.includes("Persona") && headerMetaText.includes("難度"), `${viewportName} header popover keeps persona and difficulty metadata`);
+    push(headerMetaText.includes("邏輯懷疑型") && headerMetaText.includes("MEDIUM"), `${viewportName} header popover keeps actual persona and difficulty values`);
+    push(headerMetaText.includes("狀態") && headerMetaText.includes("演練中"), `${viewportName} header popover keeps active status metadata`);
+    push((await headerMetaPopover.locator('[data-theater-legacy-header-meta-rows="true"]').count()) === 1, `${viewportName} header popover uses one compact row group`);
+    await page.keyboard.press("Escape");
+
+    const legacyHeaderText = await legacyHeader.innerText({ timeout: 10000 });
+    push(legacyHeaderText.includes("緊張度") && legacyHeaderText.includes("%"), `${viewportName} legacy header keeps tension as the visible live signal`);
+
+    const scoreAction = page.locator('[data-theater-legacy-score-action="true"]');
+    await scoreAction.waitFor({ state: "visible", timeout: 10000 });
+    push((await scoreAction.getAttribute("aria-label")) === "結束並評分", `${viewportName} score action remains accessible as an icon`);
+    push((await scoreAction.innerText()) === "", `${viewportName} score action is icon-only in the header`);
+    push(await scoreAction.isDisabled(), `${viewportName} score action is disabled before any turn`);
+
     const chatSurface = page.locator('[data-theater-legacy-chat-surface="true"]');
     await chatSurface.waitFor({ state: "visible", timeout: 10000 });
     const chatSurfaceClass = (await chatSurface.getAttribute("class")) ?? "";
@@ -163,6 +187,7 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
 
     await page.getByText("我需要先知道你會不會一直推銷。").waitFor({ timeout: 30000 });
     push((await typingRow.count()) === 0, `${viewportName} typing row clears after provider response`);
+    push(!(await scoreAction.isDisabled()), `${viewportName} score action enables after at least one turn`);
 
     await page.getByRole("button", { name: /結束並評分/ }).click();
     await page.waitForFunction(() => {
@@ -183,6 +208,12 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     push(completionStripText.includes("這場演練已完成"), `${viewportName} completion strip keeps finished-state copy`);
     push((await page.getByLabel("輸入演練回應").count()) === 0, `${viewportName} completed session hides the reply input`);
     push((await page.locator('[data-theater-legacy-composer-send="true"]').count()) === 0, `${viewportName} completed session hides the send control`);
+    push((await page.locator('[data-theater-legacy-score-action="true"]').count()) === 0, `${viewportName} completed session hides the score action`);
+    await headerMetaTrigger.click();
+    await headerMetaPopover.waitFor({ state: "visible", timeout: 10000 });
+    const completedHeaderMetaText = await headerMetaPopover.innerText({ timeout: 10000 });
+    push(completedHeaderMetaText.includes("已完成"), `${viewportName} header popover updates to completed status`);
+    await page.keyboard.press("Escape");
     push(readyText.includes("評分摘要") && readyText.includes("8"), `${viewportName} side rail renders score summary`);
     for (const label of ["同理心", "提問力", "清晰度", "異議處理", "締結感"]) {
       push(readyText.includes(label), `${viewportName} side rail keeps score row ${label}`);

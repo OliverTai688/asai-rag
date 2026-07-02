@@ -393,7 +393,10 @@ function TheaterSimulationContent() {
 
   return (
     <div className="mx-auto flex h-[calc(100vh-88px)] max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
-      <header className="grid gap-4 border-b border-hairline pb-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+      <header
+        className="grid gap-4 border-b border-hairline pb-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
+        data-theater-legacy-header="true"
+      >
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/theater"
@@ -406,31 +409,32 @@ function TheaterSimulationContent() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               AI 劇場演練
             </p>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <h1 className="truncate text-xl font-semibold tracking-tight text-ink">{session.clientName}</h1>
-              <Badge variant="outline" className="rounded-full">
-                {session.difficulty}
-              </Badge>
-              <Badge variant={isCompleted ? "default" : "outline"} className="rounded-full">
-                {isCompleted ? "已完成" : "演練中"}
-              </Badge>
+              <LegacyHeaderMetaPopover isCompleted={isCompleted} personaInfo={personaInfo} session={session} />
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{personaInfo.label}・{personaInfo.style}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end" data-theater-legacy-header-actions="true">
           <TensionPill value={session.tension} />
           {!isCompleted ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 rounded-full"
-              onClick={handleEndSimulation}
-              disabled={isLoadingScore || isTyping || turns.length === 0}
-            >
-              {isLoadingScore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trophy className="mr-2 h-4 w-4" />}
-              結束並評分
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                    onClick={handleEndSimulation}
+                    disabled={isLoadingScore || isTyping || turns.length === 0}
+                    aria-label="結束並評分"
+                    data-theater-legacy-score-action="true"
+                  />
+                }
+              >
+                {isLoadingScore ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trophy className="h-4 w-4" />}
+              </TooltipTrigger>
+              <TooltipContent>結束並評分</TooltipContent>
+            </Tooltip>
           ) : null}
         </div>
       </header>
@@ -4525,6 +4529,58 @@ function nextTurnGuardLines(snapshot: RouteBSessionSnapshot, draft: TheaterRoute
   lines.push(`私聊歷史範圍：${guard.privateHistoryScopedToAddressee ? "只含指定對象可見內容" : "需要檢查"}`);
 
   return lines;
+}
+
+function LegacyHeaderMetaPopover({
+  isCompleted,
+  personaInfo,
+  session,
+}: {
+  isCompleted: boolean;
+  personaInfo: ReturnType<typeof theaterService.getPersonaDetails>;
+  session: TheaterSession;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        aria-label="演練資訊"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-theater-legacy-header-meta-trigger="true"
+      >
+        <Info className="h-4 w-4" />
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-72 max-w-[calc(100vw-2rem)] border border-hairline bg-popover p-3 shadow-none"
+        data-theater-legacy-header-meta-popover="true"
+      >
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+            <Gamepad2 className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Stage</p>
+            <p className="mt-1 truncate text-sm font-semibold text-ink">{session.clientName}</p>
+          </div>
+        </div>
+        <div className="mt-3 divide-y divide-hairline border-y border-hairline text-sm" data-theater-legacy-header-meta-rows="true">
+          <div className="flex items-center justify-between gap-3 py-2">
+            <span className="text-muted-foreground">Persona</span>
+            <span className="truncate text-right font-medium text-ink">{personaInfo.label}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3 py-2">
+            <span className="text-muted-foreground">難度</span>
+            <span className="font-medium text-ink">{session.difficulty}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3 py-2">
+            <span className="text-muted-foreground">狀態</span>
+            <span className="font-medium text-ink">{isCompleted ? "已完成" : "演練中"}</span>
+          </div>
+        </div>
+        <p className="text-xs leading-5 text-muted-foreground">{personaInfo.style}</p>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 function TensionPill({ value }: { value: number }) {
