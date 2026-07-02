@@ -4737,41 +4737,35 @@ function QuickstartTheaterView({
         nextHref={`/reports?clientId=${session.clientId}&spinId=${session.spinSessionId}&theaterId=${session.id}&autoCreate=true&demo=quickstart`}
       />
 
-      <section className="rounded-lg border border-hairline bg-card p-5">
+      <section className="border-y border-hairline py-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Quickstart Theater</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink">{step.screenTitle}</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.bodyCopy}</p>
       </section>
 
-      <Card data-tour="theater-persona" className="border-hairline shadow-none">
-        <CardContent className="space-y-4 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Persona</p>
-              <p className="mt-1 text-lg font-semibold text-ink">{personaInfo.label}</p>
-            </div>
-            <Badge variant="outline" className="rounded-full">平均 {averageScore}</Badge>
+      <section data-tour="theater-persona" className="border-y border-hairline py-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Persona</p>
+            <p className="mt-1 text-lg font-semibold text-ink">{personaInfo.label}</p>
           </div>
-          <p className="text-sm leading-6 text-muted-foreground">{personaInfo.style}</p>
-        </CardContent>
-      </Card>
+          <Badge variant="outline" className="rounded-full">平均 {averageScore}</Badge>
+        </div>
+        <p className="mt-4 text-sm leading-6 text-muted-foreground">{personaInfo.style}</p>
+      </section>
 
-      <div className="grid gap-3">
-        <Card data-tour="client-objection" className="border-hairline shadow-none">
-          <CardContent className="p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">客戶疑慮</p>
-            <p className="mt-2 text-sm font-semibold leading-6 text-ink">{clientTurn.content}</p>
-          </CardContent>
-        </Card>
+      <div className="border-y border-hairline divide-y divide-hairline">
+        <section data-tour="client-objection" className="py-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">客戶疑慮</p>
+          <p className="mt-2 text-sm font-semibold leading-6 text-ink">{clientTurn.content}</p>
+        </section>
 
-        <Card data-tour="agent-response" className="border-hairline bg-muted/20 shadow-none">
-          <CardContent className="p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">建議說法</p>
-            <p className="mt-2 text-sm font-semibold leading-6 text-ink">
-              {displayScore.improvedPhrasing[0] ?? agentTurn.content}
-            </p>
-          </CardContent>
-        </Card>
+        <section data-tour="agent-response" className="py-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">建議說法</p>
+          <p className="mt-2 text-sm font-semibold leading-6 text-ink">
+            {displayScore.improvedPhrasing[0] ?? agentTurn.content}
+          </p>
+        </section>
       </div>
     </div>
   );
