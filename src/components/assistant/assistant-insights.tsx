@@ -6,84 +6,97 @@ import {
   TrendingUp,
   User,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { assistantService } from "@/domains/assistant/service";
-import { useState, useEffect } from "react";
 
 const HEATS = [
-  { name: "王大明", engagement: 95, color: "bg-[#1A3A6B]" },
-  { name: "蔡佩芬", engagement: 82, color: "bg-orange-500" },
-  { name: "羅德華", engagement: 74, color: "bg-blue-500" },
-  { name: "李國樑", engagement: 68, color: "bg-green-500" },
-  { name: "林建華", engagement: 45, color: "bg-zinc-400" },
+  { name: "王大明", engagement: 95 },
+  { name: "蔡佩芬", engagement: 82 },
+  { name: "羅德華", engagement: 74 },
+  { name: "李國樑", engagement: 68 },
+  { name: "林建華", engagement: 45 },
 ];
 
 type RiskAlerts = ReturnType<typeof assistantService.getRiskAlerts>;
 
 export function AssistantInsights() {
-  const [alerts, setAlerts] = useState<RiskAlerts | null>(null);
-
-  useEffect(() => {
-    setAlerts(assistantService.getRiskAlerts());
-  }, []);
+  const alerts = assistantService.getRiskAlerts();
+  const signals: Array<{
+    id: keyof RiskAlerts;
+    label: string;
+    count: number;
+    description: string;
+  }> = [
+    {
+      id: "overdue",
+      label: "跟進逾期",
+      count: alerts.overdue.count,
+      description: alerts.overdue.description,
+    },
+    {
+      id: "spinGap",
+      label: "SPIN 缺口",
+      count: alerts.spinGap.count,
+      description: alerts.spinGap.description,
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Block 1: Risk Alerts */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2 px-1">
-          <Bot className="w-4 h-4 text-[#1565C0]" />
-          <span className="font-bold text-xs">智能風險提示</span>
+    <div className="space-y-5" data-global-assistant-insights="true" data-global-assistant-insights-card-free="true">
+      <section className="space-y-2" aria-label="智能風險提示">
+        <div className="flex items-center gap-2 px-1 text-muted-foreground">
+          <Bot className="h-4 w-4" strokeWidth={1.5} />
+          <span className="text-xs font-semibold text-ink">智能風險提示</span>
         </div>
-        <div className="grid grid-cols-1 gap-2">
-          <div className="p-3 rounded-2xl bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/20">
-            <p className="text-[10px] font-bold text-red-600 mb-1">
-              跟進逾期 ({alerts?.overdue.count ?? "—"}人)
-            </p>
-            <p className="text-[9px] text-zinc-500 font-medium">
-              {alerts?.overdue.description ?? "計算中..."}
-            </p>
-          </div>
-          <div className="p-3 rounded-2xl bg-orange-50 dark:bg-orange-900/10 border border-orange-100 dark:border-orange-900/20">
-            <p className="text-[10px] font-bold text-orange-600 mb-1">
-              SPIN 缺口 ({alerts?.spinGap.count ?? "—"}人)
-            </p>
-            <p className="text-[9px] text-zinc-500 font-medium">
-              {alerts?.spinGap.description ?? "計算中..."}
-            </p>
-          </div>
+        <div
+          className="divide-y divide-hairline border-y border-hairline"
+          data-global-assistant-signal-rail="true"
+          data-global-assistant-signal-rail-card-free="true"
+        >
+          {signals.map((signal) => (
+            <div
+              key={signal.id}
+              className="grid grid-cols-[auto_1fr] gap-x-3 py-3"
+              data-global-assistant-signal-row="true"
+              data-global-assistant-signal-row-card-free="true"
+            >
+              <span className="text-lg font-semibold leading-none tabular-nums text-ink">{signal.count}</span>
+              <div className="min-w-0 space-y-1">
+                <p className="text-xs font-semibold text-ink">{signal.label}</p>
+                <p className="text-[11px] leading-5 text-muted-foreground">{signal.description}</p>
+              </div>
+            </div>
+          ))}
         </div>
-      </div>
+      </section>
 
-      {/* Block 3: Engagement Heat */}
-      <div className="space-y-3 pt-2">
+      <section className="space-y-3" aria-label="客戶互動熱度">
         <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-[#1565C0]" />
-            <span className="font-bold text-xs">客戶互動熱度</span>
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <TrendingUp className="h-4 w-4" strokeWidth={1.5} />
+            <span className="text-xs font-semibold text-ink">客戶互動熱度</span>
           </div>
         </div>
-        <div className="space-y-3 px-1">
+        <div className="space-y-3 border-y border-hairline py-3" data-global-assistant-heat-rail="true">
           {HEATS.slice(0, 3).map((item) => (
-            <div key={item.name} className="space-y-1.5">
-              <div className="flex items-center justify-between text-[10px] font-bold">
+            <div key={item.name} className="space-y-1.5" data-global-assistant-heat-row="true">
+              <div className="flex items-center justify-between gap-3 text-[10px] font-semibold">
                 <div className="flex items-center gap-1.5">
-                  <div className="w-5 h-5 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
-                    <User className="w-2.5 h-2.5 text-zinc-500" />
+                  <div className="flex h-5 w-5 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+                    <User className="h-2.5 w-2.5" strokeWidth={1.5} />
                   </div>
-                  <span className="text-zinc-700 dark:text-zinc-300">{item.name}</span>
+                  <span className="text-ink">{item.name}</span>
                 </div>
-                <span className="text-zinc-500">{item.engagement}%</span>
+                <span className="tabular-nums text-muted-foreground">{item.engagement}%</span>
               </div>
               <Progress value={item.engagement}>
-                <ProgressTrack className="h-1 bg-zinc-100 dark:bg-zinc-800">
-                  <ProgressIndicator className={item.color} />
+                <ProgressTrack className="h-1 bg-muted">
+                  <ProgressIndicator className="bg-ink" />
                 </ProgressTrack>
               </Progress>
             </div>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

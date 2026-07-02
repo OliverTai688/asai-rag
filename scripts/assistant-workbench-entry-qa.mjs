@@ -16,9 +16,22 @@ const screenshotDir = resolve(
 
 const checks = [];
 const consoleErrors = [];
+const forbiddenAssistantClassFragments = [
+  "bg-[#F7FAFF]",
+  "bg-[#EBF3FB]",
+  "bg-red",
+  "bg-orange",
+  "bg-blue",
+  "text-red",
+  "text-orange",
+  "shadow-sm",
+  "rounded-2xl",
+  "rounded-xl",
+];
 
 mkdirSync(screenshotDir, { recursive: true });
 
+assertAssistantSourceGuards();
 await runAssistantWorkbenchProof();
 
 for (const check of checks) {
@@ -115,6 +128,65 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     );
     await page.keyboard.press("Escape");
 
+    const insights = page.locator('[data-global-assistant-insights="true"]');
+    await insights.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await insights.getAttribute("data-global-assistant-insights-card-free")) === "true",
+      `${viewportName} assistant insights declare card-free surface`,
+    );
+    const signalRail = page.locator('[data-global-assistant-signal-rail="true"]');
+    const signalRailClass = (await signalRail.getAttribute("class")) ?? "";
+    push(
+      (await signalRail.getAttribute("data-global-assistant-signal-rail-card-free")) === "true" &&
+        signalRailClass.includes("border-y") &&
+        !signalRailClass.includes("rounded-"),
+      `${viewportName} assistant risk signals render as a flat rail`,
+    );
+    push((await page.locator('[data-global-assistant-signal-row="true"]').count()) >= 2, `${viewportName} assistant risk rail keeps signal rows`);
+    push((await page.locator('[data-global-assistant-heat-row="true"]').count()) >= 3, `${viewportName} assistant heat rail keeps top clients`);
+    push(
+      !(await hasForbiddenClassFragment(insights, forbiddenAssistantClassFragments)),
+      `${viewportName} assistant insights avoid old card/color class fragments`,
+    );
+
+    await page.getByRole("tab", { name: "智能對話" }).click();
+    const chat = page.locator('[data-global-assistant-chat="true"]');
+    await chat.waitFor({ state: "visible", timeout: 10000 });
+    const emptyState = page.locator('[data-global-assistant-chat-empty="true"]');
+    await emptyState.waitFor({ state: "visible", timeout: 10000 });
+    const emptyStateClass = (await emptyState.getAttribute("class")) ?? "";
+    push(
+      (await emptyState.getAttribute("data-global-assistant-empty-state-card-free")) === "true" &&
+        emptyStateClass.includes("border-y") &&
+        !emptyStateClass.includes("rounded-"),
+      `${viewportName} assistant chat empty state is a flat strip`,
+    );
+    push(
+      !(await hasForbiddenClassFragment(chat, forbiddenAssistantClassFragments)),
+      `${viewportName} assistant chat empty state avoids old card/color class fragments`,
+    );
+
+    await page.getByLabel("開啟對話歷史").click();
+    const history = page.locator('[data-global-assistant-history="true"]');
+    await history.waitFor({ state: "visible", timeout: 10000 });
+    const historyRows = page.locator('[data-global-assistant-history-row="true"]');
+    const historyRowCount = await historyRows.count();
+    push(await history.isVisible(), `${viewportName} assistant history view renders safely`);
+    if (historyRowCount > 0) {
+      const firstHistoryRowClass = (await historyRows.first().getAttribute("class")) ?? "";
+      push(
+        (await historyRows.first().getAttribute("data-global-assistant-history-row-card-free")) === "true" &&
+          !firstHistoryRowClass.includes("rounded-") &&
+          !firstHistoryRowClass.includes("shadow"),
+        `${viewportName} assistant history rows are flat when present`,
+      );
+    }
+    push(
+      !(await hasForbiddenClassFragment(history, forbiddenAssistantClassFragments)),
+      `${viewportName} assistant history avoids old card/color class fragments`,
+    );
+    await page.getByLabel("關閉對話歷史").click();
+
     const composer = page.locator('[data-global-assistant-composer="true"]');
     await composer.waitFor({ state: "visible", timeout: 10000 });
     push(
@@ -185,6 +257,19 @@ async function hasHorizontalOverflow(page) {
   return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
 }
 
+async function hasForbiddenClassFragment(locator, fragments) {
+  return locator.evaluate(
+    (root, blockedFragments) => {
+      const nodes = [root, ...root.querySelectorAll("*")];
+      return nodes.some((node) => {
+        const className = node.getAttribute("class") ?? "";
+        return blockedFragments.some((fragment) => className.includes(fragment));
+      });
+    },
+    fragments,
+  );
+}
+
 async function firstVisible(locator, timeout) {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeout) {
@@ -203,6 +288,31 @@ async function firstVisible(locator, timeout) {
 
 function push(condition, label, detail = "") {
   checks.push({ status: condition ? "pass" : "fail", label, detail });
+}
+
+function assertAssistantSourceGuards() {
+  const guardedFiles = [
+    "src/components/assistant/global-assistant.tsx",
+    "src/components/assistant/assistant-insights.tsx",
+    "src/components/assistant/assistant-artifacts.tsx",
+  ];
+
+  for (const file of guardedFiles) {
+    const source = readFileSync(file, "utf8");
+    const forbidden = forbiddenAssistantClassFragments.filter((fragment) => source.includes(fragment));
+    push(forbidden.length === 0, `${file} avoids old assistant card/color class fragments`, forbidden.join(", "));
+  }
+
+  const artifactsSource = readFileSync("src/components/assistant/assistant-artifacts.tsx", "utf8");
+  push(
+    artifactsSource.includes('data-global-assistant-step-trail-card-free="true"'),
+    "assistant artifacts keep card-free StepTrail marker",
+  );
+  push(
+    artifactsSource.includes('data-global-assistant-visit-package-card-free="true"') &&
+      artifactsSource.includes("aria-label={`拜訪準備包草稿：${artifact.clientName}`}"),
+    "assistant artifacts keep card-free visit package marker and aria label",
+  );
 }
 
 function loadEnvFile(path) {
