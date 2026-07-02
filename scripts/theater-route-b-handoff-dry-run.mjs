@@ -5,16 +5,15 @@ import { join } from "node:path";
 
 const root = process.cwd();
 const outDir = join(root, ".tmp", "theater-route-b-handoff-dry-run");
+const tscBin = join(root, "node_modules", ".bin", "tsc");
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
 try {
   execFileSync(
-    "pnpm",
+    tscBin,
     [
-      "exec",
-      "tsc",
       "--target",
       "ES2022",
       "--module",
@@ -33,7 +32,7 @@ try {
     { cwd: root, stdio: "inherit" },
   );
 
-  execFileSync("node", [join(outDir, "scripts", "theater-route-b-handoff-dry-run.js")], {
+  execFileSync(process.execPath, [join(outDir, "scripts", "theater-route-b-handoff-dry-run.js")], {
     cwd: root,
     stdio: "inherit",
   });

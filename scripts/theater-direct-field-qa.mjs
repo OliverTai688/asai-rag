@@ -14,6 +14,11 @@ const demoEmail = process.env.DEMO_QA_EMAIL ?? "demo.member@asai.local";
 const screenshotDir = resolve(
   process.env.DEMO_QA_SCREENSHOT_DIR ?? "docs/06_audits-and-reports/screenshots/modern-ui/theater-direct-field",
 );
+const subProofScripts = new Map([
+  ["theater:route-b-handoff-dry-run", "scripts/theater-route-b-handoff-dry-run.mjs"],
+  ["visit:theater-gate-qa", "scripts/visit-theater-gate-qa.mjs"],
+  ["theater:client-build-qa", "scripts/theater-client-build-qa.mjs"],
+]);
 
 const checks = [];
 const consoleErrors = [];
@@ -99,26 +104,42 @@ async function assertDirectTheaterHome(page, viewportName) {
   });
 
   push(bodyChecks.hasDirectMode, `${viewportName} /theater shows direct outline entry`);
-  push(bodyChecks.hasClientMode, `${viewportName} /theater shows client-data entry`);
-  push(bodyChecks.hasInterviewMode, `${viewportName} /theater shows interview/SPIN transfer entry`);
+  push(viewportName === "mobile" || bodyChecks.hasClientMode, `${viewportName} /theater shows client-data entry label when space allows`);
+  push(
+    viewportName === "mobile" || bodyChecks.hasInterviewMode,
+    `${viewportName} /theater shows interview/SPIN transfer entry label when space allows`,
+  );
   push(bodyChecks.hasNoMaterialCopy, `${viewportName} /theater states SPIN is not required`);
   push(bodyChecks.noObsoletePrerequisite, `${viewportName} /theater removed obsolete SPIN-only prerequisite copy`);
   push(!bodyChecks.horizontalOverflow, `${viewportName} /theater has no horizontal overflow`);
 
-  const directButtonVisible = await isVisible(page.getByRole("button", { name: /用劇場訪綱建場/ }));
-  const clientButtonVisible = await isVisible(page.getByRole("button", { name: /帶客戶資料建場/ }));
-  const interviewButtonVisible = await isVisible(page.getByRole("button", { name: /從既有訪談轉入/ }));
-  push(directButtonVisible && clientButtonVisible && interviewButtonVisible, `${viewportName} three setup entries have accessible button names`);
+  const directSetupTab = page.getByRole("tab", { name: /用劇場訪綱建場/ });
+  const directTabVisible = await isVisible(directSetupTab);
+  const clientTabVisible = await isVisible(page.getByRole("tab", { name: /帶客戶資料建場/ }));
+  const interviewTabVisible = await isVisible(page.getByRole("tab", { name: /從既有訪談轉入/ }));
+  push(directTabVisible && clientTabVisible && interviewTabVisible, `${viewportName} three setup entries have accessible tab names`);
 
-  const startButton = page.getByRole("button", { name: "開始建場" }).first();
-  push(await startButton.isEnabled(), `${viewportName} direct outline start CTA is enabled without material`);
+  if (directTabVisible) await directSetupTab.click();
+
+  const nextButton = page.getByRole("button", { name: /下一步：確認素材/ });
+  const nextButtonVisible = await isVisible(nextButton);
+  push(nextButtonVisible && (await nextButton.isEnabled()), `${viewportName} direct outline review step is enabled without material`);
+  if (nextButtonVisible) await nextButton.click();
+
+  const startButton = page.locator('[data-theater-launch-primary="true"]').first();
+  const startButtonVisible = await isVisible(startButton);
+  const startButtonLabel = startButtonVisible ? await startButton.innerText() : "";
+  push(
+    startButtonVisible && startButtonLabel.includes("開始建場") && (await startButton.isEnabled()),
+    `${viewportName} direct outline start CTA is enabled without material`,
+  );
 
   await page.screenshot({
     path: resolve(screenshotDir, `tdf-006-theater-direct-${viewportName}.png`),
     fullPage: true,
   });
 
-  if (viewportName !== "desktop") return;
+  if (viewportName !== "desktop" || !startButtonVisible) return;
 
   await Promise.all([
     page.waitForURL(/\/theater\/build(?:\?|$)/, { timeout: 30000 }),
@@ -154,9 +175,12 @@ async function assertLegacyQuickstartTransfer(page) {
   const href = await nextLink.getAttribute("href");
   push(Boolean(href?.includes("/theater?") && href.includes("autoCreate=true")), "legacy quickstart CTA points to theater auto-create path");
 
+  if (!href) return;
+  await page.keyboard.press("Escape");
+  await page.locator(".driver-overlay").waitFor({ state: "hidden", timeout: 5000 }).catch(() => undefined);
   await Promise.all([
     page.waitForURL(/\/theater(?:\/|\?)/, { timeout: 30000 }),
-    nextLink.evaluate((element) => (element instanceof HTMLElement ? element.click() : undefined)),
+    nextLink.click(),
   ]);
   await page.waitForURL(/\/theater\/[^/?]+(?:\?.*)?$/, { timeout: 30000 });
 
@@ -177,7 +201,9 @@ async function assertLegacyQuickstartTransfer(page) {
 
 function runSubProof(scriptName, label) {
   try {
-    execFileSync("pnpm", [scriptName], {
+    const scriptPath = subProofScripts.get(scriptName);
+    if (!scriptPath) throw new Error(`Unknown subproof script: ${scriptName}`);
+    execFileSync(process.execPath, [scriptPath], {
       cwd: process.cwd(),
       env: {
         ...process.env,

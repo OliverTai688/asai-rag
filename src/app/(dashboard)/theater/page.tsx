@@ -507,7 +507,7 @@ function TheaterListContent() {
                 <div className="text-center">
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Step 1</p>
                   <h2 className="mt-2 text-lg font-semibold text-ink">這場演練，素材從哪裡來？</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">選一種建場方式，下一步再確認素材；隨時能回來換。</p>
+                  <p className="mt-1 text-sm text-muted-foreground">可直接用訪綱建場，不必先完成 SPIN；下一步再確認素材。</p>
                 </div>
 
                 <div
