@@ -1359,9 +1359,13 @@ function EnterTheaterView({
 }) {
   if (loading && sessions.length === 0) {
     return (
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+      <div className="divide-y divide-hairline border-y border-hairline" aria-busy="true" data-theater-enter-row-list="true">
         {[0, 1, 2].map((index) => (
-          <div key={index} className="min-h-32 animate-pulse rounded-lg border border-hairline bg-muted/30" />
+          <div key={index} className="flex min-h-16 animate-pulse items-center gap-3 py-3">
+            <span className="h-9 w-9 rounded-full bg-muted/40" />
+            <span className="h-4 flex-1 rounded-full bg-muted/30" />
+            <span className="h-8 w-8 rounded-full bg-muted/40" />
+          </div>
         ))}
       </div>
     );
@@ -1369,21 +1373,22 @@ function EnterTheaterView({
 
   if (sessions.length === 0) {
     return (
-      <Card className="border-dashed border-hairline shadow-none">
-        <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
-          <Play className="h-6 w-6 text-muted-foreground" />
-          <div>
-            <h2 className="text-base font-semibold text-ink">還沒有可進入的劇場</h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              先建立一個劇場，進入後就能看到客戶的關係圖，並和場上的每個角色說話或觀察他們互動。
-            </p>
-          </div>
-          <Button type="button" variant="mono" className="rounded-full" onClick={onBuild}>
-            <Clapperboard className="mr-2 h-4 w-4" />
-            建立劇場
-          </Button>
-        </CardContent>
-      </Card>
+      <section
+        className="flex flex-col items-center gap-3 border-y border-dashed border-hairline py-10 text-center"
+        data-theater-enter-empty="true"
+      >
+        <Play className="h-6 w-6 text-muted-foreground" />
+        <div>
+          <h2 className="text-base font-semibold text-ink">還沒有可進入的劇場</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            先建立一個劇場，進入後就能看到客戶的關係圖，並和場上的每個角色說話或觀察他們互動。
+          </p>
+        </div>
+        <Button type="button" variant="mono" className="rounded-full" onClick={onBuild}>
+          <Clapperboard className="mr-2 h-4 w-4" />
+          建立劇場
+        </Button>
+      </section>
     );
   }
 
@@ -1396,34 +1401,39 @@ function EnterTheaterView({
             選一個已建立的劇場進入：焦點客戶居中的關係圖、和各角色對話、或觀察角色自然互動。
           </p>
         </div>
-        <Button type="button" variant="outline" className="rounded-full" onClick={onBuild}>
-          <Clapperboard className="mr-2 h-4 w-4" />
-          建立新劇場
+        <Button type="button" variant="outline" className="h-10 w-10 rounded-full p-0" onClick={onBuild} aria-label="建立新劇場">
+          <Clapperboard className="h-4 w-4" />
         </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="divide-y divide-hairline border-y border-hairline" data-theater-enter-row-list="true">
         {sessions.map((session) => (
           <a
             key={session.id}
             href={`/theater/${session.id}`}
-            className="group flex min-h-32 flex-col justify-between gap-3 rounded-lg border border-hairline bg-background p-4 transition hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group grid gap-3 py-3 transition hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center"
+            data-theater-enter-row="true"
           >
-            <div className="flex items-start justify-between gap-2">
-              <span className="truncate text-sm font-semibold text-ink">{session.focusName} 的多角色劇場</span>
-              <Badge variant="outline" className="shrink-0 rounded-full">
-                {session.status === "COMPLETED" ? "完成" : "可進入"}
-              </Badge>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <Play className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="truncate text-sm font-semibold text-ink">{session.focusName} 的多角色劇場</span>
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <Users className="h-3.5 w-3.5" />
+                {session.characterCount} 位角色
+                <span>・</span>
+                <Clock3 className="h-3.5 w-3.5" />
+                <FormattedTime isoString={session.updatedAt} format="date" />
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <Users className="h-3.5 w-3.5" />
-              {session.characterCount} 位角色
-              <span>・</span>
-              <Clock3 className="h-3.5 w-3.5" />
-              <FormattedTime isoString={session.updatedAt} format="date" />
-            </div>
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+            <Badge variant="outline" className="w-fit shrink-0 rounded-full">
+              {session.status === "COMPLETED" ? "完成" : "可進入"}
+            </Badge>
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline text-muted-foreground transition group-hover:border-ink group-hover:text-ink"
+              aria-hidden="true"
+            >
               <Play className="h-4 w-4 fill-current" />
-              進入劇場
             </span>
           </a>
         ))}

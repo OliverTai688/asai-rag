@@ -2,6 +2,7 @@
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { buildRouteBHandoffFixture } from "./fixtures/route-b-handoff-fixture.mjs";
 
 const require = createRequire(`${process.cwd()}/node_modules/playwright-core/`);
 const { chromium } = require("playwright-core");
@@ -11,11 +12,15 @@ const demoMemberEmail = process.env.DEMO_MEMBER_QA_EMAIL ?? "demo.member@asai.lo
 const screenshotDir = resolve(
   process.env.DEMO_QA_SCREENSHOT_DIR ?? "docs/06_audits-and-reports/screenshots/modern-ui/theater-home-mode-tabs",
 );
+const handoff = buildRouteBHandoffFixture("route_b_home_entry_qa");
 
 const checks = [];
 const consoleErrors = [];
+let createdSessionId = "";
 
 mkdirSync(screenshotDir, { recursive: true });
+
+await ensureEnterableSession();
 
 const browser = await launchBrowser();
 
@@ -131,9 +136,47 @@ async function assertViewport(viewport) {
       path: resolve(screenshotDir, `theater-home-launch-dock-${viewport.name}.png`),
       fullPage: true,
     });
+
+    await page.getByRole("button", { name: "進入", exact: true }).click();
+    const enterRowList = page.locator('[data-theater-enter-row-list="true"]');
+    await enterRowList.waitFor({ state: "visible", timeout: 10000 });
+    const enterRows = page.locator('[data-theater-enter-row="true"]');
+    push((await enterRows.count()) > 0, `${viewport.name} theater home renders enter row list`);
+    push(
+      (await page.locator(`a[href="/theater/${createdSessionId}"]`).count()) === 1,
+      `${viewport.name} theater home includes newly created Route B row`,
+    );
+    push(!(await hasElementHorizontalOverflow(enterRowList)), `${viewport.name} enter row list has no internal horizontal overflow`);
+    push(!(await hasHorizontalOverflow(page)), `${viewport.name} theater enter surface has no horizontal overflow`);
+
+    await page.screenshot({
+      path: resolve(screenshotDir, `theater-home-enter-row-list-${viewport.name}.png`),
+      fullPage: true,
+    });
   } finally {
     await context.close();
   }
+}
+
+async function ensureEnterableSession() {
+  const response = await fetch(`${baseUrl}/api/theater/route-b/sessions`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-asai-demo-user-email": demoMemberEmail,
+    },
+    body: JSON.stringify({ handoff, isDemo: true }),
+  });
+  const body = await response.json().catch(() => null);
+  createdSessionId = body?.session?.id ?? "";
+
+  push(
+    response.status === 201 && Boolean(createdSessionId),
+    "theater home QA creates enterable Route B session",
+    `status=${response.status} session=${createdSessionId}`,
+  );
+  push(body?.session?.provider?.callAttempted === false, "created enterable session remains no-provider");
+  push(body?.session?.provider?.usageLogWritten === false, "created enterable session does not fake AiUsageLog");
 }
 
 async function launchBrowser() {
