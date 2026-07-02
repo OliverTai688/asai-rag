@@ -130,7 +130,8 @@ async function runBrowserProof() {
   try {
     await page.goto(`${baseUrl}/theater`, { waitUntil: "networkidle", timeout: 60000 });
     await page.getByRole("heading", { name: "AI 劇場演練" }).waitFor({ timeout: 30000 });
-    await page.getByRole("button", { name: /帶客戶資料建場/ }).first().click();
+    await page.getByRole("tab", { name: /帶客戶資料建場/ }).first().click();
+    await page.getByRole("button", { name: /下一步：確認素材/ }).click();
     await page.getByRole("button", { name: new RegExp(createdReadyClientName) }).click();
     await page.getByText("客戶資料建場審查").waitFor({ timeout: 30000 });
 

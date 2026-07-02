@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+import { mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const require = createRequire(`${process.cwd()}/node_modules/playwright-core/`);
+const { chromium } = require("playwright-core");
+
+const baseUrl = process.env.DEMO_QA_BASE_URL ?? process.argv[2] ?? "http://localhost:3000";
+const demoMemberEmail = process.env.DEMO_MEMBER_QA_EMAIL ?? "demo.member@asai.local";
+const screenshotDir = resolve(
+  process.env.DEMO_QA_SCREENSHOT_DIR ?? "docs/06_audits-and-reports/screenshots/modern-ui/theater-home-mode-tabs",
+);
+
+const checks = [];
+const consoleErrors = [];
+
+mkdirSync(screenshotDir, { recursive: true });
+
+const browser = await launchBrowser();
+
+try {
+  for (const viewport of [
+    { name: "desktop", width: 1440, height: 1000, isMobile: false },
+    { name: "mobile", width: 390, height: 844, isMobile: true },
+  ]) {
+    await assertViewport(viewport);
+  }
+} finally {
+  await browser.close();
+}
+
+for (const check of checks) {
+  const icon = check.status === "pass" ? "PASS" : "FAIL";
+  console.log(`${icon} ${check.label}${check.detail ? ` — ${check.detail}` : ""}`);
+}
+
+if (consoleErrors.length > 0) {
+  console.log(`FAIL Console errors — ${consoleErrors.slice(0, 3).join(" | ")}`);
+  process.exitCode = 1;
+}
+
+if (checks.some((check) => check.status === "fail")) {
+  process.exitCode = 1;
+}
+
+async function assertViewport(viewport) {
+  const context = await browser.newContext({
+    viewport: { width: viewport.width, height: viewport.height },
+    deviceScaleFactor: 2,
+    isMobile: viewport.isMobile,
+    extraHTTPHeaders: {
+      "x-asai-demo-user-email": demoMemberEmail,
+    },
+  });
+  const page = await context.newPage();
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  page.on("pageerror", (error) => consoleErrors.push(error.message));
+
+  try {
+    await page.goto(`${baseUrl}/theater`, { waitUntil: "networkidle", timeout: 60000 });
+    await page.getByRole("heading", { name: "AI 劇場演練" }).waitFor({ timeout: 30000 });
+
+    const entryFlow = page.locator('[data-theater-entry-flow="true"]');
+    await entryFlow.waitFor({ state: "visible", timeout: 10000 });
+    push(await entryFlow.isVisible(), `${viewport.name} theater home renders one entry flow`);
+
+    const modeTabs = page.locator('[data-theater-build-mode-tabs="true"]');
+    await modeTabs.waitFor({ state: "visible", timeout: 10000 });
+    push((await modeTabs.getByRole("tab").count()) === 3, `${viewport.name} theater home exposes three build-mode tabs`);
+    push(
+      (await page.locator('[data-theater-source-dock="true"]').count()) === 1,
+      `${viewport.name} theater home uses one source dock`,
+    );
+    push(!(await hasElementHorizontalOverflow(modeTabs)), `${viewport.name} build-mode tab rail has no internal horizontal overflow`);
+
+    const summary = page.locator("[data-theater-build-mode-summary]");
+    await summary.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await summary.getAttribute("data-theater-build-mode-summary")) === "outline",
+      `${viewport.name} theater home defaults to outline mode`,
+    );
+
+    await modeTabs.getByRole("tab", { name: "帶客戶資料建場" }).click();
+    push(
+      (await summary.getAttribute("data-theater-build-mode-summary")) === "client",
+      `${viewport.name} client build tab updates focused summary`,
+    );
+    push(
+      (await summary.getAttribute("data-theater-source-panel")) === "client",
+      `${viewport.name} client build tab updates source panel marker`,
+    );
+    push(
+      (await modeTabs.getByRole("tab", { selected: true }).getAttribute("data-theater-build-mode-tab")) === "client",
+      `${viewport.name} client build tab becomes selected`,
+    );
+
+    await modeTabs.getByRole("tab", { name: "從既有訪談轉入" }).click();
+    push(
+      (await summary.getAttribute("data-theater-build-mode-summary")) === "interview",
+      `${viewport.name} interview tab updates focused summary`,
+    );
+
+    await modeTabs.getByRole("tab", { name: "用劇場訪綱建場" }).click();
+    push(
+      (await summary.getAttribute("data-theater-build-mode-summary")) === "outline",
+      `${viewport.name} outline tab restores focused summary`,
+    );
+    await page.screenshot({
+      path: resolve(screenshotDir, `theater-home-mode-tabs-${viewport.name}.png`),
+      fullPage: true,
+    });
+
+    await page.getByRole("button", { name: /下一步：確認素材/ }).click();
+    const activePanel = page.locator("[data-theater-source-panel]");
+    await activePanel.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await activePanel.getAttribute("data-theater-source-panel")) === "outline",
+      `${viewport.name} theater home renders one active setup panel`,
+    );
+    push(
+      (await page.locator('[data-theater-launch-dock="true"]').count()) === 1,
+      `${viewport.name} theater home keeps one launch dock`,
+    );
+
+    push(!(await hasHorizontalOverflow(page)), `${viewport.name} theater home has no horizontal overflow`);
+
+    await page.screenshot({
+      path: resolve(screenshotDir, `theater-home-launch-dock-${viewport.name}.png`),
+      fullPage: true,
+    });
+  } finally {
+    await context.close();
+  }
+}
+
+async function launchBrowser() {
+  try {
+    return await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL ?? "chrome" });
+  } catch {
+    return chromium.launch();
+  }
+}
+
+async function hasHorizontalOverflow(page) {
+  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+}
+
+async function hasElementHorizontalOverflow(locator) {
+  return locator.evaluate((element) => element.scrollWidth > element.clientWidth + 1);
+}
+
+function push(condition, label, detail = "") {
+  checks.push({
+    status: condition ? "pass" : "fail",
+    label,
+    detail,
+  });
+}

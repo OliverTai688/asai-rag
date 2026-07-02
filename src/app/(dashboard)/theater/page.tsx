@@ -405,10 +405,14 @@ function TheaterListContent() {
     }
     return { label: "開始建場", disabled: false };
   }, [mode, selectedSpin, selectedClientId, clientBuildReview, clientBuildLoading, clientBuildBlocked]);
+  const selectedBuildMode = BUILD_MODES.find((item) => item.value === mode) ?? BUILD_MODES[0];
 
   return (
     <TooltipProvider delay={120}>
-    <div className="mx-auto flex min-h-[calc(100vh-6rem)] w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
+    <div
+      className="mx-auto flex min-h-[calc(100vh-6rem)] w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6"
+      data-theater-entry-flow="true"
+    >
       {demoParam === "quickstart" ? <QuickstartGuide currentStepId="theater" /> : null}
 
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
@@ -497,64 +501,70 @@ function TheaterListContent() {
                   <p className="mt-1 text-sm text-muted-foreground">選一種建場方式，下一步再確認素材；隨時能回來換。</p>
                 </div>
 
-                <div className="space-y-2.5">
+                <div
+                  className="mx-auto flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full border border-hairline bg-paper p-1"
+                  role="tablist"
+                  aria-label="劇場建場方式"
+                  data-theater-source-dock="true"
+                  data-theater-build-mode-tabs="true"
+                >
                   {BUILD_MODES.map((item) => {
                     const active = mode === item.value;
                     const recommended = item.value === "interview" && hasMaterial;
                     return (
                       <button
                         key={item.value}
+                        role="tab"
                         type="button"
                         onClick={() => setMode(item.value)}
-                        aria-pressed={active}
+                        aria-selected={active}
+                        aria-label={item.label}
+                        data-theater-source-tab={item.value}
+                        data-theater-build-mode-tab={item.value}
                         className={cn(
-                          "flex w-full items-start gap-4 rounded-xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          "relative inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           active
-                            ? "border-ink bg-ink text-paper"
-                            : "border-hairline bg-background text-ink hover:border-ink/40 hover:bg-muted/30",
+                            ? "bg-ink text-paper"
+                            : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
                         )}
                       >
-                        <span
-                          className={cn(
-                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-                            active ? "bg-paper text-ink" : "bg-muted text-ink",
-                          )}
-                        >
-                          {item.icon}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold">{item.label}</span>
-                            {recommended ? (
-                              <Badge
-                                variant="outline"
-                                className={cn("rounded-full", active ? "border-paper/30 text-paper" : "")}
-                              >
-                                已有素材
-                              </Badge>
-                            ) : null}
-                          </span>
+                        {item.icon}
+                        <span className="hidden font-medium sm:inline">{item.label}</span>
+                        {recommended ? (
                           <span
+                            aria-label="已有素材"
                             className={cn(
-                              "mt-1 block text-sm leading-6",
-                              active ? "text-paper/70" : "text-muted-foreground",
+                              "h-1.5 w-1.5 rounded-full",
+                              active ? "bg-paper" : "bg-ink",
                             )}
-                          >
-                            {item.summary}
-                          </span>
-                        </span>
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition",
-                            active ? "border-paper bg-paper text-ink" : "border-hairline text-transparent",
-                          )}
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                        </span>
+                          />
+                        ) : null}
                       </button>
                     );
                   })}
+                </div>
+
+                <div
+                  className="rounded-xl border border-hairline bg-background p-4"
+                  data-theater-source-panel={selectedBuildMode.value}
+                  data-theater-build-mode-summary={selectedBuildMode.value}
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-paper">
+                      {selectedBuildMode.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-ink">{selectedBuildMode.label}</p>
+                        {selectedBuildMode.value === "interview" && hasMaterial ? (
+                          <Badge variant="outline" className="rounded-full">
+                            已有素材
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">{selectedBuildMode.summary}</p>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex justify-end pt-1">
@@ -586,34 +596,36 @@ function TheaterListContent() {
                   </span>
                 </div>
 
-                {mode === "outline" ? <OutlineModePanel /> : null}
-                {mode === "client" ? (
-                  <ClientModePanel
-                    clients={clients}
-                    clientsLoaded={clientsLoaded}
-                    selectedClientId={selectedClientId}
-                    onSelect={handleSelectClient}
-                    selectedClient={selectedClient}
-                    buildError={clientBuildError}
-                    buildLoading={clientBuildLoading}
-                    buildReview={clientBuildReview}
-                    onSkip={() => router.push("/theater/build")}
-                  />
-                ) : null}
-                {mode === "interview" ? (
-                  <InterviewSetupPanel
-                    sessions={completedSpinSessions}
-                    selectedSpin={selectedSpin ?? null}
-                    onSelectSpin={setSelectedSpinId}
-                    selectedGoal={selectedGoal}
-                    onSelectGoal={setSelectedGoal}
-                    difficulty={difficulty}
-                    onSelectDifficulty={setDifficulty}
-                    derivedPersona={derivedPersona}
-                  />
-                ) : null}
+                <div data-theater-source-panel={mode}>
+                  {mode === "outline" ? <OutlineModePanel /> : null}
+                  {mode === "client" ? (
+                    <ClientModePanel
+                      clients={clients}
+                      clientsLoaded={clientsLoaded}
+                      selectedClientId={selectedClientId}
+                      onSelect={handleSelectClient}
+                      selectedClient={selectedClient}
+                      buildError={clientBuildError}
+                      buildLoading={clientBuildLoading}
+                      buildReview={clientBuildReview}
+                      onSkip={() => router.push("/theater/build")}
+                    />
+                  ) : null}
+                  {mode === "interview" ? (
+                    <InterviewSetupPanel
+                      sessions={completedSpinSessions}
+                      selectedSpin={selectedSpin ?? null}
+                      onSelectSpin={setSelectedSpinId}
+                      selectedGoal={selectedGoal}
+                      onSelectGoal={setSelectedGoal}
+                      difficulty={difficulty}
+                      onSelectDifficulty={setDifficulty}
+                      derivedPersona={derivedPersona}
+                    />
+                  ) : null}
+                </div>
 
-                <div className="rounded-2xl border border-ink bg-ink p-5 text-paper">
+                <div className="rounded-2xl border border-ink bg-ink p-5 text-paper" data-theater-launch-dock="true">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <dl className="flex flex-wrap gap-x-6 gap-y-2">
                       <LaunchStat label="方式" value={BUILD_MODES.find((m) => m.value === mode)?.label ?? ""} />
