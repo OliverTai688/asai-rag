@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+loadEnvFile(".env");
+
+const require = createRequire(`${process.cwd()}/node_modules/playwright-core/`);
+const { chromium } = require("playwright-core");
+
+const baseUrl = process.env.DEMO_QA_BASE_URL ?? process.argv[2] ?? "http://localhost:3000";
+const demoEmail = process.env.DEMO_QA_EMAIL ?? "demo.member@asai.local";
+const screenshotDir = resolve(
+  process.env.DEMO_QA_SCREENSHOT_DIR ?? "docs/06_audits-and-reports/screenshots/modern-ui/theater-build-workspace",
+);
+
+const checks = [];
+const consoleErrors = [];
+
+mkdirSync(screenshotDir, { recursive: true });
+
+assertSourceMarkers();
+await runTheaterBuildWorkspaceProof();
+
+for (const check of checks) {
+  const icon = check.status === "pass" ? "PASS" : "FAIL";
+  console.log(`${icon} ${check.label}${check.detail ? ` - ${check.detail}` : ""}`);
+}
+
+if (consoleErrors.length > 0) {
+  console.log(`FAIL Console errors - ${consoleErrors.slice(0, 3).join(" | ")}`);
+  process.exitCode = 1;
+}
+
+if (checks.some((check) => check.status === "fail")) {
+  process.exitCode = 1;
+}
+
+async function runTheaterBuildWorkspaceProof() {
+  const browser = await launchBrowser();
+
+  try {
+    await assertViewport(browser, "desktop", { width: 1440, height: 1000 });
+    await assertViewport(browser, "mobile", { width: 390, height: 844 }, true);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function assertViewport(browser, viewportName, viewport, isMobile = false) {
+  const context = await browser.newContext({
+    viewport,
+    deviceScaleFactor: 2,
+    isMobile,
+    extraHTTPHeaders: {
+      "x-asai-demo-user-email": demoEmail,
+    },
+  });
+  const page = await context.newPage();
+  bindConsoleErrors(page);
+  let theaterBuildRequests = 0;
+  let routeBSessionRequests = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/api/ai/theater-build")) theaterBuildRequests += 1;
+    if (request.url().includes("/api/theater/route-b/sessions")) routeBSessionRequests += 1;
+  });
+
+  try {
+    await page.goto(`${baseUrl}/theater/build`, {
+      waitUntil: "networkidle",
+      timeout: 60000,
+    });
+    await page.addStyleTag({
+      content: "nextjs-portal { pointer-events: none !important; }",
+    });
+    await page.getByRole("heading", { name: "劇場訪綱建場" }).waitFor({ timeout: 30000 });
+
+    const workspace = page.locator('[data-theater-build-workspace="true"]');
+    await workspace.waitFor({ state: "visible", timeout: 10000 });
+    const workspaceClass = (await workspace.getAttribute("class")) ?? "";
+    push(
+      (await workspace.getAttribute("data-theater-build-workspace-card-free")) === "true" &&
+        workspaceClass.includes("border-y") &&
+        workspaceClass.includes("bg-background") &&
+        !hasCardClass(workspaceClass),
+      `${viewportName} theater build workspace is a card-free rail`,
+      workspaceClass,
+    );
+
+    const thread = page.locator('[data-theater-build-thread="true"]');
+    await thread.waitFor({ state: "visible", timeout: 10000 });
+    const messages = page.locator('[data-theater-build-message="true"]');
+    push((await messages.count()) >= 1, `${viewportName} theater build thread keeps intro message`);
+    const firstMessageClass = (await messages.first().getAttribute("class")) ?? "";
+    push(
+      (await messages.first().getAttribute("data-theater-build-message-card-free")) === "true" &&
+        firstMessageClass.includes("border-y") &&
+        !hasCardClass(firstMessageClass),
+      `${viewportName} theater build messages are flat strips`,
+      firstMessageClass,
+    );
+    push(
+      (await page.locator('[data-theater-build-message-role="assistant"]').count()) >= 1,
+      `${viewportName} theater build message role metadata is preserved`,
+    );
+
+    const composer = page.locator('[data-theater-build-composer="true"]');
+    await composer.waitFor({ state: "visible", timeout: 10000 });
+    const composerClass = (await composer.getAttribute("class")) ?? "";
+    push(
+      (await composer.getAttribute("data-theater-build-composer-card-free")) === "true" && !hasCardClass(composerClass),
+      `${viewportName} theater build composer is card-free`,
+      composerClass,
+    );
+    const commandDock = page.locator('[data-theater-build-command-dock="true"]');
+    const commandDockClass = (await commandDock.getAttribute("class")) ?? "";
+    push(
+      (await commandDock.getAttribute("data-theater-build-command-dock-card-free")) === "true" &&
+        commandDockClass.includes("border-y") &&
+        !hasCardClass(commandDockClass),
+      `${viewportName} theater build command dock is a flat strip`,
+      commandDockClass,
+    );
+
+    const input = page.locator('[data-theater-build-input="true"]');
+    const inputClass = (await input.getAttribute("class")) ?? "";
+    push((await input.getAttribute("aria-label")) === "你的回答", `${viewportName} theater build input keeps aria label`);
+    push(inputClass.includes("rounded-none") && inputClass.includes("border-0"), `${viewportName} theater build input is unboxed`);
+    const send = page.locator('[data-theater-build-send="true"]');
+    push((await send.getAttribute("aria-label")) === "送出回答", `${viewportName} theater build send remains icon-only with aria label`);
+    push(await send.isDisabled(), `${viewportName} theater build send is disabled before text entry`);
+    await input.fill("先練習高資產家庭的第一次拜訪");
+    push(!(await send.isDisabled()), `${viewportName} theater build send enables after text entry`);
+    await input.fill("");
+    push((await page.getByLabel(/開始語音錄音|重新啟用麥克風/).count()) === 1, `${viewportName} theater build mic control keeps aria label`);
+    push(theaterBuildRequests === 0, `${viewportName} theater build proof does not call /api/ai/theater-build`);
+    push(routeBSessionRequests === 0, `${viewportName} theater build proof does not create Route B session`);
+    push(!(await hasHorizontalOverflow(page)), `${viewportName} theater build workspace has no horizontal overflow`);
+
+    await page.screenshot({
+      path: resolve(screenshotDir, `theater-build-workspace-${viewportName}.png`),
+      fullPage: true,
+    });
+  } finally {
+    await context.close();
+  }
+}
+
+async function launchBrowser() {
+  const preferredChannel = process.env.PLAYWRIGHT_CHANNEL ?? "msedge";
+  try {
+    return await chromium.launch({ channel: preferredChannel });
+  } catch (error) {
+    if (process.env.PLAYWRIGHT_CHANNEL) throw error;
+    return chromium.launch({ channel: "chrome" });
+  }
+}
+
+function bindConsoleErrors(page) {
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  page.on("pageerror", (error) => consoleErrors.push(error.message));
+}
+
+async function hasHorizontalOverflow(page) {
+  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+}
+
+function hasCardClass(className) {
+  return ["rounded-xl", "rounded-2xl", "shadow-sm", "shadow-md", "shadow-lg", "shadow-xl", "bg-card"].some((fragment) =>
+    className.includes(fragment),
+  );
+}
+
+function assertSourceMarkers() {
+  const source = readFileSync("src/app/(dashboard)/theater/build/page.tsx", "utf8");
+  const requiredMarkers = [
+    'data-theater-build-workspace="true"',
+    'data-theater-build-workspace-card-free="true"',
+    'data-theater-build-message-card-free="true"',
+    'data-theater-build-command-dock-card-free="true"',
+    'data-theater-build-send="true"',
+  ];
+
+  for (const marker of requiredMarkers) {
+    push(source.includes(marker), `theater build source keeps marker ${marker}`);
+  }
+}
+
+function push(condition, label, detail = "") {
+  checks.push({ status: condition ? "pass" : "fail", label, detail });
+}
+
+function loadEnvFile(path) {
+  if (!existsSync(path)) return;
+
+  const contents = readFileSync(path, "utf8");
+
+  for (const line of contents.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+
+    const separatorIndex = trimmed.indexOf("=");
+    if (separatorIndex === -1) continue;
+
+    const key = trimmed.slice(0, separatorIndex).trim();
+    const rawValue = trimmed.slice(separatorIndex + 1).trim();
+
+    if (!key || process.env[key] !== undefined) continue;
+
+    process.env[key] = rawValue.replace(/^["']|["']$/g, "");
+  }
+}

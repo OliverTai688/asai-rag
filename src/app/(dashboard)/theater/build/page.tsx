@@ -690,7 +690,11 @@ export default function TheaterBuildPage() {
           {isLoadingHandoff ? (
             <p className="text-xs font-medium text-muted-foreground">正在讀取拜訪準備包...</p>
           ) : handoffNotice ? (
-            <div className="max-w-xl rounded-lg border border-hairline bg-paper px-3 py-2 text-xs leading-5 text-muted-foreground">
+            <div
+              className="max-w-xl border-y border-hairline py-2 text-xs leading-5 text-muted-foreground"
+              data-theater-build-handoff-notice="true"
+              data-theater-build-handoff-notice-card-free="true"
+            >
               <span className="font-semibold text-ink">{getHandoffNoticeLabel(handoffNotice.status)}</span>
               {[...handoffNotice.warnings, ...handoffNotice.missing].slice(0, 2).map((item) => (
                 <span key={item} className="ml-2">
@@ -730,7 +734,11 @@ export default function TheaterBuildPage() {
       {clientBuildReview ? <ClientBuildSourceReviewPanel packet={packet} review={clientBuildReview} /> : null}
 
       {/* Conversation hero */}
-      <section className="flex h-[calc(100dvh-13rem)] min-h-[480px] flex-col overflow-hidden rounded-xl border border-hairline bg-card">
+      <section
+        className="flex h-[calc(100dvh-13rem)] min-h-[480px] flex-col overflow-hidden border-y border-hairline bg-background"
+        data-theater-build-workspace="true"
+        data-theater-build-workspace-card-free="true"
+      >
         <div className="flex flex-col gap-3 border-b border-hairline px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-[11px] font-medium uppercase tracking-wide text-ink-3">段落 {segmentLabel}</p>
@@ -742,18 +750,22 @@ export default function TheaterBuildPage() {
         </div>
 
         {/* Thread */}
-        <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
+        <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5" data-theater-build-thread="true">
           {messages.map((message, index) => (
             <div
               key={`${message.role}-${index}`}
               className={message.role === "user" ? "ml-auto max-w-[78%]" : "mr-auto max-w-[82%]"}
+              data-theater-build-message-row="true"
+              data-theater-build-message-role={message.role}
             >
               <div
                 className={
                   message.role === "user"
-                    ? "whitespace-pre-wrap rounded-2xl rounded-br-sm bg-ink px-4 py-3 text-sm leading-6 text-paper"
-                    : "whitespace-pre-wrap rounded-2xl rounded-bl-sm border border-hairline bg-paper px-4 py-3 text-sm leading-6 text-ink"
+                    ? "whitespace-pre-wrap border-y border-hairline bg-ink px-3 py-2 text-sm leading-6 text-paper shadow-none"
+                    : "whitespace-pre-wrap border-y border-hairline bg-paper px-3 py-2 text-sm leading-6 text-ink shadow-none"
                 }
+                data-theater-build-message="true"
+                data-theater-build-message-card-free="true"
               >
                 {stripSegmentMarker(message.content) || (isStreaming ? "思考中…" : "")}
               </div>
@@ -770,7 +782,12 @@ export default function TheaterBuildPage() {
         ) : null}
 
         {/* Composer */}
-        <form onSubmit={handleSubmit} className="space-y-2 border-t border-hairline p-4">
+        <form
+          onSubmit={handleSubmit}
+          className="border-t border-hairline px-4 py-3"
+          data-theater-build-composer="true"
+          data-theater-build-composer-card-free="true"
+        >
           {voice.isBusy ? (
             <VoiceRecordingBar
               elapsedMs={voice.elapsedMs}
@@ -779,7 +796,11 @@ export default function TheaterBuildPage() {
               onStop={voice.stop}
             />
           ) : (
-          <div className="rounded-xl border border-hairline bg-paper p-2 transition focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/15">
+          <div
+            className="border-y border-hairline bg-paper py-2 transition focus-within:border-ring"
+            data-theater-build-command-dock="true"
+            data-theater-build-command-dock-card-free="true"
+          >
             <Textarea
               value={draft}
               onChange={(event) => handleDraftChange(event.target.value)}
@@ -801,7 +822,8 @@ export default function TheaterBuildPage() {
               }
               disabled={isStreaming}
               aria-label={inputMode === "VOICE" ? "語音轉寫，可手動修正後送出" : "你的回答"}
-              className="min-h-20 resize-none border-0 bg-transparent px-2 py-2 focus-visible:border-transparent focus-visible:ring-0 disabled:bg-transparent"
+              className="min-h-20 resize-none rounded-none border-0 bg-transparent px-0 py-2 shadow-none focus-visible:border-transparent focus-visible:ring-0 disabled:bg-transparent"
+              data-theater-build-input="true"
             />
             <div className="flex items-center justify-between gap-3 pt-1">
               <div className="min-w-0 px-1">
@@ -847,6 +869,7 @@ export default function TheaterBuildPage() {
                         size="icon-lg"
                         aria-label="送出回答"
                         disabled={!draft.trim() || isStreaming}
+                        data-theater-build-send="true"
                       />
                     }
                   >
