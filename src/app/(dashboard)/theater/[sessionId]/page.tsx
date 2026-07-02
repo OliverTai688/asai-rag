@@ -2595,18 +2595,35 @@ function RouteBAdvisorComposerSettingsPopover({
             </p>
           </div>
 
-          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-            發話範圍
-            <select
-              value={visibilityScope}
-              onChange={(event) => onVisibilityScopeChange(event.target.value === "PRIVATE" ? "PRIVATE" : "GROUP")}
-              className="h-10 rounded-lg border border-hairline bg-background px-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
+            <span>發話範圍</span>
+            <div
+              className="inline-grid grid-cols-2 rounded-full border border-hairline bg-background p-1"
+              role="group"
               aria-label="選擇 Route B 發話範圍"
+              data-route-b-advisor-scope-tabs="true"
             >
-              <option value="GROUP">群聊</option>
-              <option value="PRIVATE">私聊</option>
-            </select>
-          </label>
+              {[
+                { value: "GROUP", label: "群聊", icon: <MessageSquare className="h-3.5 w-3.5" /> },
+                { value: "PRIVATE", label: "私聊", icon: <ShieldCheck className="h-3.5 w-3.5" /> },
+              ].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={visibilityScope === option.value}
+                  className={cn(
+                    "inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    visibilityScope === option.value ? "bg-ink text-paper" : "text-muted-foreground hover:text-ink",
+                  )}
+                  data-route-b-advisor-scope-tab={option.value.toLowerCase()}
+                  onClick={() => onVisibilityScopeChange(option.value as "GROUP" | "PRIVATE")}
+                >
+                  {option.icon}
+                  <span>{option.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
 
           {visibilityScope === "PRIVATE" ? (
             <label className="grid gap-1 text-xs font-medium text-muted-foreground">

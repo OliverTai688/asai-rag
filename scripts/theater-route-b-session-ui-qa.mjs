@@ -841,10 +841,29 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const advisorSettings = page.locator('[data-route-b-composer-settings="advisor"]');
     await advisorSettings.waitFor({ state: "visible", timeout: 10000 });
     push(await advisorSettings.isVisible(), `${viewportName} composer settings opens scoped controls popover`);
-    const scopeSelect = advisorSettings.getByLabel("選擇 Route B 發話範圍");
+    const advisorScopeTabs = advisorSettings.getByRole("group", { name: "選擇 Route B 發話範圍" });
+    await advisorScopeTabs.waitFor({ state: "visible", timeout: 10000 });
+    const groupScopeTab = advisorScopeTabs.getByRole("button", { name: "群聊", exact: true });
+    const privateScopeTab = advisorScopeTabs.getByRole("button", { name: "私聊", exact: true });
     const addresseeSelect = advisorSettings.getByLabel("選擇 Route B 私聊對象");
     await addresseeSelect.waitFor({ state: "visible", timeout: 10000 });
-    push((await scopeSelect.inputValue()) === "PRIVATE", `${viewportName} stage-map character click switches composer to private`);
+    push(
+      (await advisorSettings.locator('[data-route-b-advisor-scope-tabs="true"]').count()) === 1 &&
+        (await advisorScopeTabs.locator('[data-route-b-advisor-scope-tab]').count()) === 2,
+      `${viewportName} advisor settings exposes scope icon tabs`,
+    );
+    push(
+      (await privateScopeTab.getAttribute("aria-pressed")) === "true",
+      `${viewportName} stage-map character click switches composer to private scope tab`,
+    );
+    push(
+      (await groupScopeTab.getAttribute("aria-pressed")) === "false",
+      `${viewportName} composer group scope tab is not pressed`,
+    );
+    push(
+      (await advisorSettings.locator('select[aria-label="選擇 Route B 發話範圍"]').count()) === 0,
+      `${viewportName} advisor settings removes scope select chrome`,
+    );
     push((await addresseeSelect.inputValue()) === "character_spouse", `${viewportName} stage-map character click selects decision-maker addressee`);
     push(!(await hasHorizontalOverflow(page)), `${viewportName} composer settings popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
