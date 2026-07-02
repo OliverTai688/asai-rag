@@ -181,15 +181,64 @@ function assertSourceMarkers() {
     'data-theater-build-message-card-free="true"',
     'data-theater-build-command-dock-card-free="true"',
     'data-theater-build-send="true"',
+    'data-theater-build-source-review="visit"',
+    'data-theater-build-source-review="client"',
+    'data-theater-build-source-review-card-free="true"',
+    'data-theater-build-source-count-card-free="true"',
+    'data-theater-build-source-preview-list-card-free="true"',
+    'data-theater-build-stage-review-card-free="true"',
+    'data-theater-build-stage-row-card-free="true"',
+    'data-theater-build-narrator-preview-card-free="true"',
+    'data-theater-build-edge-shadow-card-free="true"',
+    'data-theater-build-edge-shadow-row-card-free="true"',
+    'data-family-profile-stage-review="true"',
+    'data-meeting-signal-stage-cards="true"',
+    'data-meeting-signal-narrator-preview="true"',
+    'data-edge-shadow-readiness="true"',
+    'aria-label="高敏感建場理由"',
+    "我確認本次劇場只作內部訓練，已理解高敏感資料使用風險。",
   ];
 
   for (const marker of requiredMarkers) {
     push(source.includes(marker), `theater build source keeps marker ${marker}`);
   }
+
+  const flatSlices = [
+    ["VisitSourceReviewPanel", sliceBetween(source, "function VisitSourceReviewPanel", "function FamilyProfileStageReview")],
+    ["FamilyProfileStageReview", sliceBetween(source, "function FamilyProfileStageReview", "function MeetingSignalStageReview")],
+    ["MeetingSignalStageReview", sliceBetween(source, "function MeetingSignalStageReview", "function RelationshipEdgeShadowReadiness")],
+    ["RelationshipEdgeShadowReadiness", sliceBetween(source, "function RelationshipEdgeShadowReadiness", "function ClientBuildSourceReviewPanel")],
+    ["ClientBuildSourceReviewPanel", sliceBetween(source, "function ClientBuildSourceReviewPanel", "function SourceCountPill")],
+    ["SourceCountPill", sliceBetween(source, "function SourceCountPill", "function SourcePreviewList")],
+    ["SourcePreviewList", sliceBetween(source, "function SourcePreviewList", "function DraftRow")],
+  ];
+
+  for (const [name, slice] of flatSlices) {
+    push(Boolean(slice), `theater build source can inspect ${name}`);
+    const cardFragments = getCardFragments(slice);
+    push(
+      cardFragments.length === 0,
+      `theater build ${name} uses band/row styling instead of card styling`,
+      cardFragments.join(", "),
+    );
+  }
 }
 
 function push(condition, label, detail = "") {
   checks.push({ status: condition ? "pass" : "fail", label, detail });
+}
+
+function sliceBetween(source, start, end) {
+  const startIndex = source.indexOf(start);
+  const endIndex = source.indexOf(end, startIndex + start.length);
+  if (startIndex === -1 || endIndex === -1) return "";
+  return source.slice(startIndex, endIndex);
+}
+
+function getCardFragments(source) {
+  return ["rounded-xl", "rounded-2xl", "shadow-sm", "shadow-md", "shadow-lg", "shadow-xl", "bg-card"].filter(
+    (fragment) => source.includes(fragment),
+  );
 }
 
 function loadEnvFile(path) {

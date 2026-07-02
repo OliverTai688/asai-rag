@@ -1006,7 +1006,11 @@ function VisitSourceReviewPanel({
   const familyProfileFields = getFamilyProfileStageFields(review.handoff.knownMaterials);
 
   return (
-    <section className="rounded-xl border border-hairline bg-card p-4">
+    <section
+      className="border-y border-hairline bg-background py-4"
+      data-theater-build-source-review="visit"
+      data-theater-build-source-review-card-free="true"
+    >
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -1019,7 +1023,7 @@ function VisitSourceReviewPanel({
             已從 {review.client.name} 的準備包整理角色、關係、提問依據與待確認項；推論與未知會停留在建構包，不會寫回 CRM 事實。
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 text-center sm:min-w-[34rem] md:grid-cols-6">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-left sm:min-w-[34rem] md:grid-cols-6">
           <SourceCountPill label="目標" value={sourceCounts.objectives} />
           <SourceCountPill label="提問" value={sourceCounts.spinQuestions} />
           <SourceCountPill label="依據" value={sourceCounts.questionEvidence} />
@@ -1067,7 +1071,7 @@ function VisitSourceReviewPanel({
         </div>
       ) : null}
 
-      <div className="mt-4 grid gap-3 lg:grid-cols-3">
+      <div className="mt-4 grid gap-x-6 gap-y-3 lg:grid-cols-3">
         <SourcePreviewList title="已知事實" items={packet.confirmedFacts} empty="目前沒有確認事實。" />
         <SourcePreviewList title="推論線索" items={packet.inferredPersona} empty="目前沒有推論線索。" />
         <SourcePreviewList
@@ -1086,7 +1090,7 @@ function VisitSourceReviewPanel({
       {relationshipEdgeShadow ? <RelationshipEdgeShadowReadiness summary={relationshipEdgeShadow} /> : null}
 
       {review.handoff.warnings.length ? (
-        <div className="mt-3 rounded-lg border border-hairline bg-paper px-3 py-2 text-xs leading-5 text-muted-foreground">
+        <div className="mt-3 border-t border-hairline pt-3 text-xs leading-5 text-muted-foreground">
           <span className="font-semibold text-ink">注意事項：</span>
           {review.handoff.warnings.slice(0, 3).join("；")}
         </div>
@@ -1100,7 +1104,11 @@ function FamilyProfileStageReview({ fields }: { fields: FamilyProfileStageField[
   const unknownFields = fields.length - knownFields;
 
   return (
-    <div className="mt-4 rounded-lg border border-hairline bg-paper p-3" data-family-profile-stage-review="true">
+    <div
+      className="mt-4 border-y border-hairline py-3"
+      data-family-profile-stage-review="true"
+      data-theater-build-stage-review-card-free="true"
+    >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink">人物 profile grounding</p>
@@ -1113,9 +1121,13 @@ function FamilyProfileStageReview({ fields }: { fields: FamilyProfileStageField[
         </Badge>
       </div>
 
-      <div className="mt-3 grid gap-2 md:grid-cols-2">
+      <div className="mt-3 grid gap-x-5 gap-y-0 md:grid-cols-2">
         {fields.slice(0, 4).map((field) => (
-          <article key={field.id} className="min-w-0 rounded-md border border-hairline bg-card px-3 py-2">
+          <article
+            key={field.id}
+            className="min-w-0 border-t border-hairline py-2"
+            data-theater-build-stage-row-card-free="true"
+          >
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline" className="text-[10px]">
                 {FAMILY_PROFILE_STATUS_LABEL[field.status]}
@@ -1153,8 +1165,9 @@ function MeetingSignalStageReview({
 }) {
   return (
     <div
-      className="mt-4 rounded-lg border border-hairline bg-paper p-3"
+      className="mt-4 border-y border-hairline py-3"
       data-meeting-signal-stage-cards="true"
+      data-theater-build-stage-review-card-free="true"
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
@@ -1168,9 +1181,13 @@ function MeetingSignalStageReview({
         </Badge>
       </div>
 
-      <div className="mt-3 grid gap-2 md:grid-cols-2">
+      <div className="mt-3 grid gap-x-5 gap-y-0 md:grid-cols-2">
         {cards.slice(0, 4).map((card, index) => (
-          <article key={card.id ?? `meeting-signal-card-${index}`} className="min-w-0 rounded-md border border-hairline bg-card px-3 py-2">
+          <article
+            key={card.id ?? `meeting-signal-card-${index}`}
+            className="min-w-0 border-t border-hairline py-2"
+            data-theater-build-stage-row-card-free="true"
+          >
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline" className="text-[10px]">
                 {MEETING_SIGNAL_STATUS_LABEL[card.status]}
@@ -1204,8 +1221,9 @@ function MeetingSignalStageReview({
 
       {narratorQuestions.length ? (
         <div
-          className="mt-3 rounded-md border border-hairline bg-card px-3 py-2"
+          className="mt-3 border-t border-hairline pt-3"
           data-meeting-signal-narrator-preview="true"
+          data-theater-build-narrator-preview-card-free="true"
         >
           <p className="text-xs font-semibold text-ink">旁白補問 preview</p>
           <ul className="mt-1 space-y-1">
@@ -1236,7 +1254,11 @@ function RelationshipEdgeShadowReadiness({ summary }: { summary: RelationshipEdg
   const hasWarnings = summary.warningCodes.length > 0 || summary.unsupportedRelationCount > 0;
 
   return (
-    <div className="mt-4 rounded-lg border border-hairline bg-paper p-3" data-edge-shadow-readiness="true">
+    <div
+      className="mt-4 border-y border-hairline py-3"
+      data-edge-shadow-readiness="true"
+      data-theater-build-edge-shadow-card-free="true"
+    >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink">關係邊 readiness</p>
@@ -1249,18 +1271,18 @@ function RelationshipEdgeShadowReadiness({ summary }: { summary: RelationshipEdg
         </Badge>
       </div>
 
-      <div className="mt-3 grid gap-2 md:grid-cols-3">
-        <div className="rounded-md border border-hairline bg-card px-3 py-2">
+      <div className="mt-3 grid gap-x-5 gap-y-0 md:grid-cols-3">
+        <div className="border-t border-hairline py-2" data-theater-build-edge-shadow-row-card-free="true">
           <p className="text-[11px] text-muted-foreground">來源人物</p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-ink">{summary.sourceMembers}</p>
         </div>
-        <div className="rounded-md border border-hairline bg-card px-3 py-2">
+        <div className="border-t border-hairline py-2" data-theater-build-edge-shadow-row-card-free="true">
           <p className="text-[11px] text-muted-foreground">關係型別</p>
           <p className="mt-1 line-clamp-2 text-xs font-medium leading-5 text-ink">
             {formatMaterialList(summary.edgeTypes, "尚無候選")}
           </p>
         </div>
-        <div className="rounded-md border border-hairline bg-card px-3 py-2">
+        <div className="border-t border-hairline py-2" data-theater-build-edge-shadow-row-card-free="true">
           <p className="text-[11px] text-muted-foreground">事實狀態</p>
           <p className="mt-1 line-clamp-2 text-xs font-medium leading-5 text-ink">
             {formatMaterialList(summary.factStatus, "尚無狀態")}
@@ -1269,7 +1291,7 @@ function RelationshipEdgeShadowReadiness({ summary }: { summary: RelationshipEdg
       </div>
 
       {hasWarnings ? (
-        <div className="mt-3 rounded-md border border-hairline bg-card px-3 py-2 text-xs leading-5 text-muted-foreground">
+        <div className="mt-3 border-t border-hairline pt-3 text-xs leading-5 text-muted-foreground">
           <span className="font-semibold text-ink">需後續確認：</span>
           {summary.warningCodes.length ? formatMaterialList(summary.warningCodes, "無 warning code") : "無 warning code"}
           {summary.unsupportedRelationCount ? `；含 ${summary.unsupportedRelationCount} 類尚未支援的關係描述。` : ""}
@@ -1289,7 +1311,11 @@ function ClientBuildSourceReviewPanel({ packet, review }: { packet: TheaterBuild
   const sourceCounts = review.build.sourceSummary.sourceCounts;
 
   return (
-    <section className="rounded-xl border border-hairline bg-card p-4">
+    <section
+      className="border-y border-hairline bg-background py-4"
+      data-theater-build-source-review="client"
+      data-theater-build-source-review-card-free="true"
+    >
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -1302,7 +1328,7 @@ function ClientBuildSourceReviewPanel({ packet, review }: { packet: TheaterBuild
             已從 {review.client.name} 的 owner-scoped 客戶資料整理場域素材；推論與未知會停留在建構包，不會寫回 CRM 事實。
           </p>
         </div>
-        <div className="grid grid-cols-4 gap-2 text-center sm:min-w-80">
+        <div className="grid grid-cols-4 gap-x-4 gap-y-2 text-left sm:min-w-80">
           <SourceCountPill label="關係" value={sourceCounts.familyMembers} />
           <SourceCountPill label="保單" value={sourceCounts.policies} />
           <SourceCountPill label="推論" value={sourceCounts.aiTags} />
@@ -1324,7 +1350,7 @@ function ClientBuildSourceReviewPanel({ packet, review }: { packet: TheaterBuild
         </div>
       ) : null}
 
-      <div className="mt-4 grid gap-3 lg:grid-cols-3">
+      <div className="mt-4 grid gap-x-6 gap-y-3 lg:grid-cols-3">
         <SourcePreviewList title="已知事實" items={packet.confirmedFacts} empty="目前沒有確認事實。" />
         <SourcePreviewList title="推論線索" items={packet.inferredPersona} empty="目前沒有推論線索。" />
         <SourcePreviewList
@@ -1335,7 +1361,7 @@ function ClientBuildSourceReviewPanel({ packet, review }: { packet: TheaterBuild
       </div>
 
       {review.build.warnings.length ? (
-        <div className="mt-3 rounded-lg border border-hairline bg-paper px-3 py-2 text-xs leading-5 text-muted-foreground">
+        <div className="mt-3 border-t border-hairline pt-3 text-xs leading-5 text-muted-foreground">
           <span className="font-semibold text-ink">注意事項：</span>
           {review.build.warnings.slice(0, 3).join("；")}
         </div>
@@ -1346,7 +1372,7 @@ function ClientBuildSourceReviewPanel({ packet, review }: { packet: TheaterBuild
 
 function SourceCountPill({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-hairline bg-paper px-3 py-2">
+    <div className="border-l border-hairline pl-3" data-theater-build-source-count-card-free="true">
       <p className="text-lg font-semibold tabular-nums text-ink">{value}</p>
       <p className="text-[11px] text-muted-foreground">{label}</p>
     </div>
@@ -1355,7 +1381,7 @@ function SourceCountPill({ label, value }: { label: string; value: number }) {
 
 function SourcePreviewList({ empty, items, title }: { empty: string; items: string[]; title: string }) {
   return (
-    <div className="rounded-lg border border-hairline bg-paper p-3">
+    <div className="border-t border-hairline py-3" data-theater-build-source-preview-list-card-free="true">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold text-ink">{title}</p>
         <span className="text-xs tabular-nums text-muted-foreground">{items.length}</span>
