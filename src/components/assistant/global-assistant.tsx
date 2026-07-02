@@ -372,8 +372,9 @@ export function GlobalAssistant() {
                 </PopoverTrigger>
                 <PopoverContent
                   align="start"
-                  className="w-72 max-w-[calc(100vw-2rem)] border border-hairline bg-popover p-3 shadow-none"
+                  className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
                   data-global-assistant-info-popover="true"
+                  data-global-assistant-info-popover-card-free="true"
                 >
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sincere Question Copilot</p>
                   <p className="mt-2 text-sm leading-6 text-ink">
@@ -420,7 +421,11 @@ export function GlobalAssistant() {
           className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar"
         >
           <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); if (v !== "chat") setShowHistory(false); }} className="w-full">
-            <TabsList className="mb-4 grid h-9 w-full grid-cols-2 border-y border-hairline bg-background p-0">
+            <TabsList
+              variant="line"
+              className="mb-4 grid h-9 w-full grid-cols-2 rounded-none border-y border-hairline bg-background p-0"
+              data-global-assistant-tab-rail-card-free="true"
+            >
               <TabsTrigger value="insights" className="rounded-none text-xs font-semibold text-muted-foreground data-[state=active]:bg-ink data-[state=active]:text-paper">
                 AI 洞察
               </TabsTrigger>
@@ -673,8 +678,9 @@ function AssistantSuggestionPopover({
       <PopoverContent
         align="start"
         side="top"
-        className="w-72 max-w-[calc(100vw-2rem)] border border-hairline bg-popover p-3 shadow-none"
+        className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
         data-global-assistant-suggestions-popover="true"
+        data-global-assistant-suggestions-popover-card-free="true"
       >
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Suggestions</p>
         <div className="mt-3 divide-y divide-hairline border-y border-hairline" data-global-assistant-suggestions-list="true">

@@ -119,6 +119,8 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     await infoTrigger.click();
     const infoPopover = page.locator('[data-global-assistant-info-popover="true"]');
     await infoPopover.waitFor({ state: "visible", timeout: 10000 });
+    const infoPopoverClass = (await infoPopover.getAttribute("class")) ?? "";
+    const infoPopoverShadow = await infoPopover.evaluate((node) => getComputedStyle(node).boxShadow);
     const infoPopoverText = (await infoPopover.textContent({ timeout: 10000 })) ?? "";
     push(
       infoPopoverText.includes("Sincere Question Copilot") ||
@@ -126,7 +128,31 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
         infoPopoverText.includes("目前聚焦"),
       `${viewportName} assistant info popover keeps workbench context`,
     );
+    push(
+      (await infoPopover.getAttribute("data-global-assistant-info-popover-card-free")) === "true" &&
+        infoPopoverClass.includes("rounded-none") &&
+        infoPopoverClass.includes("shadow-none") &&
+        infoPopoverClass.includes("ring-0") &&
+        hasOnlyZeroBoxShadow(infoPopoverShadow),
+      `${viewportName} assistant info popover shell is card-free`,
+      `${infoPopoverClass} shadow=${infoPopoverShadow}`,
+    );
+    push(
+      (await infoPopover.locator('[data-slot="card"]').count()) === 0,
+      `${viewportName} assistant info popover avoids nested card surfaces`,
+    );
     await page.keyboard.press("Escape");
+
+    const tabRail = page.locator('[data-global-assistant-tab-rail-card-free="true"]');
+    await tabRail.waitFor({ state: "visible", timeout: 10000 });
+    const tabRailClass = (await tabRail.getAttribute("class")) ?? "";
+    push(
+      tabRailClass.includes("border-y") &&
+        tabRailClass.includes("rounded-none") &&
+        !/rounded-(lg|xl|2xl)|shadow-/.test(tabRailClass),
+      `${viewportName} assistant tab rail is card-free`,
+      tabRailClass,
+    );
 
     const insights = page.locator('[data-global-assistant-insights="true"]');
     await insights.waitFor({ state: "visible", timeout: 10000 });
@@ -208,7 +234,22 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     await suggestionsTrigger.click();
     const suggestionsPopover = page.locator('[data-global-assistant-suggestions-popover="true"]');
     await suggestionsPopover.waitFor({ state: "visible", timeout: 10000 });
+    const suggestionsPopoverClass = (await suggestionsPopover.getAttribute("class")) ?? "";
+    const suggestionsPopoverShadow = await suggestionsPopover.evaluate((node) => getComputedStyle(node).boxShadow);
     push((await suggestionsPopover.locator('[data-global-assistant-suggestions-list="true"] button').count()) > 0, `${viewportName} assistant suggestions popover renders suggestion actions`);
+    push(
+      (await suggestionsPopover.getAttribute("data-global-assistant-suggestions-popover-card-free")) === "true" &&
+        suggestionsPopoverClass.includes("rounded-none") &&
+        suggestionsPopoverClass.includes("shadow-none") &&
+        suggestionsPopoverClass.includes("ring-0") &&
+        hasOnlyZeroBoxShadow(suggestionsPopoverShadow),
+      `${viewportName} assistant suggestions popover shell is card-free`,
+      `${suggestionsPopoverClass} shadow=${suggestionsPopoverShadow}`,
+    );
+    push(
+      (await suggestionsPopover.locator('[data-slot="card"]').count()) === 0,
+      `${viewportName} assistant suggestions popover avoids nested card surfaces`,
+    );
     await page.keyboard.press("Escape");
 
     const input = page.locator('[data-global-assistant-input="true"]');
@@ -270,6 +311,12 @@ async function hasForbiddenClassFragment(locator, fragments) {
   );
 }
 
+function hasOnlyZeroBoxShadow(value) {
+  if (!value || value === "none") return true;
+  const lengths = [...value.matchAll(/-?\d*\.?\d+px/g)].map((match) => Number(match[0].replace("px", "")));
+  return lengths.length > 0 && lengths.every((length) => Math.abs(length) < 0.001);
+}
+
 async function firstVisible(locator, timeout) {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeout) {
@@ -302,6 +349,14 @@ function assertAssistantSourceGuards() {
     const forbidden = forbiddenAssistantClassFragments.filter((fragment) => source.includes(fragment));
     push(forbidden.length === 0, `${file} avoids old assistant card/color class fragments`, forbidden.join(", "));
   }
+
+  const globalAssistantSource = readFileSync("src/components/assistant/global-assistant.tsx", "utf8");
+  push(
+    globalAssistantSource.includes('data-global-assistant-info-popover-card-free="true"') &&
+      globalAssistantSource.includes('data-global-assistant-suggestions-popover-card-free="true"') &&
+      globalAssistantSource.includes('data-global-assistant-tab-rail-card-free="true"'),
+    "global assistant keeps card-free popover and tab rail markers",
+  );
 
   const artifactsSource = readFileSync("src/components/assistant/assistant-artifacts.tsx", "utf8");
   push(
