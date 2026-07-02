@@ -72,38 +72,41 @@ async function runProof() {
   const managerRead = await managerGet(`/api/theater/route-b/sessions/${createdSessionId}`);
   push(managerRead.status === 404, "manager cannot read member-owned Route B session before UI proof", `status=${managerRead.status}`);
 
-  const seededTurn = await memberPost(`/api/theater/route-b/sessions/${createdSessionId}/turns`, {
-    content: seededTranscriptText,
-    visibilityScope: "GROUP",
-  });
-  push(seededTurn.status === 201, "Route B session UI QA seeds group transcript turn without browser provider action", `status=${seededTurn.status}`);
-  pushNoPrivateSentinel(JSON.stringify(seededTurn.body), "seeded group transcript response has no private sentinel");
-
-  const seededPrivateCommentTargetId =
-    created.body?.characters?.find((character) => character.role === "DECISION_MAKER")?.routeBCharacterId ??
-    created.body?.characters?.find((character) => !character.isFocus)?.routeBCharacterId ??
-    created.body?.characters?.[0]?.routeBCharacterId ??
-    null;
-  push(Boolean(seededPrivateCommentTargetId), "Route B session UI QA resolves private comment target");
-
-  if (seededPrivateCommentTargetId) {
-    for (const [viewportName, commentText] of Object.entries(seededCommentTextsByViewport)) {
-      const seededComment = await memberPost(`/api/theater/route-b/sessions/${createdSessionId}/turns`, {
-        content: `${routeBCommentPrefix} ${commentText}`,
-        visibilityScope: "PRIVATE",
-        addresseeRouteBCharacterId: seededPrivateCommentTargetId,
-      });
-      push(
-        seededComment.status === 201,
-        `Route B session UI QA seeds ${viewportName} private comment annotation without browser state patch`,
-        `status=${seededComment.status}`,
-      );
-      pushNoPrivateSentinel(JSON.stringify(seededComment.body), `seeded ${viewportName} comment response has no private sentinel`);
-    }
-  }
-
   const browser = await launchBrowser();
   try {
+    await assertEmptyStageViewport(browser, "desktop", { width: 1440, height: 1000, isMobile: false });
+    await assertEmptyStageViewport(browser, "mobile", { width: 390, height: 844, isMobile: true });
+
+    const seededTurn = await memberPost(`/api/theater/route-b/sessions/${createdSessionId}/turns`, {
+      content: seededTranscriptText,
+      visibilityScope: "GROUP",
+    });
+    push(seededTurn.status === 201, "Route B session UI QA seeds group transcript turn without browser provider action", `status=${seededTurn.status}`);
+    pushNoPrivateSentinel(JSON.stringify(seededTurn.body), "seeded group transcript response has no private sentinel");
+
+    const seededPrivateCommentTargetId =
+      created.body?.characters?.find((character) => character.role === "DECISION_MAKER")?.routeBCharacterId ??
+      created.body?.characters?.find((character) => !character.isFocus)?.routeBCharacterId ??
+      created.body?.characters?.[0]?.routeBCharacterId ??
+      null;
+    push(Boolean(seededPrivateCommentTargetId), "Route B session UI QA resolves private comment target");
+
+    if (seededPrivateCommentTargetId) {
+      for (const [viewportName, commentText] of Object.entries(seededCommentTextsByViewport)) {
+        const seededComment = await memberPost(`/api/theater/route-b/sessions/${createdSessionId}/turns`, {
+          content: `${routeBCommentPrefix} ${commentText}`,
+          visibilityScope: "PRIVATE",
+          addresseeRouteBCharacterId: seededPrivateCommentTargetId,
+        });
+        push(
+          seededComment.status === 201,
+          `Route B session UI QA seeds ${viewportName} private comment annotation without browser state patch`,
+          `status=${seededComment.status}`,
+        );
+        pushNoPrivateSentinel(JSON.stringify(seededComment.body), `seeded ${viewportName} comment response has no private sentinel`);
+      }
+    }
+
     await assertStageViewport(browser, "desktop", { width: 1440, height: 1000, isMobile: false });
     await assertStageViewport(browser, "mobile", { width: 390, height: 844, isMobile: true });
   } finally {
@@ -115,6 +118,72 @@ async function runProof() {
     push(afterUsageCount === beforeUsageCount, "Route B session UI proof writes no fake AiUsageLog", `before=${beforeUsageCount} after=${afterUsageCount}`);
   } else {
     push(true, "AiUsageLog DB count skipped because DIRECT_URL/DATABASE_URL is unavailable");
+  }
+}
+
+async function assertEmptyStageViewport(browser, viewportName, viewport) {
+  const context = await browser.newContext({
+    viewport: { width: viewport.width, height: viewport.height },
+    deviceScaleFactor: 2,
+    isMobile: viewport.isMobile,
+    extraHTTPHeaders: {
+      "x-asai-demo-user-email": demoMemberEmail,
+    },
+  });
+  const page = await context.newPage();
+  bindConsoleErrors(page);
+
+  try {
+    await page.goto(`${baseUrl}/theater/${createdSessionId}`, { waitUntil: "networkidle", timeout: 60000 });
+    await page.getByRole("heading", { name: /多角色劇場/ }).waitFor({ timeout: 30000 });
+
+    const stageLaneBrowser = page.locator('[data-route-b-stage-lane-browser="true"]');
+    await stageLaneBrowser.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await stageLaneBrowser.getAttribute("data-route-b-stage-lane")) === "group",
+      `${viewportName} empty proof starts in group lane`,
+    );
+    const groupPanel = stageLaneBrowser.locator('[data-route-b-stage-lane-panel="group"]');
+    await groupPanel.waitFor({ state: "visible", timeout: 10000 });
+    const emptyLane = groupPanel.locator('[data-route-b-empty-lane="group"]');
+    await emptyLane.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await emptyLane.getAttribute("data-route-b-empty-lane-card-free")) === "true" &&
+        (await emptyLane.getAttribute("data-route-b-empty-lane-row")) === "true",
+      `${viewportName} empty group lane renders as card-free row`,
+    );
+    push(
+      (await emptyLane.locator('[data-route-b-empty-lane-icon="true"]').count()) === 1 &&
+        (await emptyLane.locator('[data-route-b-empty-lane-copy="true"]').count()) === 1,
+      `${viewportName} empty group lane keeps icon and copy in one row`,
+    );
+    push(
+      (await groupPanel.locator('[data-route-b-turn-row="true"]').count()) === 0,
+      `${viewportName} empty group lane has no transcript rows before seed`,
+    );
+    push(
+      (await emptyLane.locator('[class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0,
+      `${viewportName} empty group lane avoids nested card shells`,
+    );
+    await emptyLane.getByRole("button", { name: "群聊空狀態邊界" }).click();
+    const emptyBoundary = page.locator('[data-route-b-empty-lane-boundary-popover-content="true"]');
+    await emptyBoundary.waitFor({ state: "visible", timeout: 10000 });
+    const emptyBoundaryText = await emptyBoundary.innerText({ timeout: 10000 });
+    push(
+      /providerCallAttempted\s+false/.test(emptyBoundaryText) &&
+        /usageLogWritten\s+false/.test(emptyBoundaryText) &&
+        /writesConfirmedCrmFact\s+false/.test(emptyBoundaryText),
+      `${viewportName} empty group lane boundary proves no provider and no confirmed CRM write`,
+    );
+    await page.keyboard.press("Escape");
+    push(!(await hasElementHorizontalOverflow(stageLaneBrowser)), `${viewportName} empty stage lane browser has no internal horizontal overflow`);
+    await clearPointerState(page);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-empty-lane-${viewportName}.png`),
+      fullPage: true,
+    });
+  } finally {
+    await context.close();
   }
 }
 

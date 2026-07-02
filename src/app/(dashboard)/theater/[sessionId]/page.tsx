@@ -4206,9 +4206,47 @@ function RouteBTurnBubble({ snapshot, turn }: { snapshot: RouteBSessionSnapshot;
 
 function RouteBEmptyLane({ body, title }: { body: string; title: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-hairline bg-muted/20 p-5 text-center">
-      <p className="text-sm font-semibold text-ink">{title}</p>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
+    <div
+      className="border-y border-hairline bg-background px-3 py-3"
+      data-route-b-empty-lane="group"
+      data-route-b-empty-lane-card-free="true"
+      data-route-b-empty-lane-row="true"
+    >
+      <div className="flex items-start gap-2">
+        <span
+          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground"
+          data-route-b-empty-lane-icon="true"
+        >
+          <MessageSquare className="h-3.5 w-3.5" />
+        </span>
+        <div className="min-w-0 flex-1" data-route-b-empty-lane-copy="true">
+          <p className="text-sm font-semibold text-ink">{title}</p>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">{body}</p>
+        </div>
+        <Popover>
+          <PopoverTrigger
+            type="button"
+            aria-label="群聊空狀態邊界"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            data-route-b-empty-lane-boundary-popover="true"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            className="w-[min(300px,calc(100vw-2rem))] border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+            data-route-b-empty-lane-boundary-popover-content="true"
+            style={{ backgroundColor: "var(--popover)", opacity: 1 }}
+          >
+            <div className="grid gap-2 text-[11px] text-muted-foreground">
+              <ContextLine label="providerCallAttempted" value="false" />
+              <ContextLine label="usageLogWritten" value="false" />
+              <ContextLine label="requiresConfirmation" value="true" />
+              <ContextLine label="writesConfirmedCrmFact" value="false" />
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
     </div>
   );
 }
