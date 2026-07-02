@@ -18,6 +18,7 @@ const screenshotDir = resolve(
 );
 const dbUrl = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 const handoff = buildRouteBHandoffFixture("route_b_session_ui_qa");
+const seededTranscriptText = "QA transcript row seeded";
 const checks = [];
 const consoleErrors = [];
 
@@ -65,6 +66,13 @@ async function runProof() {
 
   const managerRead = await managerGet(`/api/theater/route-b/sessions/${createdSessionId}`);
   push(managerRead.status === 404, "manager cannot read member-owned Route B session before UI proof", `status=${managerRead.status}`);
+
+  const seededTurn = await memberPost(`/api/theater/route-b/sessions/${createdSessionId}/turns`, {
+    content: seededTranscriptText,
+    visibilityScope: "GROUP",
+  });
+  push(seededTurn.status === 201, "Route B session UI QA seeds group transcript turn without browser provider action", `status=${seededTurn.status}`);
+  pushNoPrivateSentinel(JSON.stringify(seededTurn.body), "seeded group transcript response has no private sentinel");
 
   const browser = await launchBrowser();
   try {
@@ -149,6 +157,28 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(
       (await stageLaneBrowser.locator('[data-route-b-stage-lane-panel]').count()) === 1,
       `${viewportName} stage lane browser renders only one active panel`,
+    );
+    const groupTranscriptRowList = stageLaneBrowser.locator('[data-route-b-turn-row-list="group"]');
+    await groupTranscriptRowList.waitFor({ state: "visible", timeout: 10000 });
+    const savedTranscriptRow = groupTranscriptRowList.locator('[data-route-b-turn-row="true"]').filter({ hasText: seededTranscriptText });
+    await savedTranscriptRow.waitFor({ state: "visible", timeout: 10000 });
+    const groupTranscriptRows = groupTranscriptRowList.locator('[data-route-b-turn-row="true"]');
+    const groupTranscriptRowCount = await groupTranscriptRows.count();
+    push(groupTranscriptRowCount >= 1, `${viewportName} group lane renders transcript row list`);
+    push(
+      (await groupTranscriptRows.locator('[data-route-b-turn-metadata="true"]').count()) === groupTranscriptRowCount,
+      `${viewportName} transcript rows keep speaker metadata rail`,
+    );
+    push(
+      (await groupTranscriptRows.locator('[class*="rounded-lg"][class*="border"]').count()) === 0,
+      `${viewportName} transcript rows avoid rounded card shells`,
+    );
+    push(
+      (await savedTranscriptRow.getAttribute("data-route-b-turn-card-free")) === "true" &&
+        (await savedTranscriptRow.getAttribute("data-route-b-turn-speaker-kind")) === "advisor" &&
+        (await savedTranscriptRow.getAttribute("data-route-b-turn-scope")) === "group" &&
+        (await savedTranscriptRow.getAttribute("data-ai-usage-log-written")) === "false",
+      `${viewportName} saved transcript row keeps role/scope/no-usage markers`,
     );
     await stageLaneBrowser.getByRole("button", { name: "私聊", exact: true }).click();
     push(

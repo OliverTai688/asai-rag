@@ -959,9 +959,11 @@ function RouteBSessionStage({
               </div>
 
               {stageLane === "GROUP" ? (
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" data-route-b-stage-lane-panel="group">
+                <div className="min-h-0 flex-1 overflow-y-auto p-4" data-route-b-stage-lane-panel="group">
                   {groupTurns.length ? (
-                    groupTurns.map((turn) => <RouteBTurnBubble key={turn.id} snapshot={snapshot} turn={turn} />)
+                    <div className="divide-y divide-hairline" data-route-b-turn-row-list="group">
+                      {groupTurns.map((turn) => <RouteBTurnBubble key={turn.id} snapshot={snapshot} turn={turn} />)}
+                    </div>
                   ) : (
                     <RouteBEmptyLane title="群聊尚未開場" body="已建立舞台與角色，provider proof 完成後才會允許角色回覆。" />
                   )}
@@ -1006,7 +1008,7 @@ function RouteBSessionStage({
                           </Tooltip>
                         </div>
                         {privateTurns.length ? (
-                          <div className="space-y-2 px-4 pb-3">
+                          <div className="divide-y divide-hairline px-4 pb-3" data-route-b-turn-row-list="private">
                             {privateTurns.map((turn) => (
                               <RouteBTurnBubble key={turn.id} snapshot={snapshot} turn={turn} />
                             ))}
@@ -3994,6 +3996,25 @@ function RouteBTurnBubble({ snapshot, turn }: { snapshot: RouteBSessionSnapshot;
         : turn.role === "NARRATOR"
           ? "旁白"
           : turn.role);
+  const scopeLabel = turn.visibilityScope ? ROUTE_B_SCOPE_LABEL[turn.visibilityScope] ?? turn.visibilityScope : "群聊";
+  const speakerKind =
+    turn.role === "ADVISOR" || turn.role === "AGENT"
+      ? "advisor"
+      : turn.role === "DIRECTOR" || turn.role === "SYSTEM"
+        ? "director"
+        : turn.role === "NARRATOR"
+          ? "narrator"
+          : "character";
+  const turnIcon =
+    turn.role === "ADVISOR" || turn.role === "AGENT" ? (
+      <MessageSquare className="h-3.5 w-3.5" />
+    ) : turn.role === "DIRECTOR" || turn.role === "SYSTEM" ? (
+      <Gamepad2 className="h-3.5 w-3.5" />
+    ) : turn.role === "NARRATOR" ? (
+      <Eye className="h-3.5 w-3.5" />
+    ) : (
+      <UserRound className="h-3.5 w-3.5" />
+    );
 
   if (isComment) {
     const annotationTarget =
@@ -4002,7 +4023,12 @@ function RouteBTurnBubble({ snapshot, turn }: { snapshot: RouteBSessionSnapshot;
 
     return (
       <div
-        className="border-y border-dashed border-hairline bg-background/70 px-3 py-2"
+        className="bg-background/70 px-3 py-2"
+        data-route-b-turn-row="true"
+        data-route-b-turn-card-free="true"
+        data-route-b-turn-role="comment"
+        data-route-b-turn-scope={turn.visibilityScope?.toLowerCase() ?? "group"}
+        data-route-b-turn-speaker-kind="comment"
         data-route-b-comment-turn="true"
         data-route-b-comment-annotation-row="true"
         data-provider-call-attempted="false"
@@ -4051,19 +4077,31 @@ function RouteBTurnBubble({ snapshot, turn }: { snapshot: RouteBSessionSnapshot;
 
   return (
     <div
-      className="rounded-lg border border-hairline bg-paper px-3 py-3"
+      className="bg-transparent px-3 py-2"
+      data-route-b-turn-row="true"
+      data-route-b-turn-card-free="true"
+      data-route-b-turn-role={turn.role.toLowerCase()}
+      data-route-b-turn-scope={turn.visibilityScope?.toLowerCase() ?? "group"}
+      data-route-b-turn-speaker-kind={speakerKind}
       data-provider-call-attempted="false"
+      data-ai-usage-log-written="false"
       data-writes-confirmed-crm-fact="false"
     >
-      <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-          {speaker}
-        </p>
-        <Badge variant="outline" className="rounded-full">
-          {turn.visibilityScope ? ROUTE_B_SCOPE_LABEL[turn.visibilityScope] ?? turn.visibilityScope : "群聊"}
-        </Badge>
+      <div className="flex items-start gap-2">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground">
+          {turnIcon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground"
+            data-route-b-turn-metadata="true"
+          >
+            <span className="font-semibold text-ink">{speaker}</span>
+            <span>{scopeLabel}</span>
+          </div>
+          <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{content}</p>
+        </div>
       </div>
-      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{content}</p>
     </div>
   );
 }
