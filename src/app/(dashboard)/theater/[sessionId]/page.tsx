@@ -1216,21 +1216,23 @@ function RouteBSessionStage({
           <Tabs defaultValue="sources" className="mt-4 gap-4" data-route-b-advanced-tabs="true">
             <TabsList
               aria-label="劇場進階面板分類"
-              className="grid h-11 w-full grid-cols-4 rounded-lg border border-hairline bg-paper p-1"
+              variant="line"
+              className="grid min-h-11 w-full grid-cols-4 rounded-none border-y border-hairline bg-background p-0"
+              data-route-b-advanced-tab-rail-card-free="true"
             >
-              <TabsTrigger value="sources" aria-label="來源證據" className="h-9 flex-col gap-0.5 rounded-md px-1 text-[11px] font-medium">
+              <TabsTrigger value="sources" aria-label="來源證據" className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium">
                 <BrainCircuit className="h-4 w-4" />
                 來源證據
               </TabsTrigger>
-              <TabsTrigger value="review" aria-label="質化回饋" className="h-9 flex-col gap-0.5 rounded-md px-1 text-[11px] font-medium">
+              <TabsTrigger value="review" aria-label="質化回饋" className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium">
                 <Trophy className="h-4 w-4" />
                 質化回饋
               </TabsTrigger>
-              <TabsTrigger value="risk" aria-label="合規紅線" className="h-9 flex-col gap-0.5 rounded-md px-1 text-[11px] font-medium">
+              <TabsTrigger value="risk" aria-label="合規紅線" className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium">
                 <CircleAlert className="h-4 w-4" />
                 合規紅線
               </TabsTrigger>
-              <TabsTrigger value="context" aria-label="舞台脈絡" className="h-9 flex-col gap-0.5 rounded-md px-1 text-[11px] font-medium">
+              <TabsTrigger value="context" aria-label="舞台脈絡" className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium">
                 <ShieldCheck className="h-4 w-4" />
                 舞台脈絡
               </TabsTrigger>
@@ -1342,8 +1344,10 @@ function RouteBSourceEvidenceBrowser({
   if (!selectedSource) {
     return (
       <section
-        className="rounded-lg border border-dashed border-hairline bg-background p-4 text-sm leading-6 text-muted-foreground"
+        className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground"
         data-route-b-source-browser="empty"
+        data-route-b-source-browser-card-free="true"
+        data-route-b-source-browser-empty-card-free="true"
       >
         尚無來源證據。
       </section>
@@ -2085,11 +2089,17 @@ function RouteBProviderProofPopover({
       <PopoverTrigger
         aria-label="Provider guard"
         className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-route-b-provider-proof-trigger="true"
         title="Provider guard"
       >
         <ShieldCheck className="h-4 w-4" />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-3">
+      <PopoverContent
+        align="end"
+        className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+        data-route-b-provider-proof-popover="true"
+        data-route-b-provider-proof-popover-card-free="true"
+      >
         <div className="space-y-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Provider guard</p>
@@ -2230,8 +2240,9 @@ function RouteBContextBrowser({
 
   return (
     <section
-      className="overflow-hidden rounded-lg border border-hairline bg-background"
+      className="overflow-hidden border-y border-hairline bg-background"
       data-route-b-context-browser="true"
+      data-route-b-context-browser-card-free="true"
       data-route-b-context-browser-active={selectedContext.id}
     >
       <div className="border-b border-hairline p-3">
@@ -3120,8 +3131,9 @@ function RouteBReviewBrowser({
 
   return (
     <section
-      className="rounded-lg border border-hairline bg-background"
+      className="border-y border-hairline bg-background"
       data-route-b-review-browser="true"
+      data-route-b-review-browser-card-free="true"
       data-route-b-review-browser-active={selectedView.id}
     >
       <div className="border-b border-hairline p-3">
@@ -3311,13 +3323,13 @@ function RouteBFeedbackReviewPanel({
         </div>
 
         {status === "error" ? (
-          <p className="rounded-lg border border-hairline bg-paper px-3 py-2 text-sm leading-6 text-muted-foreground">
+          <p className="border-y border-hairline py-2 text-sm leading-6 text-muted-foreground">
             {error ?? "Route B feedback review failed."}
           </p>
         ) : null}
 
         {status === "empty" ? (
-          <p className="rounded-lg border border-dashed border-hairline bg-paper px-3 py-3 text-sm leading-6 text-muted-foreground">
+          <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
             尚未保存回顧。可以在這場演練收尾時生成一次五視角回顧。
           </p>
         ) : null}
@@ -3598,13 +3610,13 @@ function RouteBComplianceReviewIntakePanel({
         </div>
 
         {status === "error" ? (
-          <p className="rounded-lg border border-hairline bg-paper px-3 py-2 text-sm leading-6 text-muted-foreground">
+          <p className="border-y border-hairline py-2 text-sm leading-6 text-muted-foreground">
             {error ?? "Route B compliance-review intake failed."}
           </p>
         ) : null}
 
         {status === "empty" ? (
-          <p className="rounded-lg border border-dashed border-hairline bg-paper px-3 py-3 text-sm leading-6 text-muted-foreground">
+          <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
             尚未有可建立候選的保存回顧。請先保存五視角回顧，再讀取候選。
           </p>
         ) : null}

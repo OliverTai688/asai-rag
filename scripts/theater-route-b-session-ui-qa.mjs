@@ -483,9 +483,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
     });
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: "Provider guard" }).first().click();
-    const openPopover = page.locator('[data-slot="popover-content"][data-open]');
-    const providerProofText = await openPopover.innerText({ timeout: 10000 });
+    const providerProofTrigger = page.locator('[data-route-b-provider-proof-trigger="true"]');
+    await providerProofTrigger.click();
+    const providerProofPopover = page.locator('[data-route-b-provider-proof-popover="true"]');
+    await providerProofPopover.waitFor({ state: "visible", timeout: 10000 });
+    const providerProofText = await providerProofPopover.innerText({ timeout: 10000 });
+    const providerProofPopoverClass = (await providerProofPopover.getAttribute("class")) ?? "";
+    const providerProofPopoverShadow = await providerProofPopover.evaluate((node) =>
+      getComputedStyle(node).boxShadow,
+    );
     const hasNoFakeUsage = /usageLogWritten\s+false/.test(providerProofText);
     const hasProviderCallProof = /providerCallAttempted\s+false/.test(providerProofText);
     const hasStateProposalBoundary =
@@ -499,11 +505,25 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(hasNoFakeUsage, `${viewportName} stage renders no fake AiUsageLog proof in icon popover`);
     push(hasStateProposalBoundary, `${viewportName} stage renders state proposal write boundary in icon popover`);
     push(hasVisibilityProof, `${viewportName} stage renders visibility proof in icon popover`);
+    push(
+      (await providerProofPopover.getAttribute("data-route-b-provider-proof-popover-card-free")) === "true" &&
+        providerProofPopoverClass.includes("rounded-none") &&
+        providerProofPopoverClass.includes("shadow-none") &&
+        providerProofPopoverClass.includes("ring-0") &&
+        hasOnlyZeroBoxShadow(providerProofPopoverShadow),
+      `${viewportName} provider proof popover shell is card-free`,
+      `${providerProofPopoverClass} shadow=${providerProofPopoverShadow}`,
+    );
+    push(
+      (await providerProofPopover.locator('[data-slot="card"]').count()) === 0,
+      `${viewportName} provider proof popover avoids nested card surfaces`,
+    );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} provider guard popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: "下一回合預覽" }).click();
-    const nextTurnPreviewText = await openPopover.innerText({ timeout: 10000 });
+    const nextTurnPopover = page.locator('[data-slot="popover-content"][data-open]');
+    const nextTurnPreviewText = await nextTurnPopover.innerText({ timeout: 10000 });
     push(nextTurnPreviewText.includes("下一回合預覽"), `${viewportName} next-turn preview opens from icon popover`);
     const nextTurnBrowser = page.locator('[data-route-b-next-turn-browser="true"]');
     await nextTurnBrowser.waitFor({ state: "visible", timeout: 10000 });
@@ -563,11 +583,22 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await advancedDrawer.waitFor({ state: "visible", timeout: 10000 });
     const advancedText = await advancedDrawer.innerText();
     push(
-      advancedText.includes("進階面板") && Boolean(await page.locator('[data-route-b-advanced-tabs="true"]').count()),
+      advancedText.includes("進階面板") &&
+        Boolean(await advancedDrawer.locator('[data-route-b-advanced-tabs="true"]').count()),
       `${viewportName} advanced sheet opens icon-tab focused panel`,
     );
+    const advancedTabRail = advancedDrawer.locator('[data-route-b-advanced-tab-rail-card-free="true"]');
+    await advancedTabRail.waitFor({ state: "visible", timeout: 10000 });
+    const advancedTabRailClass = (await advancedTabRail.getAttribute("class")) ?? "";
+    push(
+      advancedTabRailClass.includes("border-y") &&
+        advancedTabRailClass.includes("rounded-none") &&
+        !/rounded-lg|shadow-/.test(advancedTabRailClass),
+      `${viewportName} advanced sheet tab rail is card-free`,
+      advancedTabRailClass,
+    );
     for (const tabLabel of ["來源證據", "質化回饋", "合規紅線", "舞台脈絡"]) {
-      await page.getByRole("tab", { name: tabLabel }).click();
+      await advancedTabRail.getByRole("tab", { name: tabLabel, exact: true }).click();
       push(!(await hasHorizontalOverflow(page)), `${viewportName} advanced ${tabLabel} tab has no horizontal overflow`);
       if (tabLabel === "來源證據") {
         const sourceBrowser = page.locator('[data-route-b-source-browser="true"]');
@@ -765,7 +796,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
       if (tabLabel === "質化回饋") {
         const reviewBrowser = page.locator('[data-route-b-review-browser="true"]');
         await reviewBrowser.waitFor({ state: "visible", timeout: 10000 });
+        const reviewBrowserClass = (await reviewBrowser.getAttribute("class")) ?? "";
         push(await reviewBrowser.isVisible(), `${viewportName} review tab renders single review browser`);
+        push(
+          (await reviewBrowser.getAttribute("data-route-b-review-browser-card-free")) === "true" &&
+            reviewBrowserClass.includes("border-y") &&
+            !/rounded-(lg|xl|2xl)|shadow-/.test(reviewBrowserClass),
+          `${viewportName} review browser shell is a card-free band`,
+          reviewBrowserClass,
+        );
         await reviewBrowser.getByRole("tab", { name: "五視角回顧" }).click();
         const feedbackInnerBrowser = reviewBrowser.locator('[data-route-b-feedback-inner-browser="true"]');
         await feedbackInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
@@ -870,7 +909,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
       if (tabLabel === "舞台脈絡") {
         const contextBrowser = page.locator('[data-route-b-context-browser="true"]');
         await contextBrowser.waitFor({ state: "visible", timeout: 10000 });
+        const contextBrowserClass = (await contextBrowser.getAttribute("class")) ?? "";
         push(await contextBrowser.isVisible(), `${viewportName} context tab renders single context browser`);
+        push(
+          (await contextBrowser.getAttribute("data-route-b-context-browser-card-free")) === "true" &&
+            contextBrowserClass.includes("border-y") &&
+            !/rounded-(lg|xl|2xl)|shadow-/.test(contextBrowserClass),
+          `${viewportName} context browser shell is a card-free band`,
+          contextBrowserClass,
+        );
         let visibleContextTabCount = 0;
         for (const contextLabel of ["Provider guard", "導演開場", "關係脈絡", "旁白補問", "可見性規則"]) {
           const contextTab = contextBrowser.getByRole("tab", { name: contextLabel });
@@ -1135,6 +1182,12 @@ function hasNoRawSourceIdentifiers(text) {
   return !/route_b_family_profile_|stageFieldId|sourceReferenceId|rawProviderPayload|rawPrivateTranscript|providerPayload|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(
     text,
   );
+}
+
+function hasOnlyZeroBoxShadow(value) {
+  if (!value || value === "none") return true;
+  const lengths = [...value.matchAll(/-?\d*\.?\d+px/g)].map((match) => Number(match[0].replace("px", "")));
+  return lengths.length > 0 && lengths.every((length) => Math.abs(length) < 0.001);
 }
 
 async function clearPointerState(page) {
