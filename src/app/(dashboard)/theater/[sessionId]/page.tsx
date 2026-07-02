@@ -2681,21 +2681,56 @@ function RouteBAdvisorComposerSettingsPopover({
             </div>
           ) : null}
 
-          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-            狀態對象
-            <select
-              value={statePatchTargetRouteBCharacterId}
-              onChange={(event) => onStatePatchTargetRouteBCharacterIdChange(event.target.value)}
-              className="h-10 rounded-lg border border-hairline bg-background px-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <div className="grid gap-1 text-xs font-medium text-muted-foreground">
+            <span>狀態對象</span>
+            <div
+              className="divide-y divide-hairline border-y border-hairline"
+              role="group"
               aria-label="選擇 Route B 狀態更新對象"
+              data-route-b-advisor-state-target-row-list="true"
             >
-              {snapshot.characters.map((character) => (
-                <option key={character.id} value={character.routeBCharacterId}>
-                  {character.displayName}
-                </option>
-              ))}
-            </select>
-          </label>
+              {snapshot.characters.map((character) => {
+                const isSelected = statePatchTargetRouteBCharacterId === character.routeBCharacterId;
+
+                return (
+                  <button
+                    key={character.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={cn(
+                      "flex w-full min-w-0 items-center gap-2 px-1 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                      isSelected ? "bg-ink text-paper hover:text-paper" : "text-muted-foreground hover:text-ink",
+                    )}
+                    data-route-b-advisor-state-target-row="true"
+                    data-route-b-advisor-state-target-id={character.routeBCharacterId}
+                    onClick={() => onStatePatchTargetRouteBCharacterIdChange(character.routeBCharacterId)}
+                  >
+                    <span
+                      className={cn(
+                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border",
+                        isSelected ? "border-paper/20 bg-paper/10 text-paper" : "border-hairline bg-background text-muted-foreground",
+                      )}
+                    >
+                      <StickyNote className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block truncate text-sm font-semibold", isSelected ? "text-paper" : "text-ink")}>
+                        {character.displayName}
+                      </span>
+                      <span
+                        className={cn(
+                          "mt-0.5 block truncate text-xs font-normal",
+                          isSelected ? "text-paper/70" : "text-muted-foreground",
+                        )}
+                      >
+                        {ROUTE_B_ROLE_LABEL[character.role] ?? character.role}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <Textarea
             value={statePatchSummary}

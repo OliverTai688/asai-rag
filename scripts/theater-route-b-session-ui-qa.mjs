@@ -849,7 +849,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await addresseeRows.waitFor({ state: "visible", timeout: 10000 });
     const selectedAddresseeRow = addresseeRows.locator('[data-route-b-advisor-addressee-row="true"][aria-pressed="true"]');
     await selectedAddresseeRow.waitFor({ state: "visible", timeout: 10000 });
-    const stateTargetSelect = advisorSettings.getByLabel("選擇 Route B 狀態更新對象");
+    const stateTargetRows = advisorSettings.locator('[data-route-b-advisor-state-target-row-list="true"]');
+    await stateTargetRows.waitFor({ state: "visible", timeout: 10000 });
+    const selectedStateTargetRow = stateTargetRows.locator('[data-route-b-advisor-state-target-row="true"][aria-pressed="true"]');
+    await selectedStateTargetRow.waitFor({ state: "visible", timeout: 10000 });
     push(
       (await advisorSettings.locator('[data-route-b-advisor-scope-tabs="true"]').count()) === 1 &&
         (await advisorScopeTabs.locator('[data-route-b-advisor-scope-tab]').count()) === 2,
@@ -879,7 +882,18 @@ async function assertStageViewport(browser, viewportName, viewport) {
       (await advisorSettings.locator('select[aria-label="選擇 Route B 私聊對象"]').count()) === 0,
       `${viewportName} advisor settings removes private addressee select chrome`,
     );
-    push((await stateTargetSelect.inputValue()) === "character_spouse", `${viewportName} stage-map character click syncs state target`);
+    push(
+      (await stateTargetRows.count()) === 1 && (await stateTargetRows.locator('[data-route-b-advisor-state-target-row="true"]').count()) >= 2,
+      `${viewportName} advisor settings exposes state target row selector`,
+    );
+    push(
+      (await selectedStateTargetRow.getAttribute("data-route-b-advisor-state-target-id")) === "character_spouse",
+      `${viewportName} stage-map character click syncs state target row`,
+    );
+    push(
+      (await advisorSettings.locator('select[aria-label="選擇 Route B 狀態更新對象"]').count()) === 0,
+      `${viewportName} advisor settings removes state target select chrome`,
+    );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} composer settings popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
 
