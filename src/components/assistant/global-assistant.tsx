@@ -107,6 +107,10 @@ export function GlobalAssistant() {
   const pathname = usePathname();
   const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const wasPanelOpenRef = useRef(false);
 
   const {
     conversations,
@@ -201,6 +205,64 @@ export function GlobalAssistant() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isTyping]);
+
+  useEffect(() => {
+    const wasPanelOpen = wasPanelOpenRef.current;
+
+    if (isPanelOpen && !wasPanelOpen) {
+      const activeElement = document.activeElement;
+      restoreFocusRef.current = activeElement instanceof HTMLElement ? activeElement : null;
+
+      window.requestAnimationFrame(() => {
+        if (window.matchMedia("(max-width: 1023px)").matches) {
+          closeButtonRef.current?.focus({ preventScroll: true });
+        }
+      });
+    }
+
+    if (!isPanelOpen && wasPanelOpen) {
+      const savedFocus = restoreFocusRef.current;
+      const isMobileViewport = window.matchMedia("(max-width: 1023px)").matches;
+      const mobileMenuTrigger = document.querySelector<HTMLElement>(
+        '[data-top-bar-mobile-menu-trigger="true"], [data-mobile-menu-trigger="true"], [aria-label="開啟導覽選單"]'
+      );
+      const savedFocusTarget =
+        savedFocus && savedFocus.isConnected && savedFocus.getClientRects().length > 0
+          ? savedFocus
+          : null;
+      const restoreTarget = isMobileViewport ? mobileMenuTrigger ?? savedFocusTarget : savedFocusTarget ?? mobileMenuTrigger;
+
+      window.requestAnimationFrame(() => {
+        restoreTarget?.focus({ preventScroll: true });
+      });
+    }
+
+    wasPanelOpenRef.current = isPanelOpen;
+  }, [isPanelOpen]);
+
+  useEffect(() => {
+    if (!isPanelOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (!window.matchMedia("(max-width: 1023px)").matches) return;
+
+      const openAssistantPopover = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-global-assistant-history="true"], [data-global-assistant-info-popover="true"], [data-global-assistant-suggestions-popover="true"]'
+        ),
+      ].some((node) => node.getClientRects().length > 0);
+
+      if (openAssistantPopover) return;
+
+      event.preventDefault();
+      setShowHistory(false);
+      togglePanel(false);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isPanelOpen, togglePanel]);
 
   const handleSend = async (overrideInput?: string) => {
     const text = overrideInput || input;
@@ -330,6 +392,11 @@ export function GlobalAssistant() {
     if (open) setActiveTab("chat");
   };
 
+  const handleCloseAssistant = () => {
+    setShowHistory(false);
+    togglePanel(false);
+  };
+
   // Show the bouncing dots only while waiting for the very first stream event;
   // once a step / text / artifact lands, the reasoning trail takes over.
   const lastMessage = messages[messages.length - 1];
@@ -349,12 +416,13 @@ export function GlobalAssistant() {
           type="button"
           aria-label="關閉誠問 AI 助手背景"
           className="fixed inset-0 z-40 bg-background/60 backdrop-blur-[1px] transition-opacity motion-reduce:transition-none lg:hidden"
-          onClick={() => togglePanel(false)}
+          onClick={handleCloseAssistant}
           data-global-assistant-mobile-backdrop="true"
           data-global-assistant-mobile-backdrop-card-free="true"
         />
       ) : null}
       <div
+        ref={panelRef}
         className={cn(
           "z-30 flex h-full flex-col overflow-hidden border-r border-hairline bg-background transition-all duration-300 motion-reduce:transition-none lg:relative max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-lg:h-[100dvh] max-lg:max-w-[calc(100vw-2rem)] max-lg:border-l max-lg:border-r-0 max-lg:shadow-none",
           isPanelOpen
@@ -366,6 +434,7 @@ export function GlobalAssistant() {
         data-global-assistant-mobile-surface="overlay"
         data-global-assistant-panel-state={isPanelOpen ? "open" : "closed"}
         data-global-assistant-responsive-surface="mobile-overlay desktop-rail"
+        data-global-assistant-focus-managed="true"
       >
       <div className="flex h-full w-full min-w-0 flex-col lg:min-w-[20rem]">
         {/* Header */}
@@ -440,11 +509,14 @@ export function GlobalAssistant() {
               <SquarePen className="w-3.5 h-3.5" strokeWidth={1.5} />
             </Button>
             <Button
+              ref={closeButtonRef}
               variant="ghost"
               size="icon"
-              onClick={() => togglePanel(false)}
+              onClick={handleCloseAssistant}
               aria-label="關閉誠問 AI 助手"
               className="h-8 w-8 rounded-full text-muted-foreground hover:text-ink"
+              data-global-assistant-close="true"
+              data-global-assistant-close-button="true"
             >
               <X className="w-3.5 h-3.5" strokeWidth={1.5} />
             </Button>

@@ -86,6 +86,8 @@ export function TopBar({
           aria-label="開啟導覽選單"
           aria-expanded={mobileMenuOpen}
           aria-controls="mobile-sidebar"
+          data-mobile-menu-trigger="true"
+          data-top-bar-mobile-menu-trigger="true"
         >
           <Menu className="w-5 h-5" strokeWidth={1.5} />
         </Button>

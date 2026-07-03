@@ -132,9 +132,12 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       const mainBox = await page.locator("main").first().boundingBox();
       await mobileBackdrop.waitFor({ state: "visible", timeout: 10000 });
       const mobileBackdropClass = (await mobileBackdrop.getAttribute("class")) ?? "";
+      const closeButton = page.locator('[data-global-assistant-close="true"]');
+      const closeButtonFocused = await closeButton.evaluate((node) => node === document.activeElement);
       push(
         (await panel.getAttribute("data-global-assistant-mobile-surface")) === "overlay" &&
           (await panel.getAttribute("data-global-assistant-responsive-surface")) === "mobile-overlay desktop-rail" &&
+          (await panel.getAttribute("data-global-assistant-focus-managed")) === "true" &&
           panelStyle.position === "fixed" &&
           Math.abs(panelStyle.right) < 1 &&
           panelStyle.width <= viewport.width &&
@@ -155,6 +158,7 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
           !mobileBackdropClass.includes("shadow"),
         `${viewportName} assistant mobile backdrop is card-free`,
       );
+      push(closeButtonFocused, `${viewportName} assistant mobile overlay moves focus to the close icon`);
     } else {
       push(
         !(await mobileBackdrop.isVisible().catch(() => false)),
@@ -283,6 +287,10 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     );
     await page.keyboard.press("Escape");
     await history.waitFor({ state: "hidden", timeout: 10000 });
+    push(
+      (await panel.getAttribute("data-global-assistant-panel-state")) === "open",
+      `${viewportName} assistant popover escape keeps the workbench open`,
+    );
 
     const composer = page.locator('[data-global-assistant-composer="true"]');
     await composer.waitFor({ state: "visible", timeout: 10000 });
@@ -342,7 +350,6 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     await input.fill("");
     push(assistantChatRequests === 0, `${viewportName} assistant entry proof does not call /api/ai/chat`);
     push(!(await hasHorizontalOverflow(page)), `${viewportName} assistant workbench entry has no horizontal overflow`);
-    await page.keyboard.press("Escape");
     await page.mouse.move(Math.max(1, viewport.width - 2), Math.max(1, viewport.height - 2));
     await page.waitForTimeout(150);
 
@@ -350,6 +357,22 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       path: resolve(screenshotDir, `assistant-workbench-entry-${viewportName}.png`),
       fullPage: true,
     });
+
+    if (isMobile) {
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => {
+        const node = document.querySelector('[data-global-assistant-panel="true"]');
+        return node?.getAttribute("data-global-assistant-panel-state") === "closed";
+      }, null, { timeout: 10000 });
+      await page.waitForFunction(() => {
+        const trigger = document.querySelector('[data-top-bar-mobile-menu-trigger="true"]');
+        return trigger === document.activeElement;
+      }, null, { timeout: 10000 });
+      const mobileMenuTriggerFocused = await page
+        .locator('[data-top-bar-mobile-menu-trigger="true"]')
+        .evaluate((node) => node === document.activeElement);
+      push(mobileMenuTriggerFocused, `${viewportName} assistant escape close returns focus to the mobile menu trigger`);
+    }
   } finally {
     await context.close();
   }
@@ -435,11 +458,19 @@ function assertAssistantSourceGuards() {
       globalAssistantSource.includes('data-global-assistant-mobile-surface="overlay"') &&
       globalAssistantSource.includes('data-global-assistant-responsive-surface="mobile-overlay desktop-rail"') &&
       globalAssistantSource.includes('data-global-assistant-panel-state={isPanelOpen ? "open" : "closed"}') &&
+      globalAssistantSource.includes('data-global-assistant-focus-managed="true"') &&
+      globalAssistantSource.includes('data-global-assistant-close="true"') &&
       globalAssistantSource.includes('data-global-assistant-mobile-backdrop-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-history-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-suggestions-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-tab-rail-card-free="true"'),
     "global assistant keeps card-free overlay, popover, and tab rail markers",
+  );
+
+  const topBarSource = readFileSync("src/components/layout/top-bar.tsx", "utf8");
+  push(
+    topBarSource.includes('data-top-bar-mobile-menu-trigger="true"'),
+    "top bar exposes mobile menu trigger for assistant focus return",
   );
 
   const artifactsSource = readFileSync("src/components/assistant/assistant-artifacts.tsx", "utf8");
