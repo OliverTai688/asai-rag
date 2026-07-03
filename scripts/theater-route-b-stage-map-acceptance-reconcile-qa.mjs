@@ -318,6 +318,8 @@ function checkSessionUiProofCommand() {
     "next-turn browser exposes four icon tabs",
     "next-turn source view renders runtime grounding rail",
     "next-turn runtime source view avoids mini-card shells",
+    "next-turn runtime grounding panels expose inline metric rails",
+    "next-turn runtime grounding panels avoid badge chip chrome",
     "source browser shell is a card-free band",
     "source browser meeting source types stay in optional inline metric rail",
     "source browser meeting signals render compact row list",

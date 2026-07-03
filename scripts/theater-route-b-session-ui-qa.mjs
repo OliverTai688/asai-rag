@@ -801,6 +801,22 @@ async function assertStageViewport(browser, viewportName, viewport) {
               runtimeGroundingPanelCount,
           `${viewportName} next-turn runtime grounding panels use card-free rows`,
         );
+        const runtimePanelProofs = await runtimeGroundingPanels.evaluateAll((nodes) =>
+          nodes.map((node) => ({
+            metricRailCount: node.querySelectorAll('[data-route-b-inline-metrics="true"]').length,
+            badgeOrChipCount: node.querySelectorAll('[data-slot="badge"], [class*="rounded-full"][class*="border"]').length,
+          })),
+        );
+        push(
+          emptyGroundingRailCount === 1 || runtimePanelProofs.every((proof) => proof.metricRailCount >= 2),
+          `${viewportName} next-turn runtime grounding panels expose inline metric rails`,
+          JSON.stringify(runtimePanelProofs),
+        );
+        push(
+          emptyGroundingRailCount === 1 || runtimePanelProofs.every((proof) => proof.badgeOrChipCount === 0),
+          `${viewportName} next-turn runtime grounding panels avoid badge chip chrome`,
+          JSON.stringify(runtimePanelProofs),
+        );
         const runtimePanelClasses = await runtimeGroundingPanels.evaluateAll((nodes) =>
           nodes.map((node) => node.getAttribute("class") ?? ""),
         );
@@ -817,6 +833,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
           !(await hasElementHorizontalOverflow(nextTurnSourceView)),
           `${viewportName} next-turn runtime source view has no internal horizontal overflow`,
         );
+        await clearPointerState(page);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-next-turn-sources-runtime-${viewportName}.png`),
+          fullPage: true,
+        });
       }
       if (nextTurnLabel === "Provider") {
         const nextTurnProviderView = nextTurnBrowser.locator('[data-route-b-next-turn-provider-view="true"]');

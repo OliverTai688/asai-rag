@@ -96,6 +96,9 @@ for (const [name, slice] of [
   ],
 ]) {
   check(Boolean(slice), `${name} source slice is inspectable`);
+  check(slice.includes("RouteBInlineMetricRail"), `${name} renders runtime evidence through inline metric rails`);
+  check(!slice.includes("<Badge") && !slice.includes("rounded-full border border-hairline"), `${name} removes runtime badge chip chrome`);
+  check(!slice.includes("<ContextLine"), `${name} removes runtime boundary context grids`);
   const fragments = getRuntimeGroundingCardFragments(slice);
   check(fragments.length === 0, `${name} removes nested mini-card fragments`);
 }

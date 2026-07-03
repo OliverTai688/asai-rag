@@ -4468,40 +4468,42 @@ function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
       data-route-b-next-turn-meeting-signal-runtime-grounding-card-free="true"
       data-route-b-next-turn-runtime-grounding-card-free="true"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className="rounded-full">
-          meeting signals in runtime
-        </Badge>
-        <span className="text-xs leading-5 text-muted-foreground">
-          {grounding.cardCount} cards・{grounding.unknownCount} unknowns・{grounding.narratorQuestionCount} narrator prompts
-        </span>
-      </div>
+      <RouteBInlineMetricRail
+        ariaLabel="Next-turn meeting signal runtime grounding"
+        metrics={[
+          { label: "Runtime", value: "meeting signals" },
+          { label: "Cards", value: grounding.cardCount },
+          { label: "Unknown", value: grounding.unknownCount },
+          { label: "Narrator", value: grounding.narratorQuestionCount },
+        ]}
+      />
 
       <div className="mt-2 divide-y divide-hairline">
         {grounding.cards.slice(0, 2).map((card) => (
           <div key={card.cardLabel} className="py-2" data-route-b-next-turn-runtime-row-card-free="true">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="outline" className="text-[10px]">
-                {routeBMeetingSignalStatusLabel(card.status)}
-              </Badge>
-              <span className="rounded-full border border-hairline bg-background px-2 py-0.5 text-[10px] text-muted-foreground">
-                {card.actionLabel}
-              </span>
-              <span className="rounded-full border border-hairline bg-background px-2 py-0.5 text-[10px] text-muted-foreground">
-                {card.priorityLabel}
-              </span>
-            </div>
+            <RouteBInlineMetricRail
+              ariaLabel={`${card.cardLabel} meeting signal runtime row`}
+              metrics={[
+                { label: "Status", value: routeBMeetingSignalStatusLabel(card.status) },
+                { label: "Action", value: card.actionLabel },
+                { label: "Priority", value: card.priorityLabel },
+              ]}
+            />
             <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{card.summary}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-3 grid gap-2 text-[11px] text-muted-foreground">
-        <ContextLine label="Raw meeting id" value={String(grounding.boundary.rawMeetingSessionIdIncluded)} />
-        <ContextLine label="Person id" value={String(grounding.boundary.rawPersonIdIncluded)} />
-        <ContextLine label="Source refs" value={String(grounding.boundary.sourceReferenceIdsIncluded)} />
-        <ContextLine label="Provider payload" value={String(grounding.boundary.rawProviderPayloadIncluded)} />
-      </div>
+      <RouteBInlineMetricRail
+        ariaLabel="Next-turn meeting signal runtime boundary"
+        className="mt-3"
+        metrics={[
+          { label: "Raw meeting id", value: String(grounding.boundary.rawMeetingSessionIdIncluded) },
+          { label: "Person id", value: String(grounding.boundary.rawPersonIdIncluded) },
+          { label: "Source refs", value: String(grounding.boundary.sourceReferenceIdsIncluded) },
+          { label: "Provider payload", value: String(grounding.boundary.rawProviderPayloadIncluded) },
+        ]}
+      />
     </div>
   );
 }
@@ -4511,8 +4513,9 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
 }: {
   grounding: RouteBRelationshipEdgeShadowRuntimeGrounding;
 }) {
-  const edgeTypes = Object.entries(grounding.edgeTypeCounts).slice(0, 3);
-  const factStatuses = Object.entries(grounding.factStatusCounts).slice(0, 3);
+  const edgeTypeText = routeBCountMapText(grounding.edgeTypeCounts, "none", routeBEdgeTypeLabels);
+  const statusText = routeBCountMapText(grounding.factStatusCounts, "none", routeBFactStatusLabels);
+  const warningText = routeBWarningSummaryText(grounding.warningCodes);
 
   return (
     <div
@@ -4521,42 +4524,36 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
       data-route-b-next-turn-edge-shadow-runtime-grounding-card-free="true"
       data-route-b-next-turn-runtime-grounding-card-free="true"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className="rounded-full">
-          edge shadow in runtime
-        </Badge>
-        <span className="text-xs leading-5 text-muted-foreground">
-          {grounding.candidateEdgeCount} edges・{grounding.sourceMemberCount} people・{grounding.unsupportedRelationCount} unsupported
-        </span>
-      </div>
+      <RouteBInlineMetricRail
+        ariaLabel="Next-turn relationship edge shadow runtime grounding"
+        metrics={[
+          { label: "Runtime", value: "edge shadow" },
+          { label: "Edges", value: grounding.candidateEdgeCount },
+          { label: "People", value: grounding.sourceMemberCount },
+          { label: "Unsupported", value: grounding.unsupportedRelationCount },
+        ]}
+      />
 
-      <div className="mt-2 grid gap-x-5 gap-y-0 sm:grid-cols-2">
-        <div className="border-t border-hairline py-2" data-route-b-next-turn-runtime-row-card-free="true">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">edge types</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            {edgeTypes.length ? edgeTypes.map(([key, count]) => `${key} ${count}`).join("・") : "none"}
-          </p>
-        </div>
-        <div className="border-t border-hairline py-2" data-route-b-next-turn-runtime-row-card-free="true">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">fact status</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            {factStatuses.length ? factStatuses.map(([key, count]) => `${key} ${count}`).join("・") : "none"}
-          </p>
-        </div>
-      </div>
+      <RouteBInlineMetricRail
+        ariaLabel="Next-turn relationship edge shadow runtime distribution"
+        className="mt-2"
+        metrics={[
+          { label: "Edge types", value: edgeTypeText },
+          { label: "Fact status", value: statusText },
+          { label: "Warnings", value: warningText },
+        ]}
+      />
 
-      {grounding.warningCodes.length ? (
-        <p className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
-          warnings: {grounding.warningCodes.slice(0, 3).join("・")}
-        </p>
-      ) : null}
-
-      <div className="mt-3 grid gap-2 text-[11px] text-muted-foreground">
-        <ContextLine label="Raw draft edges" value={String(grounding.boundary.rawDraftEdgesIncluded)} />
-        <ContextLine label="Client-facing edges" value={String(grounding.boundary.clientFacingDraftEdgesReturned)} />
-        <ContextLine label="Formal schema" value={String(grounding.boundary.formalSchemaApproved)} />
-        <ContextLine label="Graph write" value={String(grounding.boundary.writesRelationshipGraph)} />
-      </div>
+      <RouteBInlineMetricRail
+        ariaLabel="Next-turn relationship edge shadow runtime boundary"
+        className="mt-3"
+        metrics={[
+          { label: "Raw draft edges", value: String(grounding.boundary.rawDraftEdgesIncluded) },
+          { label: "Client-facing", value: String(grounding.boundary.clientFacingDraftEdgesReturned) },
+          { label: "Formal schema", value: String(grounding.boundary.formalSchemaApproved) },
+          { label: "Graph write", value: String(grounding.boundary.writesRelationshipGraph) },
+        ]}
+      />
     </div>
   );
 }
@@ -4566,7 +4563,7 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
 }: {
   grounding: RouteBFamilyProfileRuntimeGrounding;
 }) {
-  const statusText = routeBCountMapText(grounding.factStatusCounts, "none");
+  const statusText = routeBCountMapText(grounding.factStatusCounts, "none", routeBFactStatusLabels);
 
   return (
     <div
@@ -4575,19 +4572,21 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
       data-route-b-next-turn-family-profile-runtime-grounding-card-free="true"
       data-route-b-next-turn-runtime-grounding-card-free="true"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className="rounded-full">
-          family profile in runtime
-        </Badge>
-        <span className="text-xs leading-5 text-muted-foreground">
-          {grounding.profiledMemberCount} people・{grounding.fieldCount} fields・{grounding.unknownFieldCount} unknowns
-        </span>
-      </div>
+      <RouteBInlineMetricRail
+        ariaLabel="Next-turn family profile runtime grounding"
+        metrics={[
+          { label: "Runtime", value: "family profile" },
+          { label: "People", value: grounding.profiledMemberCount },
+          { label: "Fields", value: grounding.fieldCount },
+          { label: "Unknown", value: grounding.unknownFieldCount },
+        ]}
+      />
 
-      <div className="mt-2 border-t border-hairline py-2" data-route-b-next-turn-runtime-row-card-free="true">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">fact status</p>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">{statusText}</p>
-      </div>
+      <RouteBInlineMetricRail
+        ariaLabel="Next-turn family profile runtime status"
+        className="mt-2"
+        metrics={[{ label: "Fact status", value: statusText }]}
+      />
 
       <div className="mt-2 divide-y divide-hairline">
         {grounding.fields.slice(0, 3).map((field) => (
@@ -4596,14 +4595,13 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
             className="py-2"
             data-route-b-next-turn-runtime-row-card-free="true"
           >
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="outline" className="text-[10px]">
-                {routeBFamilyProfileRuntimeStatusLabel(field.status)}
-              </Badge>
-              <span className="rounded-full border border-hairline bg-background px-2 py-0.5 text-[10px] text-muted-foreground">
-                {field.relationLabel}
-              </span>
-            </div>
+            <RouteBInlineMetricRail
+              ariaLabel={`${field.memberLabel} family profile runtime row`}
+              metrics={[
+                { label: "Status", value: routeBFamilyProfileRuntimeStatusLabel(field.status) },
+                { label: "Relation", value: field.relationLabel },
+              ]}
+            />
             <p className="mt-2 line-clamp-2 text-xs font-medium leading-5 text-ink">
               {field.memberLabel}・{field.fieldLabel}
             </p>
@@ -4618,14 +4616,18 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
         </p>
       ) : null}
 
-      <div className="mt-3 grid gap-2 text-[11px] text-muted-foreground">
-        <ContextLine label="Raw metadata" value={String(grounding.boundary.rawMetadataIncluded)} />
-        <ContextLine label="Source refs" value={String(grounding.boundary.sourceReferenceIdsIncluded)} />
-        <ContextLine label="Provider payload" value={String(grounding.boundary.rawProviderPayloadIncluded)} />
-        <ContextLine label="Graph write" value={String(grounding.boundary.writesRelationshipGraph)} />
-        <ContextLine label="VisitPlan write" value={String(grounding.boundary.writesVisitPlan)} />
-        <ContextLine label="CRM fact write" value={String(grounding.boundary.writesConfirmedCrmFact)} />
-      </div>
+      <RouteBInlineMetricRail
+        ariaLabel="Next-turn family profile runtime boundary"
+        className="mt-3"
+        metrics={[
+          { label: "Raw metadata", value: String(grounding.boundary.rawMetadataIncluded) },
+          { label: "Source refs", value: String(grounding.boundary.sourceReferenceIdsIncluded) },
+          { label: "Provider payload", value: String(grounding.boundary.rawProviderPayloadIncluded) },
+          { label: "Graph write", value: String(grounding.boundary.writesRelationshipGraph) },
+          { label: "VisitPlan write", value: String(grounding.boundary.writesVisitPlan) },
+          { label: "CRM fact write", value: String(grounding.boundary.writesConfirmedCrmFact) },
+        ]}
+      />
     </div>
   );
 }
