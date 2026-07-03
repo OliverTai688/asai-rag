@@ -755,20 +755,68 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await nextTurnPreviewSummaryRail.waitFor({ state: "visible", timeout: 10000 });
     const nextTurnPreviewSummaryRailClass = (await nextTurnPreviewSummaryRail.getAttribute("class")) ?? "";
     const nextTurnPreviewSummaryRailText = await nextTurnPreviewSummaryRail.innerText({ timeout: 10000 });
+    const nextTurnPreviewProofRail = nextTurnPreviewSummaryRail.locator('[data-route-b-next-turn-preview-proof-rail="true"]');
     push(
       (await nextTurnPreviewSummaryRails.count()) === 1 &&
         (await nextTurnPreviewSummaryRail.getAttribute("data-route-b-next-turn-preview-summary-rail-card-free")) === "true" &&
         (await nextTurnPreviewSummaryRail.getAttribute("data-route-b-next-turn-preview-summary-rail-surface")) === "single-rail" &&
         nextTurnPreviewSummaryRailClass.includes("border-y") &&
         nextTurnPreviewSummaryRailClass.includes("bg-background") &&
-        ["Status", "Scope", "Text allowed", "下一位", "對象", "State proposals", "Writes CRM fact"].every((label) =>
+        ["Status", "Scope", "下一位", "對象"].every((label) =>
           nextTurnPreviewSummaryRailText.includes(label),
         ) &&
+        !["Text allowed", "State proposals", "Writes CRM fact", "Provider call", "AiUsageLog", "Private dialog"].some((label) =>
+          nextTurnPreviewSummaryRailText.includes(label),
+        ) &&
+        (await nextTurnPreviewSummaryRail.locator('[data-route-b-next-turn-preview-visible-summary="true"]').count()) === 1 &&
+        (await nextTurnPreviewProofRail.count()) === 1 &&
         (await nextTurnPreviewSummaryRail.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"]').count()) === 0 &&
         !/shadow-|bg-paper|bg-card/.test(nextTurnPreviewSummaryRailClass),
       `${viewportName} next-turn preview metadata collapses into one flat summary rail`,
       nextTurnPreviewSummaryRailClass,
     );
+    push(
+      (await nextTurnPreviewProofRail.locator('[data-route-b-next-turn-preview-proof-trigger="true"]').count()) === 1 &&
+        (await nextTurnPreviewView.locator('[data-route-b-next-turn-preview-proof="true"]').count()) === 0,
+      `${viewportName} next-turn preview hides boundary proof until popover opens`,
+    );
+    await nextTurnPreviewProofRail.locator('[data-route-b-next-turn-preview-proof-trigger="true"]').click();
+    const nextTurnPreviewProofPopover = page.locator('[data-route-b-next-turn-preview-proof-popover="true"]');
+    await nextTurnPreviewProofPopover.waitFor({ state: "visible", timeout: 10000 });
+    const nextTurnPreviewProofPopoverClass = (await nextTurnPreviewProofPopover.getAttribute("class")) ?? "";
+    push(
+      (await nextTurnPreviewProofPopover.getAttribute("data-route-b-next-turn-preview-proof-popover-card-free")) === "true" &&
+        nextTurnPreviewProofPopoverClass.includes("rounded-none") &&
+        nextTurnPreviewProofPopoverClass.includes("shadow-none") &&
+        !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(nextTurnPreviewProofPopoverClass),
+      `${viewportName} next-turn preview boundary proof popover is card-free`,
+      nextTurnPreviewProofPopoverClass,
+    );
+    const nextTurnPreviewProofText = await nextTurnPreviewProofPopover
+      .locator('[data-route-b-next-turn-preview-proof="true"]')
+      .innerText({ timeout: 10000 });
+    push(
+      ["Text allowed", "State proposals", "Writes CRM fact", "Provider call", "AiUsageLog", "Private dialog"].every((label) =>
+        nextTurnPreviewProofText.includes(label),
+      ) &&
+        metricLineValue(nextTurnPreviewProofText, "Writes CRM fact") === "false" &&
+        metricLineValue(nextTurnPreviewProofText, "Provider call") === "false" &&
+        metricLineValue(nextTurnPreviewProofText, "AiUsageLog") === "false",
+      `${viewportName} next-turn preview boundary proof popover preserves no-provider fields`,
+      nextTurnPreviewProofText,
+    );
+    push(
+      (await nextTurnPreviewProofPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
+        !(await hasElementHorizontalOverflow(nextTurnPreviewProofPopover)),
+      `${viewportName} next-turn preview boundary proof popover avoids card chrome and overflow`,
+    );
+    await clearPointerState(page);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-next-turn-preview-proof-popover-${viewportName}.png`),
+      fullPage: true,
+    });
+    await nextTurnPreviewProofRail.locator('[data-route-b-next-turn-preview-proof-trigger="true"]').click();
+    await nextTurnPreviewProofPopover.waitFor({ state: "hidden", timeout: 10000 });
     push(
       (await nextTurnPreviewView.locator('[data-route-b-next-turn-preview-status-rail="true"]').count()) === 0,
       `${viewportName} next-turn preview removes separate status rail marker`,

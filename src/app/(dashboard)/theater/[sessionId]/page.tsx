@@ -4580,21 +4580,65 @@ function RouteBNextTurnPreviewPanel({
             {selectedView.id === "preview" ? (
               <div className="space-y-3">
                 <div
-                  className="grid gap-2 border-y border-hairline bg-background py-2 text-xs leading-5 text-muted-foreground sm:grid-cols-4"
+                  className="grid gap-2 border-y border-hairline bg-background py-2 text-xs leading-5 text-muted-foreground sm:grid-cols-[minmax(0,1fr)_auto]"
                   data-route-b-next-turn-preview-summary-rail="true"
                   data-route-b-next-turn-preview-summary-rail-card-free="true"
+                  data-route-b-next-turn-preview-proof-fields="popover"
                   data-route-b-next-turn-preview-summary-rail-surface="single-rail"
                 >
-                  <ContextLine label="Status" value={nextTurnStatusLabel(draft.status)} />
-                  <ContextLine
-                    label="Scope"
-                    value={draft.nextTurn.visibilityScope ? ROUTE_B_SCOPE_LABEL[draft.nextTurn.visibilityScope] : "旁白"}
-                  />
-                  <ContextLine label="Text allowed" value={String(draft.nextTurn.generatedTextAllowed)} />
-                  <ContextLine label="下一位" value={speakerName} />
-                  <ContextLine label="對象" value={addresseeName ?? "群聊／未指定"} />
-                  <ContextLine label="State proposals" value={String(draft.persistenceEnvelope.statePatchCount)} />
-                  <ContextLine label="Writes CRM fact" value={String(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
+                  <div
+                    className="grid min-w-0 gap-2 sm:grid-cols-4"
+                    data-route-b-next-turn-preview-visible-summary="true"
+                  >
+                    <ContextLine label="Status" value={nextTurnStatusLabel(draft.status)} />
+                    <ContextLine
+                      label="Scope"
+                      value={draft.nextTurn.visibilityScope ? ROUTE_B_SCOPE_LABEL[draft.nextTurn.visibilityScope] : "旁白"}
+                    />
+                    <ContextLine label="下一位" value={speakerName} />
+                    <ContextLine label="對象" value={addresseeName ?? "群聊／未指定"} />
+                  </div>
+                  <div
+                    className="flex shrink-0 items-center justify-self-start border-y border-hairline bg-background sm:justify-self-end"
+                    data-route-b-next-turn-preview-proof-rail="true"
+                  >
+                    <Popover>
+                      <PopoverTrigger
+                        type="button"
+                        aria-label="Route B next-turn preview boundary proof"
+                        className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        data-route-b-next-turn-preview-proof-trigger="true"
+                      >
+                        <Info className="h-4 w-4" />
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        className="max-h-[min(70vh,520px)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                        data-route-b-next-turn-preview-proof-popover="true"
+                        data-route-b-next-turn-preview-proof-popover-card-free="true"
+                      >
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                              Preview Boundary
+                            </p>
+                            <h4 className="mt-1 text-sm font-semibold text-ink">下一回合預覽證明</h4>
+                          </div>
+                          <div
+                            className="grid gap-2 text-xs text-muted-foreground"
+                            data-route-b-next-turn-preview-proof="true"
+                          >
+                            <ContextLine label="Text allowed" value={String(draft.nextTurn.generatedTextAllowed)} />
+                            <ContextLine label="State proposals" value={String(draft.persistenceEnvelope.statePatchCount)} />
+                            <ContextLine label="Writes CRM fact" value={String(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
+                            <ContextLine label="Provider call" value={String(draft.providerBoundary.providerCallAttempted)} />
+                            <ContextLine label="AiUsageLog" value={String(draft.providerBoundary.aiUsageLogWritten)} />
+                            <ContextLine label="Private dialog" value={String(draft.privacyProof.directPrivateDialogReturned)} />
+                          </div>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                 </div>
                 <p className="text-sm leading-6 text-muted-foreground">{draft.nextTurn.contentPreview}</p>
               </div>
