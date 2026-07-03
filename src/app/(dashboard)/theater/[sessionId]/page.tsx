@@ -4217,16 +4217,6 @@ function RouteBComplianceReviewIntakePanel({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <h4 className="min-w-0 text-sm font-semibold text-ink break-words">{selectedCandidate.label}</h4>
                       <div className="flex shrink-0 items-center gap-1">
-                        <span
-                          className={cn(
-                            "max-w-full border-y border-hairline bg-background px-2 py-1 text-left text-[11px] font-semibold leading-5 text-muted-foreground",
-                            selectedCandidate.actionState === "ESCALATE" ? "text-destructive" : "text-muted-foreground",
-                          )}
-                          data-route-b-compliance-candidate-status-rail="true"
-                          data-route-b-compliance-detail-status-card-free="true"
-                        >
-                          {selectedCandidate.reviewStatus}
-                        </span>
                         <Popover>
                           <PopoverTrigger
                             type="button"
@@ -4253,11 +4243,16 @@ function RouteBComplianceReviewIntakePanel({
                                 className="grid gap-2 text-xs text-muted-foreground"
                                 data-route-b-compliance-candidate-boundary-proof="true"
                               >
+                                <ContextLine label="Review status" value={selectedCandidate.reviewStatus} />
+                                <ContextLine label="Severity" value={selectedCandidate.severity} />
                                 <ContextLine label="Rule" value={selectedCandidate.ruleId} />
                                 <ContextLine label="Action state" value={selectedCandidate.actionState} />
                                 <ContextLine label="Reason" value={selectedCandidate.advisorReasonCode} />
                                 <ContextLine label="Updated" value={selectedCandidate.updatedAt} />
+                                <ContextLine label="Legal advice" value={String(!selectedCandidate.proof.noLegalAdvice)} />
                                 <ContextLine label="Formal finding" value={String(!selectedCandidate.proof.noFormalFinding)} />
+                                <ContextLine label="Provider call" value={String(selectedCandidate.proof.providerCallAttempted)} />
+                                <ContextLine label="Writes CRM fact" value={String(selectedCandidate.proof.writesConfirmedCrmFact)} />
                                 <ContextLine label="Notification" value={String(selectedCandidate.proof.triggersExternalNotification)} />
                               </div>
                               <div

@@ -1692,22 +1692,18 @@ async function assertStageViewport(browser, viewportName, viewport) {
               '[data-route-b-compliance-candidate-detail-card-free="true"]',
             );
             await candidateDetail.waitFor({ state: "visible", timeout: 10000 });
-            const candidateStatusRail = candidateDetail.locator(
-              '[data-route-b-compliance-candidate-status-rail="true"]',
-            );
-            const candidateStatusRailClass = (await candidateStatusRail.getAttribute("class")) ?? "";
+            const candidateDetailText = await candidateDetail.innerText({ timeout: 10000 });
             push(
-              (await candidateStatusRail.getAttribute("data-route-b-compliance-detail-status-card-free")) === "true" &&
-                candidateStatusRailClass.includes("border-y") &&
-                candidateStatusRailClass.includes("bg-background") &&
-                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(candidateStatusRailClass),
-              `${viewportName} compliance candidate detail status uses flat rail`,
-              candidateStatusRailClass,
+              candidateDetailText.includes("代簽") &&
+                candidateDetailText.includes("升級審閱") &&
+                candidateDetailText.includes("ESCALATION_REQUESTED"),
+              `${viewportName} compliance candidate detail keeps candidate summary visible`,
             );
             push(
               (await candidateDetail.locator('[data-route-b-compliance-candidate-proof-trigger="true"]').count()) === 1 &&
-                (await candidateDetail.locator('[data-route-b-compliance-candidate-evidence-row-list="true"]').count()) === 0,
-              `${viewportName} compliance candidate detail collapses evidence into proof icon`,
+                (await candidateDetail.locator('[data-route-b-compliance-candidate-evidence-row-list="true"]').count()) === 0 &&
+                (await candidateDetail.locator('[data-route-b-compliance-candidate-status-rail="true"]').count()) === 0,
+              `${viewportName} compliance candidate detail collapses status and evidence into proof icon`,
             );
             push(
               (await candidateDetail
@@ -1735,10 +1731,33 @@ async function assertStageViewport(browser, viewportName, viewport) {
             );
             const candidateBoundaryText = await candidateBoundaryProof.innerText({ timeout: 10000 });
             push(
-              ["Rule", "Action state", "Reason", "Updated", "Formal finding", "Notification"].every((label) =>
+              [
+                "Review status",
+                "Severity",
+                "Rule",
+                "Action state",
+                "Reason",
+                "Updated",
+                "Legal advice",
+                "Formal finding",
+                "Provider call",
+                "Writes CRM fact",
+                "Notification",
+              ].every((label) =>
                 candidateBoundaryText.includes(label),
               ),
               `${viewportName} compliance candidate proof popover preserves boundary fields`,
+            );
+            push(
+              [
+                "CANDIDATE_REVIEW_REQUIRED",
+                "SEVERE",
+                "SIGNATURE_SUBSTITUTION",
+                "ESCALATE",
+                "ESCALATION_REQUESTED",
+                "false",
+              ].every((value) => candidateBoundaryText.includes(value)),
+              `${viewportName} compliance candidate proof popover preserves seeded status values`,
             );
             const candidateEvidenceList = candidateProofPopover.locator(
               '[data-route-b-compliance-candidate-evidence-row-list="true"]',
@@ -1748,6 +1767,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               '[data-route-b-compliance-candidate-evidence-row="true"]',
             );
             const candidateEvidenceRowCount = await candidateEvidenceRows.count();
+            const candidateEvidenceText = await candidateEvidenceList.innerText({ timeout: 10000 });
             push(
               (await candidateEvidenceList.getAttribute("data-route-b-compliance-detail-evidence-card-free")) === "true" &&
                 (await candidateEvidenceList.getAttribute("data-route-b-compliance-candidate-evidence-surface")) === "popover-row-list" &&
@@ -1757,6 +1777,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(candidateEvidenceListClass),
               `${viewportName} compliance candidate proof popover uses flat evidence row list`,
               `${candidateEvidenceRowCount} ${candidateEvidenceListClass}`,
+            );
+            push(
+              ["red-line-finding", "advisor-action-context", "safe-evidence-basis"].every((label) =>
+                candidateEvidenceText.includes(label),
+              ),
+              `${viewportName} compliance candidate proof popover preserves evidence refs`,
             );
             push(
               (await candidateProofPopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -1770,6 +1796,66 @@ async function assertStageViewport(browser, viewportName, viewport) {
             });
             await candidateProofTrigger.click();
             await candidateProofPopover.waitFor({ state: "hidden", timeout: 10000 });
+            const candidateRows = complianceInnerBrowser.locator('[data-route-b-compliance-candidate-row="true"]');
+            const candidateRowCount = await candidateRows.count();
+            push(candidateRowCount >= 2, `${viewportName} compliance candidate selector keeps both seeded candidates`);
+            if (candidateRowCount >= 2) {
+              await candidateRows.nth(1).click();
+              push(
+                (await complianceInnerBrowser.locator('[data-route-b-compliance-candidate-row-active="true"]').count()) === 1,
+                `${viewportName} compliance second candidate keeps exactly one active row`,
+              );
+              const secondCandidateDetail = complianceInnerBrowser.locator(
+                '[data-route-b-compliance-candidate-detail-card-free="true"]',
+              );
+              await secondCandidateDetail.waitFor({ state: "visible", timeout: 10000 });
+              const secondCandidateText = await secondCandidateDetail.innerText({ timeout: 10000 });
+              push(
+                secondCandidateText.includes("代墊") &&
+                  secondCandidateText.includes("需要佐證") &&
+                  secondCandidateText.includes("不代表正式法遵處置"),
+                `${viewportName} compliance second candidate keeps evidence-needed summary visible`,
+              );
+              push(
+                (await secondCandidateDetail.locator('[data-route-b-compliance-candidate-status-rail="true"]').count()) === 0 &&
+                  (await secondCandidateDetail.locator('[data-route-b-compliance-candidate-evidence-row-list="true"]').count()) === 0,
+                `${viewportName} compliance second candidate keeps proof collapsed`,
+              );
+              const secondCandidateProofTrigger = secondCandidateDetail.locator('[data-route-b-compliance-candidate-proof-trigger="true"]');
+              await secondCandidateProofTrigger.click();
+              const secondCandidateProofPopover = page.locator('[data-route-b-compliance-candidate-proof-popover="true"]');
+              await secondCandidateProofPopover.waitFor({ state: "visible", timeout: 10000 });
+              const secondCandidateBoundaryText = await secondCandidateProofPopover
+                .locator('[data-route-b-compliance-candidate-boundary-proof="true"]')
+                .innerText({ timeout: 10000 });
+              push(
+                [
+                  "NEEDS_EVIDENCE",
+                  "SEVERE",
+                  "PREMIUM_ADVANCE",
+                  "EVIDENCE_NEEDED",
+                  "EVIDENCE_PENDING",
+                  "false",
+                ].every((value) => secondCandidateBoundaryText.includes(value)),
+                `${viewportName} compliance second candidate proof preserves seeded status values`,
+              );
+              const secondCandidateEvidenceText = await secondCandidateProofPopover
+                .locator('[data-route-b-compliance-candidate-evidence-row-list="true"]')
+                .innerText({ timeout: 10000 });
+              push(
+                ["red-line-finding", "advisor-action-context", "safe-evidence-basis"].every((label) =>
+                  secondCandidateEvidenceText.includes(label),
+                ),
+                `${viewportName} compliance second candidate proof preserves evidence refs`,
+              );
+              push(
+                (await secondCandidateProofPopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0 &&
+                  !(await hasElementHorizontalOverflow(secondCandidateProofPopover)),
+                `${viewportName} compliance second candidate proof popover avoids card chrome and overflow`,
+              );
+              await secondCandidateProofTrigger.click();
+              await secondCandidateProofPopover.waitFor({ state: "hidden", timeout: 10000 });
+            }
             push(
               !(await hasElementHorizontalOverflow(candidateDetail)),
               `${viewportName} compliance candidate detail has no internal horizontal overflow`,
