@@ -323,6 +323,54 @@ async function assertSetupSurface(page, mode, viewportName) {
   push((await setupSurface.count()) === 1, `${viewportName} ${mode} setup panel is card-free`);
   push((await activePanel.locator(".shadow-none").count()) === 0, `${viewportName} ${mode} setup panel has no Card shadow shell`);
   push(!(await hasElementHorizontalOverflow(activePanel)), `${viewportName} ${mode} setup panel has no internal horizontal overflow`);
+  await assertSetupInfoPopover(page, activePanel, mode, viewportName);
+}
+
+async function assertSetupInfoPopover(page, activePanel, mode, viewportName) {
+  const trigger = activePanel.locator(`[data-theater-setup-info-trigger="${mode}"]`);
+  await trigger.waitFor({ state: "visible", timeout: 10000 });
+  await trigger.click();
+
+  const popover = page.locator(`[data-theater-setup-info-popover="${mode}"]`);
+  await popover.waitFor({ state: "visible", timeout: 10000 });
+  await page.waitForFunction((activeMode) => {
+    const node = document.querySelector(`[data-theater-setup-info-popover="${activeMode}"]`);
+    if (!(node instanceof HTMLElement)) return false;
+    return Number(getComputedStyle(node).opacity) >= 0.99;
+  }, mode, { timeout: 10000 });
+
+  const popoverClassName = (await popover.getAttribute("class")) ?? "";
+  const popoverShadow = await popover.evaluate((node) => getComputedStyle(node).boxShadow);
+  push(
+    (await popover.getAttribute("data-theater-setup-info-popover-card-free")) === "true" &&
+      popoverClassName.includes("rounded-none") &&
+      popoverClassName.includes("shadow-none") &&
+      popoverClassName.includes("ring-0") &&
+      (await popover.locator('[data-slot="card"]').count()) === 0 &&
+      hasOnlyZeroBoxShadow(popoverShadow),
+    `${viewportName} ${mode} setup info popover is card-free`,
+    `${popoverClassName} shadow=${popoverShadow}`,
+  );
+  push(
+    (await popover.innerText()).length > 20,
+    `${viewportName} ${mode} setup info popover keeps explanatory detail`,
+  );
+  if (mode === "interview") {
+    push(
+      (await popover.locator(".rounded-lg").count()) === 0,
+      `${viewportName} ${mode} setup persona popover avoids rounded card rows`,
+    );
+  }
+
+  if (mode === "outline") {
+    await page.screenshot({
+      path: resolve(screenshotDir, `theater-home-setup-info-popover-${viewportName}.png`),
+      fullPage: true,
+    });
+  }
+
+  await page.keyboard.press("Escape");
+  await popover.waitFor({ state: "hidden", timeout: 10000 });
 }
 
 async function assertLaunchDock(page, viewportName, mode) {

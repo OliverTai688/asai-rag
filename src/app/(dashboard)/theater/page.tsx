@@ -761,11 +761,19 @@ function OutlineModePanel() {
               type="button"
               aria-label="多角色演練 Route B 狀態"
               className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hairline text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-theater-setup-info-trigger="outline"
             >
               <Info className="h-4 w-4" />
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 text-xs leading-5 text-muted-foreground">
-              多角色演練（Route B）尚未啟用，建場完成會先停在可確認的場域建構包。
+            <PopoverContent
+              align="end"
+              className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 text-xs leading-5 text-muted-foreground shadow-none ring-0 [animation:none]"
+              data-theater-setup-info-popover="outline"
+              data-theater-setup-info-popover-card-free="true"
+            >
+              <div className="border-y border-hairline py-3">
+                多角色演練（Route B）尚未啟用，建場完成會先停在可確認的場域建構包。
+              </div>
             </PopoverContent>
           </Popover>
         </div>
@@ -933,10 +941,16 @@ function InterviewSetupPanel({
                 type="button"
                 aria-label="查看自動 persona 推定"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hairline text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-theater-setup-info-trigger="interview"
               >
                 <BrainCircuit className="h-4 w-4" />
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-80">
+              <PopoverContent
+                align="end"
+                className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-theater-setup-info-popover="interview"
+                data-theater-setup-info-popover-card-free="true"
+              >
                 <PersonaPreview selectedPersona={derivedPersona} />
               </PopoverContent>
             </Popover>
@@ -1192,11 +1206,19 @@ function ClientModePanel({
               type="button"
               aria-label="客戶資料建場說明"
               className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hairline text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-theater-setup-info-trigger="client"
             >
               <Info className="h-4 w-4" />
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 text-xs leading-5 text-muted-foreground">
-              載入既有客戶後，AI 會把已確認資料帶入建場、只追問缺口；推論不會被當成事實。也可以略過，直接用訪綱建場。
+            <PopoverContent
+              align="end"
+              className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 text-xs leading-5 text-muted-foreground shadow-none ring-0 [animation:none]"
+              data-theater-setup-info-popover="client"
+              data-theater-setup-info-popover-card-free="true"
+            >
+              <div className="border-y border-hairline py-3">
+                載入既有客戶後，AI 會把已確認資料帶入建場、只追問缺口；推論不會被當成事實。也可以略過，直接用訪綱建場。
+              </div>
             </PopoverContent>
           </Popover>
         </div>
