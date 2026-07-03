@@ -2430,6 +2430,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const redLineRuleTabsClass = (await redLineRuleTabs.getAttribute("class")) ?? "";
         const redLineRuleTabCount = await redLineRuleTabs.locator('[data-route-b-red-line-rule-row="true"]').count();
         const redLineRuleActiveCount = await redLineRuleTabs.locator('[data-route-b-red-line-rule-row-active="true"]').count();
+        const redLineRuleRowsText = await redLineRuleTabs.innerText({ timeout: 10000 });
+        const redLineRuleStateMarkers = await redLineRuleTabs
+          .locator('[data-route-b-red-line-rule-tab-state]')
+          .evaluateAll((nodes) =>
+            nodes.map((node) => node.getAttribute("data-route-b-red-line-rule-tab-state") ?? ""),
+          );
+        const redLineRuleRowVisibleSpanCount = await redLineRuleTabs.locator(
+          '[data-route-b-red-line-rule-row="true"] > span',
+        ).count();
         push(
           (await redLineRuleTabs.getAttribute("data-route-b-red-line-rule-selector-surface")) === "row-list" &&
             (await redLineRuleTabs.getAttribute("data-route-b-red-line-rule-row-list-card-free")) === "true" &&
@@ -2438,9 +2447,42 @@ async function assertStageViewport(browser, viewportName, viewport) {
             redLineRuleTabsClass.includes("bg-background") &&
             redLineRuleTabCount >= 1 &&
             redLineRuleActiveCount === 1 &&
+            (await redLineRuleTabs.locator('[data-route-b-red-line-rule-tab-state-surface="data-attribute"]').count()) ===
+              redLineRuleTabCount &&
             (await redLineRuleTabs.locator('[class*="rounded-full"], [class*="rounded-lg"][class*="border"], [data-slot="badge"], [data-slot="card"]').count()) === 0,
           `${viewportName} red-line rule selector is a flat row list`,
           redLineRuleTabsClass,
+        );
+        push(
+          redLineRuleRowVisibleSpanCount === redLineRuleTabCount * 2,
+          `${viewportName} red-line rule selector rows only show index and rule label`,
+          String(redLineRuleRowVisibleSpanCount),
+        );
+        push(
+          redLineRuleStateMarkers.length === redLineRuleTabCount &&
+            redLineRuleStateMarkers.every((state) =>
+              ["watching", "evidence_needed", "not_applicable", "escalate"].includes(state),
+            ) &&
+            redLineRuleStateMarkers.includes("escalate") &&
+            redLineRuleStateMarkers.includes("evidence_needed"),
+          `${viewportName} red-line rule selector keeps action state as data attributes`,
+          redLineRuleStateMarkers.join(","),
+        );
+        push(
+          ![
+            "WATCHING",
+            "EVIDENCE_NEEDED",
+            "NOT_APPLICABLE",
+            "ESCALATE",
+            "觀察中",
+            "需要佐證",
+            "標示不適用",
+            "升級審閱",
+            "Action state",
+            "Action label",
+          ].some((value) => redLineRuleRowsText.includes(value)),
+          `${viewportName} red-line rule selector row list hides state proof text`,
+          redLineRuleRowsText,
         );
         push(!(await hasElementHorizontalOverflow(redLineRulePopover)), `${viewportName} red-line rule selector popover has no horizontal overflow`);
         await page.screenshot({
