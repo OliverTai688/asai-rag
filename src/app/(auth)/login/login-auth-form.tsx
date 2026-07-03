@@ -7,7 +7,7 @@ import { ArrowRight, Mail } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type LoginMethod = "password" | "code";
 
@@ -98,88 +98,102 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div
-          role="tablist"
-          aria-label="登入方式"
-          className="grid grid-cols-2 gap-1 rounded-lg border border-hairline bg-paper-2 p-1"
+        <Tabs
+          value={method}
+          onValueChange={(value) => switchMethod(value as LoginMethod)}
+          className="gap-4"
+          data-testid="login-method-tabs"
         >
-          <MethodTab
-            label="帳號密碼"
-            active={method === "password"}
-            onClick={() => switchMethod("password")}
-          />
-          <MethodTab
-            label="Email 驗證碼"
-            active={method === "code"}
-            onClick={() => switchMethod("code")}
-          />
-        </div>
-
-        <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-muted-foreground">Email</span>
-          <Input
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            type="email"
-            placeholder="advisor@example.com"
-            autoComplete="username"
-            aria-label="Email"
-          />
-        </label>
-
-        {method === "password" ? (
-          <form className="space-y-3" onSubmit={handlePasswordLogin}>
-            <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-muted-foreground">密碼</span>
-              <Input
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                type="password"
-                placeholder="輸入密碼"
-                autoComplete="current-password"
-                aria-label="密碼"
-              />
-            </label>
-            <button
-              className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
-              disabled={isPending}
+          <TabsList
+            aria-label="登入方式"
+            className="grid h-auto w-full grid-cols-2 gap-1 rounded-lg border border-hairline bg-paper-2 p-1"
+          >
+            <TabsTrigger
+              type="button"
+              value="password"
+              data-testid="login-method-password"
+              className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
             >
-              {isPending ? "登入中…" : "帳號密碼登入"}
-              <ArrowRight className="size-4" />
-            </button>
-          </form>
-        ) : (
-          <form className="space-y-3" onSubmit={handleCodeLogin}>
-            <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-muted-foreground">驗證碼</span>
-              <div className="flex gap-2">
+              帳號密碼
+            </TabsTrigger>
+            <TabsTrigger
+              type="button"
+              value="code"
+              data-testid="login-method-code"
+              className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
+            >
+              Email 驗證碼
+            </TabsTrigger>
+          </TabsList>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-semibold text-muted-foreground">Email</span>
+            <Input
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              type="email"
+              placeholder="advisor@example.com"
+              autoComplete="username"
+              aria-label="Email"
+            />
+          </label>
+
+          <TabsContent value="password" className="mt-0">
+            <form className="space-y-3" onSubmit={handlePasswordLogin}>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-muted-foreground">密碼</span>
                 <Input
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  inputMode="numeric"
-                  placeholder="6 位數驗證碼"
-                  aria-label="驗證碼"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  type="password"
+                  placeholder="輸入密碼"
+                  autoComplete="current-password"
+                  aria-label="密碼"
                 />
-                <button
-                  type="button"
-                  className={buttonVariants({ variant: "monoOutline", size: "default", className: "shrink-0" })}
-                  onClick={requestCode}
-                  disabled={!email || isPending}
-                >
-                  <Mail className="size-4" />
-                  寄送
-                </button>
-              </div>
-            </label>
-            <button
-              className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
-              disabled={isPending}
-            >
-              {isPending ? "登入中…" : "Email 驗證碼登入"}
-              <ArrowRight className="size-4" />
-            </button>
-          </form>
-        )}
+              </label>
+              <button
+                className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
+                disabled={isPending}
+              >
+                {isPending ? "登入中…" : "帳號密碼登入"}
+                <ArrowRight className="size-4" />
+              </button>
+            </form>
+          </TabsContent>
+
+          <TabsContent value="code" className="mt-0" data-testid="login-code-panel">
+            <form className="space-y-3" onSubmit={handleCodeLogin}>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-muted-foreground">驗證碼</span>
+                <div className="flex gap-2">
+                  <Input
+                    value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                    inputMode="numeric"
+                    placeholder="6 位數驗證碼"
+                    aria-label="驗證碼"
+                  />
+                  <button
+                    type="button"
+                    className={buttonVariants({ variant: "monoOutline", size: "default", className: "shrink-0" })}
+                    onClick={requestCode}
+                    disabled={!email || isPending}
+                  >
+                    <Mail className="size-4" />
+                    寄送
+                  </button>
+                </div>
+              </label>
+              <button
+                className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
+                disabled={isPending}
+              >
+                {isPending ? "登入中…" : "Email 驗證碼登入"}
+                <ArrowRight className="size-4" />
+              </button>
+            </form>
+          </TabsContent>
+        </Tabs>
 
         {googleEnabled ? (
           <>
@@ -210,32 +224,5 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
         ) : null}
       </CardContent>
     </Card>
-  );
-}
-
-function MethodTab({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={cn(
-        "rounded-md py-1.5 text-sm font-semibold transition-colors",
-        active
-          ? "bg-card text-ink border border-hairline"
-          : "text-muted-foreground hover:text-ink"
-      )}
-    >
-      {label}
-    </button>
   );
 }
