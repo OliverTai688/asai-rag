@@ -1382,7 +1382,7 @@ function RouteBSourceEvidenceBrowser({
       id: "meeting",
       icon: <BrainCircuit className="h-4 w-4" />,
       label: "會議訊號",
-      summary: `${meetingSignalGrounding.cardCount} 則會議訊號`,
+      summary: `${meetingSignalGrounding.cardCount} 則可用線索`,
     });
   }
 
@@ -1390,8 +1390,8 @@ function RouteBSourceEvidenceBrowser({
     availableSources.push({
       id: "family",
       icon: <UserRound className="h-4 w-4" />,
-      label: "人物 profile",
-      summary: `${familyProfileGrounding.fieldCount} 個欄位`,
+      label: "人物脈絡",
+      summary: `${familyProfileGrounding.memberCount} 位人物・${familyProfileGrounding.fieldCount} 項背景線索`,
     });
   }
 
@@ -1399,8 +1399,8 @@ function RouteBSourceEvidenceBrowser({
     availableSources.push({
       id: "edge",
       icon: <ShieldCheck className="h-4 w-4" />,
-      label: "關係邊",
-      summary: `${relationshipEdgeShadowGrounding.candidateEdgeCount} 條 edge shadow`,
+      label: "關係線索",
+      summary: `${relationshipEdgeShadowGrounding.candidateEdgeCount} 條待確認關係`,
     });
   }
 
@@ -1436,7 +1436,14 @@ function RouteBSourceEvidenceBrowser({
               Source Browser
             </p>
             <h3 className="mt-1 text-sm font-semibold text-ink">{selectedSource.label}</h3>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">{selectedSource.summary}</p>
+            <p
+              className="mt-1 text-xs leading-5 text-muted-foreground"
+              data-route-b-source-browser-summary="true"
+              data-route-b-source-browser-summary-active={selectedSource.id}
+              data-route-b-source-browser-summary-surface="advisor-copy"
+            >
+              {selectedSource.summary}
+            </p>
           </div>
           <div className="flex shrink-0 gap-1" role="tablist" aria-label="Route B 來源證據分類">
             {availableSources.map((source) => (
@@ -1551,7 +1558,7 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
                 className="inline-flex min-w-0 items-baseline gap-1.5"
                 data-route-b-meeting-signal-source-type-chip={chip.sourceType}
               >
-                <dt className="order-2 min-w-0 break-words">來源類型：{chip.sourceType}</dt>
+                <dt className="order-2 min-w-0 break-words">來源：{routeBMeetingSignalSourceTypeLabel(chip.sourceType)}</dt>
                 <dd className="order-1 text-sm font-semibold tabular-nums text-ink">{chip.count}</dd>
               </div>
             ))}
@@ -1571,11 +1578,11 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
                 ariaLabel="會議訊號狀態指標"
                 className="mt-2"
                 metrics={[
-                  { label: "status", value: routeBMeetingSignalStatusLabel(card.status) },
-                  { label: "priority", value: routeBMeetingSignalPriorityLabel(card.priority) },
-                  { label: "source", value: card.sourceLabel || "AI Meeting" },
-                  { label: "sourceType", value: card.sourceType ?? "none" },
-                  { label: "action", value: routeBMeetingSignalActionLabel(card.action) },
+                  { label: "狀態", value: routeBMeetingSignalStatusLabel(card.status) },
+                  { label: "優先", value: routeBMeetingSignalPriorityLabel(card.priority) },
+                  { label: "來源", value: card.sourceLabel || "AI Meeting" },
+                  { label: "類型", value: routeBMeetingSignalSourceTypeLabel(card.sourceType) },
+                  { label: "動作", value: routeBMeetingSignalActionLabel(card.action) },
                 ]}
               />
               {card.narratorQuestion ? (
@@ -1603,7 +1610,7 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
 }
 
 function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFamilyProfileGrounding }) {
-  const statusText = routeBCountMapText(grounding.byFactStatus, "none", routeBFactStatusLabels);
+  const statusText = routeBCountMapText(grounding.byFactStatus, "無", routeBFactStatusLabels);
 
   return (
     <div className="space-y-4" data-route-b-family-profile-source-grounding="true">
@@ -1611,9 +1618,9 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
           <div className="flex min-w-0 items-start gap-3">
             <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-ink">人物 profile 來源</h2>
+              <h2 className="text-sm font-semibold text-ink">人物脈絡來源</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {grounding.memberCount} 位人物・{grounding.fieldCount} 個欄位・{grounding.unknownFieldCount} 個待確認
+                {grounding.memberCount} 位人物・{grounding.fieldCount} 項背景線索・{grounding.unknownFieldCount} 項待確認
               </p>
             </div>
           </div>
@@ -1624,7 +1631,7 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
             <Popover>
               <PopoverTrigger
                 type="button"
-                aria-label="Route B 人物 profile 來源邊界 proof"
+                aria-label="Route B 人物脈絡來源邊界 proof"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-route-b-family-profile-source-boundary-proof-trigger="true"
               >
@@ -1641,7 +1648,7 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                       Source Boundary
                     </p>
-                    <h4 className="mt-1 text-sm font-semibold text-ink">人物 profile 邊界</h4>
+                    <h4 className="mt-1 text-sm font-semibold text-ink">人物脈絡邊界</h4>
                   </div>
                   <div
                     className="grid gap-2 text-xs text-muted-foreground"
@@ -1665,10 +1672,10 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
         </div>
 
         <RouteBInlineMetricRail
-          ariaLabel="人物 profile 來源摘要"
+          ariaLabel="人物脈絡來源摘要"
           metrics={[
-            { label: "Fact status", value: statusText },
-            { label: "Source refs", value: `${grounding.sourceReferenceCount} safe counts` },
+            { label: "確認狀態", value: statusText },
+            { label: "來源摘要", value: `${grounding.sourceReferenceCount} 筆` },
           ]}
         />
 
@@ -1684,12 +1691,12 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
               </p>
               <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{field.value}</p>
               <RouteBInlineMetricRail
-                ariaLabel={`${field.person} profile 欄位指標`}
+                ariaLabel={`${field.person} 人物脈絡指標`}
                 className="mt-2"
                 metrics={[
-                  { label: "factStatus", value: routeBFamilyProfileStatusLabel(field.factStatus) },
-                  { label: "relation", value: field.relation || "關係待補" },
-                  { label: "source count", value: field.sourceReferenceCount },
+                  { label: "確認", value: routeBFamilyProfileStatusLabel(field.factStatus) },
+                  { label: "關係", value: field.relation || "關係待補" },
+                  { label: "來源", value: field.sourceReferenceCount },
                 ]}
               />
             </article>
@@ -1701,8 +1708,8 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
 }
 
 function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: RouteBRelationshipEdgeShadowGrounding }) {
-  const edgeTypeText = routeBCountMapText(grounding.edgeTypeCounts, "none", routeBEdgeTypeLabels);
-  const statusText = routeBCountMapText(grounding.factStatusCounts, "none", routeBFactStatusLabels);
+  const edgeTypeText = routeBCountMapText(grounding.edgeTypeCounts, "無", routeBEdgeTypeLabels);
+  const statusText = routeBCountMapText(grounding.factStatusCounts, "無", routeBFactStatusLabels);
   const warningText = routeBWarningSummaryText(grounding.warningCodes);
 
   return (
@@ -1711,9 +1718,9 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
           <div className="flex min-w-0 items-start gap-3">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-ink">關係邊 readiness</h2>
+              <h2 className="text-sm font-semibold text-ink">關係線索來源</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {grounding.sourceMemberCount} 位成員・{grounding.candidateEdgeCount} 條 edge shadow・{grounding.unsupportedRelationCount} 個 unsupported
+                {grounding.sourceMemberCount} 位成員・{grounding.candidateEdgeCount} 條待確認關係・{grounding.unsupportedRelationCount} 項需整理
               </p>
             </div>
           </div>
@@ -1765,26 +1772,26 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
 
         <div className="divide-y divide-hairline" data-route-b-edge-shadow-row-list="true">
           <article className="py-3 first:pt-0 last:pb-0" data-route-b-edge-shadow-row="true">
-            <p className="text-sm font-medium leading-5 text-ink">候選邊摘要</p>
+            <p className="text-sm font-medium leading-5 text-ink">關係候選摘要</p>
             <RouteBInlineMetricRail
-              ariaLabel="關係邊候選摘要指標"
+              ariaLabel="關係候選摘要指標"
               className="mt-2"
               metrics={[
-                { label: "sourceMembers", value: grounding.sourceMemberCount },
-                { label: "candidateEdges", value: grounding.candidateEdgeCount },
-                { label: "unsupported", value: grounding.unsupportedRelationCount },
+                { label: "成員", value: grounding.sourceMemberCount },
+                { label: "候選關係", value: grounding.candidateEdgeCount },
+                { label: "需整理", value: grounding.unsupportedRelationCount },
               ]}
             />
           </article>
           <article className="py-3 first:pt-0 last:pb-0" data-route-b-edge-shadow-row="true">
-            <p className="text-sm font-medium leading-5 text-ink">分布與警示</p>
+            <p className="text-sm font-medium leading-5 text-ink">分布與提醒</p>
             <RouteBInlineMetricRail
-              ariaLabel="關係邊分布與警示指標"
+              ariaLabel="關係分布與提醒指標"
               className="mt-2"
               metrics={[
-                { label: "Edge types", value: edgeTypeText },
-                { label: "Fact status", value: statusText },
-                { label: "Warnings", value: warningText },
+                { label: "關係類型", value: edgeTypeText },
+                { label: "確認狀態", value: statusText },
+                { label: "提醒", value: warningText },
               ]}
             />
           </article>
@@ -1808,8 +1815,8 @@ const routeBFactStatusLabels: Record<string, string> = {
 };
 
 const routeBWarningLabels: Record<string, string> = {
-  RELATIONSHIP_EDGE_SCHEMA_NOT_APPROVED: "schema 待核准",
-  UNSUPPORTED_RELATION_NEEDS_CONFIRMATION: "unsupported 關係需確認",
+  RELATIONSHIP_EDGE_SCHEMA_NOT_APPROVED: "正式關係表待核准",
+  UNSUPPORTED_RELATION_NEEDS_CONFIRMATION: "需人工確認的關係",
 };
 
 function routeBCountMapText(counts: Record<string, number>, fallback: string, labels: Record<string, string> = {}): string {
@@ -1821,17 +1828,24 @@ function routeBCountMapText(counts: Record<string, number>, fallback: string, la
 }
 
 function routeBWarningSummaryText(warningCodes: string[]): string {
-  if (!warningCodes.length) return "none";
+  if (!warningCodes.length) return "無";
   return warningCodes
     .slice(0, 3)
     .map((code) => routeBWarningLabels[code] ?? "待確認")
     .join("、");
 }
 
+function routeBMeetingSignalSourceTypeLabel(sourceType: string | null | undefined): string {
+  if (!sourceType) return "未標記";
+  if (sourceType === "MEETING_QUICK_NOTE_WRITEBACK_BRIDGE") return "快記寫回";
+  if (sourceType === "REDACTED_SOURCE_TYPE") return "來源已遮蔽";
+  return "安全來源";
+}
+
 function routeBFamilyProfileStatusLabel(status: string): string {
-  if (status === "FACT") return "FACT 確認事實";
-  if (status === "INFERENCE") return "INFERENCE 推論";
-  return "UNKNOWN 待確認";
+  if (status === "FACT") return "確認事實";
+  if (status === "INFERENCE") return "推論";
+  return "待確認";
 }
 
 function routeBReviewStatusText(status: RouteBFeedbackReviewStatus | RouteBComplianceReviewIntakeStatus): string {
@@ -5553,9 +5567,9 @@ function routeBVisibilityText(record: Record<string, unknown>): string {
 }
 
 function routeBMeetingSignalStatusLabel(status: RouteBMeetingSignalGrounding["cards"][number]["status"]): string {
-  if (status === "confirmed") return "FACT";
-  if (status === "inference") return "INFERENCE";
-  return "UNKNOWN";
+  if (status === "confirmed") return "確認事實";
+  if (status === "inference") return "推論";
+  return "待確認";
 }
 
 function routeBMeetingSignalActionLabel(action: string): string {

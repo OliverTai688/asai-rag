@@ -1223,11 +1223,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
           sourceBrowserClass,
         );
         let visibleSourceTabCount = 0;
-        const expectedSourceLabels = ["會議訊號", "人物 profile", "關係邊"];
+        const expectedSourceLabels = ["會議訊號", "人物脈絡", "關係線索"];
         const sourceTabProofLabels = {
           會議訊號: "source browser exposes 會議訊號 source tab",
-          "人物 profile": "source browser exposes 人物 profile source tab",
-          關係邊: "source browser exposes 關係邊 source tab",
+          人物脈絡: "source browser exposes 人物脈絡 source tab",
+          關係線索: "source browser exposes 關係線索 source tab",
         };
         for (const sourceLabel of expectedSourceLabels) {
           const sourceTab = sourceBrowser.getByRole("tab", { name: sourceLabel });
@@ -1266,8 +1266,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
             );
             const meetingSignalSourceText = await meetingSignalSource.innerText({ timeout: 10000 });
             push(
-              meetingSignalSourceText.includes("則會議訊號") && !/stage card/i.test(meetingSignalSourceText),
+              meetingSignalSourceText.includes("則會議訊號") &&
+                !/stage card|sourceType|MEETING_QUICK_NOTE_WRITEBACK_BRIDGE|REDACTED_SOURCE_TYPE|UNKNOWN|INFERENCE|FACT/i.test(
+                  meetingSignalSourceText,
+                ),
               `${viewportName} source browser meeting signal copy avoids card language`,
+              meetingSignalSourceText,
             );
             push(
               (await meetingSignalSource.locator('[data-route-b-meeting-signal-source-boundary-proof-rail="true"]').count()) === 1 &&
@@ -1332,7 +1336,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               fullPage: true,
             });
           }
-          if (sourceLabel === "人物 profile") {
+          if (sourceLabel === "人物脈絡") {
             const familyProfileSource = sourceBrowser.locator('[data-route-b-family-profile-source-grounding="true"]');
             await familyProfileSource.waitFor({ state: "visible", timeout: 10000 });
             const familyProfileRowList = familyProfileSource.locator('[data-route-b-family-profile-row-list="true"]');
@@ -1351,10 +1355,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
             );
             const familyProfileSourceText = await familyProfileSource.innerText({ timeout: 10000 });
             push(
-              ["Fact status", "Source refs"].every((label) =>
+              ["確認狀態", "來源摘要"].every((label) =>
                 familyProfileSourceText.includes(label),
               ),
               `${viewportName} source browser family profile keeps summary labels`,
+            );
+            push(
+              !/profile|Fact status|Source refs|safe counts|factStatus|source count/i.test(familyProfileSourceText),
+              `${viewportName} source browser family profile uses advisor-facing copy`,
+              familyProfileSourceText,
             );
             push(
               (await familyProfileSource.locator('[data-route-b-family-profile-source-boundary-proof-rail="true"]').count()) === 1 &&
@@ -1423,7 +1432,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               fullPage: true,
             });
           }
-          if (sourceLabel === "關係邊") {
+          if (sourceLabel === "關係線索") {
             const edgeShadowSource = sourceBrowser.locator('[data-route-b-edge-shadow-source-grounding="true"]');
             await edgeShadowSource.waitFor({ state: "visible", timeout: 10000 });
             const edgeShadowRowList = edgeShadowSource.locator('[data-route-b-edge-shadow-row-list="true"]');
@@ -1442,10 +1451,17 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser edge shadow rows use only visible summary rails`,
             );
             push(
-              ["Edge types", "Fact status", "Warnings"].every((label) =>
+              ["關係類型", "確認狀態", "提醒"].every((label) =>
                 edgeShadowText.includes(label),
               ),
               `${viewportName} source browser edge shadow keeps summary labels`,
+            );
+            push(
+              !/edge shadow|unsupported|sourceMembers|candidateEdges|Edge types|Fact status|Warnings|schema/i.test(
+                edgeShadowText,
+              ),
+              `${viewportName} source browser edge shadow uses advisor-facing copy`,
+              edgeShadowText,
             );
             push(
               (await edgeShadowSource.locator('[data-route-b-edge-shadow-source-boundary-proof-rail="true"]').count()) === 1 &&
