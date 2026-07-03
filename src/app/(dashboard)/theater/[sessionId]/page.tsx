@@ -2448,15 +2448,16 @@ function RouteBGameChatHud({
 
   return (
     <div
-      className="border-b border-hairline bg-paper px-4 py-3"
+      className="border-b border-hairline bg-background px-4 py-2"
       data-route-b-game-chat-hud="true"
+      data-route-b-game-chat-hud-card-free="true"
       data-route-b-stage-mode={stageMode}
       data-provider-call-attempted="false"
       data-ai-usage-log-written="false"
       data-writes-confirmed-crm-fact="false"
     >
       <div className="grid gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2" data-route-b-game-chat-hud-summary-rail="true">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-ink">
             <Gamepad2 className="h-3.5 w-3.5" />
           </span>
@@ -2468,6 +2469,7 @@ function RouteBGameChatHud({
               type="button"
               aria-label="演練回合台說明"
               className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-route-b-game-chat-hud-info-trigger="true"
             >
               <Info className="h-3.5 w-3.5" />
             </TooltipTrigger>

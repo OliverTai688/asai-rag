@@ -228,6 +228,24 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await assertStageWorkspaceSurface(page, viewportName);
     const gameChatHud = page.locator('[data-route-b-game-chat-hud="true"]');
     await gameChatHud.waitFor({ state: "visible", timeout: 10000 });
+    const gameChatHudClass = (await gameChatHud.getAttribute("class")) ?? "";
+    push(
+      (await gameChatHud.getAttribute("data-route-b-game-chat-hud-card-free")) === "true" &&
+        gameChatHudClass.includes("border-b") &&
+        gameChatHudClass.includes("bg-background") &&
+        !/bg-paper|rounded-(lg|xl|2xl)|shadow-/.test(gameChatHudClass),
+      `${viewportName} game chat HUD shell is card-free`,
+      gameChatHudClass,
+    );
+    push(
+      (await gameChatHud.locator('[data-route-b-game-chat-hud-summary-rail="true"]').count()) === 1 &&
+        (await gameChatHud.locator('[data-route-b-game-chat-hud-info-trigger="true"]').count()) === 1,
+      `${viewportName} game chat HUD keeps summary and boundary as one icon rail`,
+    );
+    push(
+      (await gameChatHud.locator('[class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0,
+      `${viewportName} game chat HUD avoids nested card-like controls`,
+    );
     const gameChatHudMetricRail = gameChatHud.locator('[data-route-b-inline-metrics="true"]');
     push(
       (await gameChatHudMetricRail.count()) === 1,
