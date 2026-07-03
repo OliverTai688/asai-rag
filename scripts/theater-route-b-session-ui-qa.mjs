@@ -1455,10 +1455,15 @@ async function assertRelationshipStageMapSurface(page, viewportName) {
     push(
       Boolean(personId) &&
         hasCounts &&
+        (await stagePerson.getAttribute("data-route-b-stage-person-metrics-mode")) === "popover" &&
         (await stagePerson.locator(`[data-route-b-private-chat-target="${personId}"]`).count()) === 1 &&
         !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(personClass),
-      `${viewportName} relationship stage graph person row preserves target and count attrs`,
+      `${viewportName} relationship stage graph person row preserves target and count attrs in popover mode`,
       `${personId ?? "missing"} ${personClass}`,
+    );
+    push(
+      (await stagePerson.locator('[aria-label$="Route B evidence counts"]').count()) === 0,
+      `${viewportName} relationship stage graph person row hides inline metric chrome`,
     );
   }
 
@@ -1483,11 +1488,22 @@ async function assertRelationshipStageMapSurface(page, viewportName) {
     const detailPopoverClass = (await detailPopover.getAttribute("class")) ?? "";
     const detailPopoverText = await detailPopover.innerText({ timeout: 10000 });
     push(
-      detailPopoverClass.includes("rounded-none") &&
+      (await detailPopover.getAttribute("data-route-b-stage-person-detail-popover-card-free")) === "true" &&
+        detailPopoverClass.includes("rounded-none") &&
         detailPopoverClass.includes("shadow-none") &&
-        detailPopoverText.includes("State patch"),
+        detailPopoverText.includes("已知") &&
+        detailPopoverText.includes("推論") &&
+        detailPopoverText.includes("未知") &&
+        detailPopoverText.includes("狀態") &&
+        detailPopoverText.includes("不呼叫 provider") &&
+        (await detailPopover.locator('[data-route-b-stage-person-detail-rail="true"]').count()) === 1 &&
+        (await detailPopover.locator('[data-route-b-stage-person-detail-boundary="true"]').count()) === 1,
       `${viewportName} relationship stage graph person detail popover is card-free`,
       detailPopoverClass,
+    );
+    push(
+      (await detailPopover.locator("dl, dt, dd").count()) === 0,
+      `${viewportName} relationship stage graph person detail avoids table-like definition list`,
     );
     await page.keyboard.press("Escape");
     await detailPopover.waitFor({ state: "hidden", timeout: 10000 });

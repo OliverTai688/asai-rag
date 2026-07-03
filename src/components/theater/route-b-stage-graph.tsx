@@ -81,9 +81,9 @@ function StageNode({
   onSelect: (id: string) => void;
 }) {
   const statusText = [
-    character.isLatestSpeaker ? "latestSpeaker" : null,
-    character.isLatestAddressee ? "latestAddressee" : null,
-    character.isFocus ? "focus" : "npc",
+    character.isLatestSpeaker ? "最新發話" : null,
+    character.isLatestAddressee ? "最新點名" : null,
+    character.isFocus ? "焦點" : "NPC",
   ]
     .filter(Boolean)
     .join(" / ");
@@ -96,6 +96,7 @@ function StageNode({
       data-route-b-inference-count={character.inferenceCount}
       data-route-b-unknown-count={character.unknownCount}
       data-route-b-state-patch-count={character.statePatchCount}
+      data-route-b-stage-person-metrics-mode="popover"
       className={cn(
         "group flex w-full items-center gap-2 border-y border-hairline bg-background/95 px-2 py-2 text-left transition-colors",
         isSelected && "border-ink bg-background",
@@ -129,21 +130,6 @@ function StageNode({
         </span>
       </button>
 
-      <div
-        className="flex shrink-0 items-center gap-2 text-[10px] text-muted-foreground tabular-nums"
-        aria-label={`${character.displayName} Route B evidence counts`}
-      >
-        <span aria-label="known facts">
-          <strong className="font-mono text-ink">{character.knownCount}</strong>
-        </span>
-        <span aria-label="inferences">
-          <strong className="font-mono text-ink">{character.inferenceCount}</strong>
-        </span>
-        <span aria-label="unknowns">
-          <strong className="font-mono text-ink">{character.unknownCount}</strong>
-        </span>
-      </div>
-
       <Popover>
         <PopoverTrigger
           type="button"
@@ -157,35 +143,49 @@ function StageNode({
           align="end"
           className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
           data-route-b-stage-person-detail-popover="true"
+          data-route-b-stage-person-detail-popover-card-free="true"
         >
-          <div className="space-y-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Stage Person</p>
-              <h4 className="mt-1 text-sm font-semibold text-ink">{character.displayName}</h4>
-              <p className="mt-1 text-xs text-muted-foreground">{character.roleLabel}</p>
+          <div className="space-y-3" data-route-b-stage-person-detail-compact="true">
+            <div className="flex items-start gap-2">
+              <span
+                className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground"
+                aria-hidden="true"
+              >
+                <UserRound className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Stage Person</p>
+                <h4 className="mt-1 truncate text-sm font-semibold text-ink">{character.displayName}</h4>
+                <p className="mt-1 truncate text-xs text-muted-foreground">
+                  {character.roleLabel} · {statusText}
+                </p>
+              </div>
             </div>
-            <dl className="grid gap-2 text-xs text-muted-foreground">
-              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
-                <dt>Known</dt>
-                <dd className="font-mono font-semibold text-ink">{character.knownCount}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
-                <dt>Inference</dt>
-                <dd className="font-mono font-semibold text-ink">{character.inferenceCount}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
-                <dt>Unknown</dt>
-                <dd className="font-mono font-semibold text-ink">{character.unknownCount}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
-                <dt>State patch</dt>
-                <dd className="font-mono font-semibold text-ink">{character.statePatchCount}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
-                <dt>Status</dt>
-                <dd className="text-right font-semibold text-ink">{statusText}</dd>
-              </div>
-            </dl>
+            <div
+              className="grid grid-cols-4 gap-0 border-y border-hairline text-center text-[10px] text-muted-foreground tabular-nums"
+              aria-label={`${character.displayName} compact stage metrics`}
+              data-route-b-stage-person-detail-rail="true"
+            >
+              <span className="border-r border-hairline px-2 py-2">
+                <span className="block font-mono text-sm font-semibold text-ink">{character.knownCount}</span>
+                已知
+              </span>
+              <span className="border-r border-hairline px-2 py-2">
+                <span className="block font-mono text-sm font-semibold text-ink">{character.inferenceCount}</span>
+                推論
+              </span>
+              <span className="border-r border-hairline px-2 py-2">
+                <span className="block font-mono text-sm font-semibold text-ink">{character.unknownCount}</span>
+                未知
+              </span>
+              <span className="px-2 py-2">
+                <span className="block font-mono text-sm font-semibold text-ink">{character.statePatchCount}</span>
+                狀態
+              </span>
+            </div>
+            <p className="border-y border-hairline py-2 text-[11px] leading-5 text-muted-foreground" data-route-b-stage-person-detail-boundary="true">
+              不呼叫 provider · 不寫 CRM 既成事實 · 僅切換私聊範圍。
+            </p>
           </div>
         </PopoverContent>
       </Popover>
