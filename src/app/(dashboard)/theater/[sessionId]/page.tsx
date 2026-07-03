@@ -4139,6 +4139,12 @@ function RouteBNextTurnPreviewPanel({
     (draft?.nextTurn.role === "NARRATOR" ? "旁白" : "未選定");
   const addresseeName = routeBCharacterDisplayName(snapshot, draft?.nextTurn.addresseeRouteBCharacterId);
   const guardLines = draft ? nextTurnGuardLines(snapshot, draft) : [];
+  const nextTurnGuardRows = draft
+    ? [
+        ...guardLines.map((line) => ({ kind: "Guard", text: line })),
+        ...draft.nextTurn.rationale.map((line) => ({ kind: "Rationale", text: line })),
+      ]
+    : [];
   const meetingSignalRuntimeGrounding = draft?.inputSummary.meetingRelationshipSignalGrounding;
   const relationshipEdgeShadowRuntimeGrounding = draft?.inputSummary.relationshipEdgeShadowGrounding;
   const familyProfileRuntimeGrounding = draft?.inputSummary.familyProfileGrounding;
@@ -4149,7 +4155,7 @@ function RouteBNextTurnPreviewPanel({
     relationshipEdgeShadowRuntimeGrounding?.usedInNextTurnRuntime,
     familyProfileRuntimeGrounding?.usedInNextTurnRuntime,
   ].filter(Boolean).length;
-  const guardCount = guardLines.length + (draft?.nextTurn.rationale.length ?? 0);
+  const guardCount = nextTurnGuardRows.length;
   const views: Array<{
     id: RouteBNextTurnBrowserMode;
     icon: React.ReactNode;
@@ -4431,15 +4437,47 @@ function RouteBNextTurnPreviewPanel({
             ) : null}
 
             {selectedView.id === "guard" ? (
-              <div className="divide-y divide-hairline border-y border-hairline">
-                {[...guardLines.map((line) => `guard: ${line}`), ...draft.nextTurn.rationale.map((line) => `rationale: ${line}`)].map((line, index) => (
-                  <p key={`${line}-${index}`} className="py-2 text-xs leading-5 text-muted-foreground">
-                    {line}
-                  </p>
-                ))}
-                {!guardCount ? (
-                  <p className="py-3 text-sm leading-6 text-muted-foreground">目前沒有 guard 或 rationale。</p>
-                ) : null}
+              <div
+                className="space-y-3"
+                data-route-b-next-turn-guard-view="true"
+                data-route-b-next-turn-guard-view-card-free="true"
+              >
+                <RouteBInlineMetricRail
+                  ariaLabel="Route B next-turn guard summary"
+                  metrics={[
+                    { label: "Guard", value: guardLines.length },
+                    { label: "Rationale", value: draft.nextTurn.rationale.length },
+                    { label: "Auto append", value: "blocked" },
+                  ]}
+                />
+                <div
+                  className="divide-y divide-hairline border-y border-hairline"
+                  data-route-b-next-turn-guard-row-list="true"
+                  data-route-b-next-turn-guard-row-list-card-free="true"
+                  data-route-b-next-turn-guard-row-list-surface="row-list"
+                >
+                  {nextTurnGuardRows.map((row, index) => (
+                    <div
+                      key={`${row.kind}-${row.text}-${index}`}
+                      className="py-2"
+                      data-route-b-next-turn-guard-row="true"
+                      data-route-b-next-turn-guard-row-kind={row.kind.toLowerCase()}
+                    >
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        {row.kind}
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">{row.text}</p>
+                    </div>
+                  ))}
+                  {!guardCount ? (
+                    <p
+                      className="py-3 text-sm leading-6 text-muted-foreground"
+                      data-route-b-next-turn-guard-empty="true"
+                    >
+                      目前沒有 guard 或 rationale。
+                    </p>
+                  ) : null}
+                </div>
               </div>
             ) : null}
           </>

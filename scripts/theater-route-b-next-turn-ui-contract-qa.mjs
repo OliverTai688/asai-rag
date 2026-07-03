@@ -140,6 +140,33 @@ check(
     !nextTurnProviderSlice.includes('variant="outline"'),
   "next-turn provider view removes old two-button grid",
 );
+const nextTurnGuardSlice = sliceBetween(
+  nextTurnPanelSlice,
+  '{selectedView.id === "guard"',
+  "        ) : (",
+);
+check(Boolean(nextTurnGuardSlice), "next-turn guard view slice is inspectable");
+check(
+  nextTurnGuardSlice.includes('data-route-b-next-turn-guard-view="true"') &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-view-card-free="true"') &&
+    nextTurnGuardSlice.includes("RouteBInlineMetricRail") &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-row-list="true"') &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-row-list-card-free="true"') &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-row-list-surface="row-list"') &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-row="true"') &&
+    nextTurnGuardSlice.includes("data-route-b-next-turn-guard-row-kind={row.kind.toLowerCase()}") &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-empty="true"'),
+  "next-turn guard view uses summary rail and card-free row list",
+);
+check(
+  !nextTurnGuardSlice.includes("<Badge") &&
+    !nextTurnGuardSlice.includes("<ContextLine") &&
+    !nextTurnGuardSlice.includes("[...guardLines.map") &&
+    !nextTurnGuardSlice.includes("guard: ${line}") &&
+    !nextTurnGuardSlice.includes("rationale: ${line}") &&
+    !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(nextTurnGuardSlice),
+  "next-turn guard view removes old loose text and badge chrome",
+);
 check(
   source.includes("/append-candidate") &&
     source.includes("confirmedByAdvisor: true") &&

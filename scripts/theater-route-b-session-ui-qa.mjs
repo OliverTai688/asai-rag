@@ -921,6 +921,48 @@ async function assertStageViewport(browser, viewportName, viewport) {
         await nextTurnProviderProof.waitFor({ state: "hidden", timeout: 10000 });
         push(providerCandidateRequestCount === 0, `${viewportName} next-turn provider QA does not call provider-candidate endpoint`);
       }
+      if (nextTurnLabel === "Guard") {
+        const nextTurnGuardView = nextTurnBrowser.locator('[data-route-b-next-turn-guard-view="true"]');
+        await nextTurnGuardView.waitFor({ state: "visible", timeout: 10000 });
+        const nextTurnGuardText = await nextTurnGuardView.innerText({ timeout: 10000 });
+        const nextTurnGuardRowList = nextTurnGuardView.locator('[data-route-b-next-turn-guard-row-list="true"]');
+        const nextTurnGuardRowListClass = (await nextTurnGuardRowList.getAttribute("class")) ?? "";
+        const nextTurnGuardRowCount = await nextTurnGuardView.locator('[data-route-b-next-turn-guard-row]').count();
+        const nextTurnGuardEmptyCount = await nextTurnGuardView.getByText("目前沒有 guard 或 rationale。").count();
+        push(
+          (await nextTurnGuardView.getAttribute("data-route-b-next-turn-guard-view-card-free")) === "true" &&
+            (await nextTurnGuardView.locator('[data-route-b-inline-metrics="true"]').count()) === 1 &&
+            nextTurnGuardText.includes("Guard") &&
+            nextTurnGuardText.includes("Rationale") &&
+            nextTurnGuardText.includes("Auto append"),
+          `${viewportName} next-turn guard view uses one summary rail`,
+          nextTurnGuardText,
+        );
+        push(
+          (await nextTurnGuardRowList.getAttribute("data-route-b-next-turn-guard-row-list-card-free")) === "true" &&
+            (await nextTurnGuardRowList.getAttribute("data-route-b-next-turn-guard-row-list-surface")) === "row-list" &&
+            nextTurnGuardRowListClass.includes("border-y") &&
+            (nextTurnGuardRowCount > 0 || nextTurnGuardEmptyCount === 1),
+          `${viewportName} next-turn guard view renders one card-free row list`,
+          nextTurnGuardRowListClass,
+        );
+        push(
+          (await nextTurnGuardView
+            .locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"], [class*="rounded-lg"][class*="border"], [class*="rounded-xl"]')
+            .count()) === 0 &&
+            !(await nextTurnGuardView.evaluate((node) => /shadow-|bg-paper|bg-card/.test(node.getAttribute("class") ?? ""))),
+          `${viewportName} next-turn guard view avoids badge and card chrome`,
+        );
+        push(
+          !(await hasElementHorizontalOverflow(nextTurnGuardView)),
+          `${viewportName} next-turn guard view has no internal horizontal overflow`,
+        );
+        await clearPointerState(page);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-next-turn-guard-${viewportName}.png`),
+          fullPage: true,
+        });
+      }
       push(!(await hasHorizontalOverflow(page)), `${viewportName} next-turn browser ${nextTurnLabel} view has no horizontal overflow`);
     }
     push(nextTurnTabCount === 4, `${viewportName} next-turn browser exposes four icon tabs`);
