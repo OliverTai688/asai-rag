@@ -51,7 +51,7 @@ export function PricingPageClient({ pricing, status }: PricingPageClientProps) {
 
       <PricingSection pricing={pricing} status={status} onSelectPlan={handleSelectPlan} />
 
-      <PurchaseModal />
+      <PurchaseModal pricing={pricing} status={status} />
     </div>
   );
 }

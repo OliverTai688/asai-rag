@@ -48,19 +48,29 @@ Set these in local/staging/production secrets managers as appropriate:
 
 ## ECPay / Payment
 
-Production payment remains off until ECPay credentials and callback proof exist:
+Checkout creation is implemented behind env guards. Production payment remains off until ECPay credentials,
+callback proof, query confirmation, and operator approval exist:
 
+- `ECPAY_CHECKOUT_ENABLED`: set `true` only for intentional checkout testing.
+- `ECPAY_ENVIRONMENT`: `sandbox` or `production`; defaults to `sandbox`.
+- `ECPAY_PRODUCTION_PAYMENT_ENABLED`: must be `true` in addition to `ECPAY_CHECKOUT_ENABLED=true` before production checkout can become ready.
+- `ECPAY_CHECKOUT_URL`: optional override; sandbox/prod AIO checkout URLs are defaulted by code.
 - `ECPAY_MERCHANT_ID`
 - `ECPAY_HASH_KEY`
 - `ECPAY_HASH_IV`
-- Production callback domain for notify/query/result URLs.
+- `ECPAY_RETURN_URL`: public HTTPS server notification callback, normally `/api/billing/ecpay/notify`.
+- `ECPAY_ORDER_RESULT_URL`: browser result/return surface.
+- `ECPAY_CLIENT_BACK_URL`: browser back URL.
+- `ECPAY_CHOOSE_PAYMENT`: defaults to `ALL`.
 
 Required proof before real payment enablement:
 
 - Server-side CheckMacValue generation.
+- Server-owned checkout order creation and ECPay signed form generation.
 - Notify callback verification.
 - Query confirmation.
 - Duplicate notify idempotency.
+- PaymentTransaction persistence and confirmed activation proof.
 - Refund/void/manual adjustment runbook.
 
 ## AI Meeting / Notes

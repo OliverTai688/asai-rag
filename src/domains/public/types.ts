@@ -4,9 +4,13 @@ export type PublicMaintenanceStatus = "operational" | "maintenance";
 
 export type PublicAiAvailabilityStatus = "available_private_beta" | "disabled";
 
-export type PublicCheckoutAvailabilityStatus = "disabled" | "sandbox";
+export type PublicCheckoutAvailabilityStatus = "disabled" | "sandbox" | "production_ready";
 
-export type PublicPrimaryCtaMode = "private_beta_invite" | "private_beta_lead_capture" | "sandbox_checkout_disabled";
+export type PublicPrimaryCtaMode =
+  | "private_beta_invite"
+  | "private_beta_lead_capture"
+  | "sandbox_checkout"
+  | "production_checkout";
 
 export type PublicLeadCaptureStatus = "enabled_private_beta" | "deferred";
 
@@ -42,7 +46,7 @@ export interface PublicStatusDto {
     label: string;
     provider: "ECPAY";
     checkoutEnabled: boolean;
-    productionPaymentEnabled: false;
+    productionPaymentEnabled: boolean;
     reason: string;
   };
   primaryCta: {
@@ -96,7 +100,7 @@ export interface PublicPricingDto {
   billing: {
     provider: "ECPAY";
     checkoutEnabled: boolean;
-    mode: "test_ready_manual_enable";
+    mode: "disabled" | "sandbox_ready" | "production_ready";
     note: string;
   };
   availability: Pick<PublicStatusDto, "checkoutAvailability" | "primaryCta" | "leadCapture" | "legalStatus">;

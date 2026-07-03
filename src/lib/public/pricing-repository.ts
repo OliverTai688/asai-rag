@@ -67,7 +67,11 @@ export async function getPublicPricing(): Promise<PublicPricingDto> {
     billing: {
       provider: "ECPAY",
       checkoutEnabled: publicStatus.checkoutAvailability.checkoutEnabled,
-      mode: "test_ready_manual_enable",
+      mode: publicStatus.checkoutAvailability.checkoutEnabled
+        ? publicStatus.checkoutAvailability.status === "production_ready"
+          ? "production_ready"
+          : "sandbox_ready"
+        : "disabled",
       note: publicStatus.checkoutAvailability.reason,
     },
     availability: {

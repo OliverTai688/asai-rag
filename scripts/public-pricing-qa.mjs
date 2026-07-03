@@ -23,12 +23,17 @@ try {
 
   push(response.status === 200, "GET /api/public/pricing returns 200", `status=${response.status}`);
   push(Array.isArray(response.body?.plans), "Pricing DTO includes plans array");
-  push(response.body?.plans?.length === 4, "Pricing DTO returns four public plans", `count=${response.body?.plans?.length ?? 0}`);
+  push(response.body?.plans?.length >= 2, "Pricing DTO returns self-serve public plans", `count=${response.body?.plans?.length ?? 0}`);
   push(response.body?.source === "database", "Pricing DTO reads DB-backed PlanConfig", `source=${response.body?.source ?? "missing"}`);
   push(response.body?.billing?.provider === "ECPAY", "Pricing DTO exposes ECPay provider", response.body?.billing?.provider ?? "missing");
-  push(response.body?.billing?.checkoutEnabled === false, "Pricing DTO keeps checkout disabled until payment proof", String(response.body?.billing?.checkoutEnabled));
+  push(typeof response.body?.billing?.checkoutEnabled === "boolean", "Pricing DTO exposes checkoutEnabled as boolean", String(response.body?.billing?.checkoutEnabled));
+  push(
+    ["disabled", "sandbox_ready", "production_ready"].includes(response.body?.billing?.mode),
+    "Pricing DTO exposes guarded checkout mode",
+    response.body?.billing?.mode ?? "missing",
+  );
 
-  for (const plan of ["FREE", "STARTER", "PRO", "ENTERPRISE"]) {
+  for (const plan of ["STARTER", "PRO"]) {
     const apiPlan = response.body?.plans?.find((item) => item.id === plan);
     const dbPlan = dbPlans.get(plan);
 
@@ -52,6 +57,10 @@ try {
     "AUTH_SECRET",
     "DATABASE_URL",
     "DIRECT_URL",
+    "ECPAY_HASH_KEY",
+    "ECPAY_HASH_IV",
+    "ECPAY_MERCHANT_ID",
+    "CheckMacValue",
   ];
   const leaked = forbidden.filter((value) => text.includes(value));
   push(

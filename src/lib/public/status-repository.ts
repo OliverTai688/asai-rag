@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { Prisma } from "@/generated/prisma/client";
 import type { PublicCheckoutAvailabilityStatus, PublicStatusDto } from "@/domains/public/types";
 import { prisma } from "@/lib/prisma";
+import { readEcpayCheckoutConfig } from "@/lib/billing/ecpay-checkout-config";
 
 const DEFAULT_FEATURE_FLAGS = {
   billingCheckoutEnabled: false,
@@ -61,11 +62,13 @@ export async function getPublicStatus(): Promise<PublicStatusDto> {
 
   const featureFlags = asObject(settings?.featureFlags);
   const providerPolicy = asObject(settings?.providerPolicy);
+  const ecpayCheckoutConfig = readEcpayCheckoutConfig();
   const degradedReason = dbAvailable ? undefined : "database_unavailable";
-  const billingCheckoutEnabled = boolOrDefault(
+  const billingCheckoutEnabledBySettings = boolOrDefault(
     featureFlags.billingCheckoutEnabled,
     DEFAULT_FEATURE_FLAGS.billingCheckoutEnabled,
-  ) && dbAvailable;
+  );
+  const billingCheckoutEnabled = dbAvailable && ecpayCheckoutConfig.ready;
   const aiAssistantEnabled =
     boolOrDefault(featureFlags.aiAssistantEnabled, DEFAULT_FEATURE_FLAGS.aiAssistantEnabled) && dbAvailable;
   const publicLeadCaptureEnabled = boolOrDefault(
@@ -77,7 +80,11 @@ export async function getPublicStatus(): Promise<PublicStatusDto> {
     DEFAULT_PROVIDER_POLICY.paymentProviderMode,
     ["ECPAY_TEST_ONLY", "ECPAY_PRODUCTION_READY_DISABLED", "MANUAL_ONLY"] as const,
   );
-  const checkoutStatus = billingCheckoutEnabled && paymentProviderMode === "ECPAY_TEST_ONLY" ? "sandbox" : "disabled";
+  const checkoutStatus = buildCheckoutStatus({
+    billingCheckoutEnabled,
+    paymentProviderMode,
+    checkoutMode: ecpayCheckoutConfig.mode,
+  });
   const primaryCta = buildPrimaryCta(checkoutStatus, publicLeadCaptureEnabled);
 
   return {
@@ -109,14 +116,17 @@ export async function getPublicStatus(): Promise<PublicStatusDto> {
     },
     checkoutAvailability: {
       status: checkoutStatus,
-      label: checkoutStatus === "sandbox" ? "Sandbox checkout disabled" : "Checkout disabled",
+      label: buildCheckoutLabel(checkoutStatus),
       provider: "ECPAY",
-      checkoutEnabled: false,
-      productionPaymentEnabled: false,
-      reason:
-        checkoutStatus === "sandbox"
-          ? "綠界測試模式可作下一張 BFF-401 proof，但本 public CTA 不啟用付款導轉。"
-          : "綠界正式收款尚未完成 callback/query/idempotency proof 與 operator approval。",
+      checkoutEnabled: billingCheckoutEnabled,
+      productionPaymentEnabled: ecpayCheckoutConfig.productionPaymentEnabled,
+      reason: billingCheckoutEnabled
+        ? ecpayCheckoutConfig.reason
+        : buildCheckoutDisabledReason({
+            dbAvailable,
+            billingCheckoutEnabledBySettings,
+            ecpayReason: ecpayCheckoutConfig.reason,
+          }),
     },
     primaryCta,
     leadCapture: {
@@ -168,13 +178,66 @@ function getErrorMessage(error: unknown): string {
   return "";
 }
 
+function buildCheckoutStatus(input: {
+  billingCheckoutEnabled: boolean;
+  paymentProviderMode: "ECPAY_TEST_ONLY" | "ECPAY_PRODUCTION_READY_DISABLED" | "MANUAL_ONLY";
+  checkoutMode: "sandbox" | "production";
+}): PublicCheckoutAvailabilityStatus {
+  if (!input.billingCheckoutEnabled || input.paymentProviderMode === "MANUAL_ONLY") {
+    return "disabled";
+  }
+
+  if (input.checkoutMode === "production") {
+    return "production_ready";
+  }
+
+  return "sandbox";
+}
+
+function buildCheckoutLabel(checkoutStatus: PublicCheckoutAvailabilityStatus): string {
+  if (checkoutStatus === "sandbox") {
+    return "綠界測試結帳可用";
+  }
+
+  if (checkoutStatus === "production_ready") {
+    return "綠界正式結帳可用";
+  }
+
+  return "Checkout disabled";
+}
+
+function buildCheckoutDisabledReason(input: {
+  dbAvailable: boolean;
+  billingCheckoutEnabledBySettings: boolean;
+  ecpayReason: string;
+}): string {
+  if (!input.dbAvailable) {
+    return "資料庫狀態暫不可確認，因此付款導轉維持關閉。";
+  }
+
+  if (!input.billingCheckoutEnabledBySettings) {
+    return input.ecpayReason;
+  }
+
+  return input.ecpayReason;
+}
+
 function buildPrimaryCta(checkoutStatus: PublicCheckoutAvailabilityStatus, publicLeadCaptureEnabled: boolean) {
   if (checkoutStatus === "sandbox") {
     return {
-      mode: "sandbox_checkout_disabled" as const,
-      label: "測試環境結帳暫停",
+      mode: "sandbox_checkout" as const,
+      label: "開始測試結帳",
       href: "/pricing",
-      checkoutActionEnabled: false,
+      checkoutActionEnabled: true,
+    };
+  }
+
+  if (checkoutStatus === "production_ready") {
+    return {
+      mode: "production_checkout" as const,
+      label: "開始訂閱",
+      href: "/pricing",
+      checkoutActionEnabled: true,
     };
   }
 

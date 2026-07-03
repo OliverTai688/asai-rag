@@ -3,7 +3,7 @@
 狀態：Private beta readiness draft  
 建立日期：2026-06-19  
 適用範圍：`LCH-009` ECPay test flow / billing checkout / callback / query proof  
-禁止事項：本文件不授權 production payment、refund、charge、真實通知、真實 email 或 production checkout enablement。
+禁止事項：本文件不授權 production payment、refund、void、真實通知、真實 email 或 production checkout enablement。
 
 ---
 
@@ -19,6 +19,8 @@ Private beta 前，系統必須維持：
 
 - [ ] `featureFlags.billingCheckoutEnabled = false`
 - [ ] `providerPolicy.paymentProviderMode = "disabled"` 或 staging/test-only 等價模式
+- [ ] `ECPAY_CHECKOUT_ENABLED=false`，除非正在執行受控 sandbox proof。
+- [ ] `ECPAY_PRODUCTION_PAYMENT_ENABLED=false`，除非已完成 production approval。
 - [ ] production email disabled
 - [ ] production notification disabled
 - [ ] checkout UI 顯示「聯絡管理員 / 尚未啟用正式付款」
@@ -34,6 +36,7 @@ Operator 需確認：
 
 - [ ] Test MerchantID 已建立。
 - [ ] Test HashKey / HashIV 已設定於環境變數或 secret manager；不得寫入 repo/report。
+- [ ] `ECPAY_CHECKOUT_ENABLED=true` 僅設定於受控 local/staging proof。
 - [ ] ReturnURL / OrderResultURL / ClientBackURL 指向 staging domain。
 - [ ] Callback domain 可由 ECPay test environment 打到。
 - [ ] Timezone 與 order timestamp 一致。
@@ -51,11 +54,13 @@ credentials_source: secret manager / hosting env
 
 ---
 
-## 4. CheckMacValue 驗證
+## 4. Checkout 與 CheckMacValue 驗證
 
 必須完成：
 
-- [ ] 建立 checkout payload 時產生 CheckMacValue。
+- [x] 建立 checkout payload 時由 server 產生 CheckMacValue，browser 不產生 Hash。
+- [x] Checkout action 經 `/api/billing/checkout` BFF 建立 `SubscriptionOrder` 與 `PaymentTransaction` draft，並只回 signed ECPay form fields。
+- [x] 不回傳 HashKey、HashIV、DB URL、raw provider response；不把 CheckMacValue/HashKey/HashIV 寫入 order metadata。
 - [ ] Callback 收到 payload 時重新計算並比對 CheckMacValue。
 - [ ] Query order status 時驗證 provider response signature。
 - [ ] CheckMacValue mismatch 回 400/403，不更新訂單狀態。
@@ -68,6 +73,7 @@ credentials_source: secret manager / hosting env
 Test flow 至少需覆蓋：
 
 - [ ] 建立 pending order。
+- [x] Checkout 建立 pending order 與 checkout transaction draft；不更新 organization plan。
 - [ ] Test card / ATM / WebATM 任一成功付款。
 - [ ] Callback 將 order 狀態改為 paid/succeeded。
 - [ ] Query API 可對帳同一 order。
@@ -102,11 +108,10 @@ Production checkout 只能在以下事項完成後開啟：
 
 ---
 
-## 8. 目前 blocker
+## 8. 目前狀態與 blocker
 
 - ECPay production credentials 尚未提供。
 - Callback domain 與 HTTPS hosting 尚未完成。
-- CheckMacValue implementation / callback / query API 尚未落地。
+- Checkout CheckMacValue generation / signed form 已落地於 env guard 後；callback verification / query API / confirmed activation 尚未完成。
 - Refund / void / customer support process 尚未定義。
 - Production payment approval 尚未取得。
-

@@ -2,10 +2,11 @@ import { AuthRequiredError, requireCurrentMember } from "@/lib/auth/current-work
 import { apiErrors } from "@/lib/api/errors";
 import { apiErrorResponse, privateJsonResponse } from "@/lib/api/response";
 import { parseJsonBody } from "@/lib/api/validation";
-import { buildDisabledBillingCheckout } from "@/lib/billing/checkout-repository";
+import { buildBillingCheckout } from "@/lib/billing/checkout-repository";
 import { billingCheckoutInputSchema } from "@/domains/subscription/checkout";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
@@ -19,7 +20,11 @@ export async function POST(request: Request) {
       return parsed.response;
     }
 
-    const checkout = await buildDisabledBillingCheckout(session, parsed.data);
+    const checkout = await buildBillingCheckout(session, parsed.data);
+
+    if (checkout.status === "ready") {
+      return privateJsonResponse({ checkout });
+    }
 
     return privateJsonResponse(
       {

@@ -18,6 +18,7 @@ const db = new PgClient({ connectionString: dbUrl });
 await db.connect();
 
 try {
+  runSourceProof();
   await runApiProof();
 } finally {
   await db.end();
@@ -45,7 +46,11 @@ async function runApiProof() {
   push(invalid.status === 400, "checkout rejects non-self-serve plan", `status=${invalid.status}`);
   push(invalid.body?.kind === "VALIDATION", "invalid checkout uses validation kind", invalid.body?.kind ?? "");
 
-  const disabled = await memberPost("/api/billing/checkout", { plan: "PRO", source: "pricing" });
+  const disabled = await memberPost("/api/billing/checkout", {
+    plan: "PRO",
+    source: "pricing",
+    buyer: validBuyer(),
+  });
   const bodyText = JSON.stringify(disabled.body);
   const checkout = disabled.body?.checkout;
 
@@ -63,14 +68,59 @@ async function runApiProof() {
   push(checkout?.productionPaymentEnabled === false, "production payment remains disabled");
   push(checkout?.dataBoundary?.providerCredentialsReturned === false, "provider credentials are not returned");
   push(checkout?.dataBoundary?.providerRawPayloadReturned === false, "provider raw payload is not returned");
+  push(checkout?.dataBoundary?.providerRawPayloadStored === false, "provider raw payload is not stored");
   push(checkout?.dataBoundary?.browserGeneratedChecksumAllowed === false, "browser checksum generation is not allowed");
+  push(checkout?.dataBoundary?.browserReceivesSignedPayload === false, "disabled checkout does not return signed payload");
   push(checkout?.activation?.allowed === false, "redirect-only activation is not allowed");
+  push(checkout?.readiness?.envReady === false, "disabled checkout reports env readiness false by default", String(checkout?.readiness?.envReady));
   push(Array.isArray(checkout?.requiredProof) && checkout.requiredProof.includes("query_confirmation"), "checkout response names query confirmation as required proof");
   pushNoPaymentSentinel(bodyText, "checkout disabled response has no payment/private sentinel");
 
   const afterCounts = await billingCounts();
   push(afterCounts.orders === beforeCounts.orders, "disabled checkout does not insert subscription order", `${beforeCounts.orders}->${afterCounts.orders}`);
   push(afterCounts.transactions === beforeCounts.transactions, "disabled checkout does not insert payment transaction", `${beforeCounts.transactions}->${afterCounts.transactions}`);
+}
+
+function runSourceProof() {
+  assertFileContains("src/domains/subscription/checkout.ts", [
+    "BillingCheckoutReadyDto",
+    "billingCheckoutBuyerSchema",
+    "SELF_SERVE_CHECKOUT_AMOUNTS",
+    'browserReceivesSignedPayload: true',
+    '"confirmed_activation"',
+  ]);
+
+  assertFileContains("src/lib/billing/ecpay-checkout-config.ts", [
+    "ECPAY_CHECKOUT_ENABLED",
+    "ECPAY_MERCHANT_ID",
+    "ECPAY_HASH_KEY",
+    "ECPAY_HASH_IV",
+    "ECPAY_RETURN_URL",
+    "ECPAY_PRODUCTION_PAYMENT_ENABLED",
+  ]);
+
+  assertFileContains("src/lib/billing/checkout-repository.ts", [
+    "buildBillingCheckout",
+    "createEcpayCheckMacValue",
+    "subscriptionOrder.create",
+    "paymentTransaction.create",
+    "providerRawPayloadStored: false",
+    "hashKeyStored: false",
+    "hashIvStored: false",
+    "server_notification_or_query_required",
+  ]);
+
+  assertFileContains("src/components/subscription/PurchaseModal.tsx", [
+    "/api/billing/checkout",
+    "checkoutState.status === \"ready\"",
+    "前往綠界付款",
+  ]);
+
+  assertFileContains("src/components/subscription/steps/StepSuccess.tsx", [
+    "data-ecpay-checkout-form",
+    "formRef.current?.submit()",
+    "checkout.checkout.form.fields",
+  ]);
 }
 
 async function billingCounts() {
@@ -101,6 +151,17 @@ async function post(path, body, headers = {}) {
   });
 
   return parseResponse(response);
+}
+
+function validBuyer() {
+  return {
+    name: "Demo Buyer",
+    email: "demo.member@asai.local",
+    company: "ASAI QA",
+    taxId: "12345678",
+    phone: "0912345678",
+    consentAccepted: true,
+  };
 }
 
 async function parseResponse(response) {
@@ -149,6 +210,14 @@ function pushNoPaymentSentinel(text, label) {
   const leaked = forbidden.filter((value) => text.includes(value));
 
   push(leaked.length === 0, label, leaked.length === 0 ? `${forbidden.length} sentinels checked` : `leaked=${leaked.join(", ")}`);
+}
+
+function assertFileContains(filePath, fragments) {
+  const contents = readFileSync(filePath, "utf8");
+
+  for (const fragment of fragments) {
+    push(contents.includes(fragment), `${filePath} contains ${fragment}`);
+  }
 }
 
 function push(condition, label, detail = "") {
