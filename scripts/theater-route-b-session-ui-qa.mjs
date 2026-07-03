@@ -231,6 +231,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(checksFromDom.hasFocusCharacter && checksFromDom.hasDecisionMaker, `${viewportName} stage renders focus and decision-maker characters`);
     push(checksFromDom.hasProviderGuard, `${viewportName} stage renders guarded-disabled provider proof`);
     push(!checksFromDom.hasHorizontalOverflow, `${viewportName} stage has no horizontal overflow`);
+    await assertRouteBStageHeaderRail(page, viewportName);
     await assertStageWorkspaceSurface(page, viewportName);
     await assertRelationshipStageMapSurface(page, viewportName);
     const gameChatHud = page.locator('[data-route-b-game-chat-hud="true"]');
@@ -1409,6 +1410,61 @@ async function firstVisibleLocator(locator) {
     if (await candidate.isVisible()) return candidate;
   }
   return null;
+}
+
+async function assertRouteBStageHeaderRail(page, viewportName) {
+  const stageHeader = page.locator('[data-route-b-stage-header="true"]');
+  await stageHeader.waitFor({ state: "visible", timeout: 10000 });
+  const stageHeaderClass = (await stageHeader.getAttribute("class")) ?? "";
+  push(
+    (await stageHeader.getAttribute("data-route-b-stage-header-card-free")) === "true" &&
+      stageHeaderClass.includes("border-b") &&
+      !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(stageHeaderClass),
+    `${viewportName} stage header declares card-free shell`,
+    stageHeaderClass,
+  );
+
+  const headerRail = stageHeader.locator('[data-route-b-stage-header-rail="true"]');
+  await headerRail.waitFor({ state: "visible", timeout: 10000 });
+  const headerRailClass = (await headerRail.getAttribute("class")) ?? "";
+  const headerRailText = await headerRail.innerText({ timeout: 10000 });
+  push(
+    headerRailClass.includes("border-y") &&
+      headerRailClass.includes("bg-background") &&
+      headerRailText.includes("Route B") &&
+      headerRailText.includes("guarded-disabled") &&
+      !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(headerRailClass),
+    `${viewportName} stage header metadata is a flat rail`,
+    headerRailClass,
+  );
+  push(
+    (await stageHeader.locator('[data-slot="badge"], .group\\/badge').count()) === 0,
+    `${viewportName} stage header removes visible badge chips`,
+  );
+  await headerRail.getByRole("button", { name: "Route B 舞台摘要" }).click();
+  const summaryPopover = page.locator('[data-route-b-stage-header-summary-popover="true"]');
+  await summaryPopover.waitFor({ state: "visible", timeout: 10000 });
+  const summaryPopoverClass = (await summaryPopover.getAttribute("class")) ?? "";
+  const summaryPopoverText = await summaryPopover.innerText({ timeout: 10000 });
+  push(
+    (await summaryPopover.getAttribute("data-route-b-stage-header-summary-popover-card-free")) === "true" &&
+      summaryPopoverClass.includes("rounded-none") &&
+      summaryPopoverClass.includes("shadow-none") &&
+      summaryPopoverText.includes("角色") &&
+      summaryPopoverText.includes("關係") &&
+      summaryPopoverText.includes("狀態") &&
+      summaryPopoverText.includes("不呼叫 provider"),
+    `${viewportName} stage header summary popover is card-free`,
+    summaryPopoverClass,
+  );
+  push(!(await hasHorizontalOverflow(page)), `${viewportName} stage header summary has no horizontal overflow`);
+  await clearPointerState(page);
+  await page.screenshot({
+    path: resolve(screenshotDir, `route-b-session-stage-header-summary-${viewportName}.png`),
+    fullPage: true,
+  });
+  await page.keyboard.press("Escape");
+  await summaryPopover.waitFor({ state: "hidden", timeout: 10000 });
 }
 
 async function assertRelationshipStageMapSurface(page, viewportName) {

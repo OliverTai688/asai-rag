@@ -63,6 +63,11 @@ function checkStageMapSourceMarkers() {
     "RouteBStageGraph",
     "Relationship Stage Map",
     "客戶關係舞台",
+    "data-route-b-stage-header=\"true\"",
+    "data-route-b-stage-header-card-free=\"true\"",
+    "data-route-b-stage-header-rail=\"true\"",
+    "data-route-b-stage-header-summary-popover=\"true\"",
+    "data-route-b-stage-header-summary-popover-card-free=\"true\"",
     "data-route-b-stage-workspace=\"single-surface\"",
     "data-route-b-stage-lane-browser=\"true\"",
     "data-route-b-stage-lane={stageLane.toLowerCase()}",
@@ -292,6 +297,10 @@ function checkSessionUiProofCommand() {
     "composer settings opens scoped controls popover",
     "comment settings opens scoped controls popover",
     "Route B session UI proof writes no fake AiUsageLog",
+    "stage header declares card-free shell",
+    "stage header metadata is a flat rail",
+    "stage header removes visible badge chips",
+    "stage header summary popover is card-free",
   ];
 
   for (const marker of requiredMarkers) {

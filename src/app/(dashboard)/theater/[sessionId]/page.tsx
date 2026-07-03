@@ -894,7 +894,11 @@ function RouteBSessionStage({
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-88px)] w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
-      <header className="grid gap-4 border-b border-hairline pb-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+      <header
+        className="grid gap-4 border-b border-hairline pb-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
+        data-route-b-stage-header="true"
+        data-route-b-stage-header-card-free="true"
+      >
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/theater"
@@ -911,15 +915,69 @@ function RouteBSessionStage({
               <h1 className="truncate text-xl font-semibold tracking-tight text-ink">
                 {focusCharacter ? `${focusCharacter.displayName} 的多角色劇場` : "多角色劇場舞台"}
               </h1>
-              <Badge variant="outline" className="rounded-full">Route B</Badge>
-              <Badge variant="outline" className="rounded-full">guarded-disabled</Badge>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {snapshot.characters.length} 位角色・{relationships.length} 條關係・{snapshot.scene.statePatchCount} 個狀態更新
-              {meetingSignalGrounding ? `・${meetingSignalGrounding.cardCount} 個會議訊號` : ""}
-              {familyProfileGrounding ? `・${familyProfileGrounding.fieldCount} 個人物欄位` : ""}
-              {relationshipEdgeShadowGrounding ? `・${relationshipEdgeShadowGrounding.candidateEdgeCount} 條 edge readiness` : ""}
-            </p>
+            <div
+              className="mt-2 flex w-fit max-w-full items-center gap-2 border-y border-hairline bg-background py-1.5 pr-1 text-xs text-muted-foreground"
+              data-route-b-stage-header-rail="true"
+            >
+              <span className="font-semibold text-ink" data-route-b-stage-header-mode="route-b">Route B</span>
+              <span data-route-b-stage-header-provider="guarded-disabled">guarded-disabled</span>
+              <span className="tabular-nums">{snapshot.characters.length} 角色</span>
+              <Popover>
+                <PopoverTrigger
+                  type="button"
+                  aria-label="Route B 舞台摘要"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-route-b-stage-header-summary-trigger="true"
+                >
+                  <Info className="h-4 w-4" />
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                  data-route-b-stage-header-summary-popover="true"
+                  data-route-b-stage-header-summary-popover-card-free="true"
+                >
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Stage Summary</p>
+                      <h2 className="mt-1 text-sm font-semibold text-ink">Route B guarded-disabled</h2>
+                    </div>
+                    <div className="grid grid-cols-3 border-y border-hairline text-center text-[10px] text-muted-foreground tabular-nums">
+                      <span className="border-r border-hairline px-2 py-2">
+                        <span className="block font-mono text-sm font-semibold text-ink">{snapshot.characters.length}</span>
+                        角色
+                      </span>
+                      <span className="border-r border-hairline px-2 py-2">
+                        <span className="block font-mono text-sm font-semibold text-ink">{relationships.length}</span>
+                        關係
+                      </span>
+                      <span className="px-2 py-2">
+                        <span className="block font-mono text-sm font-semibold text-ink">{snapshot.scene.statePatchCount}</span>
+                        狀態
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 border-y border-hairline text-center text-[10px] text-muted-foreground tabular-nums">
+                      <span className="border-r border-hairline px-2 py-2">
+                        <span className="block font-mono text-sm font-semibold text-ink">{meetingSignalGrounding?.cardCount ?? 0}</span>
+                        會議
+                      </span>
+                      <span className="border-r border-hairline px-2 py-2">
+                        <span className="block font-mono text-sm font-semibold text-ink">{familyProfileGrounding?.fieldCount ?? 0}</span>
+                        人物欄位
+                      </span>
+                      <span className="px-2 py-2">
+                        <span className="block font-mono text-sm font-semibold text-ink">{relationshipEdgeShadowGrounding?.candidateEdgeCount ?? 0}</span>
+                        edge
+                      </span>
+                    </div>
+                    <p className="border-y border-hairline py-2 text-[11px] leading-5 text-muted-foreground">
+                      不呼叫 provider、不寫 CRM 既成事實；舞台資訊只來自交接包與已保存 Route B 狀態。
+                    </p>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
           </div>
         </div>
 
