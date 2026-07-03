@@ -3796,24 +3796,51 @@ function RouteBFeedbackReviewPanel({
                     className="border-y border-hairline py-3"
                     data-route-b-feedback-perspective-detail-card-free="true"
                   >
-                    <h4 className="text-sm font-semibold text-ink">{selectedPerspective.label}</h4>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h4 className="min-w-0 text-sm font-semibold text-ink">{selectedPerspective.label}</h4>
+                      <Popover>
+                        <PopoverTrigger
+                          type="button"
+                          aria-label="Route B feedback perspective proof"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          data-route-b-feedback-perspective-proof-trigger="true"
+                        >
+                          <Info className="h-4 w-4" />
+                        </PopoverTrigger>
+                        <PopoverContent
+                          align="end"
+                          className="max-h-[min(70vh,520px)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                          data-route-b-feedback-perspective-proof-popover="true"
+                          data-route-b-feedback-perspective-proof-popover-card-free="true"
+                        >
+                          <div className="space-y-3">
+                            <div>
+                              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                                Perspective Proof
+                              </p>
+                              <h4 className="mt-1 text-sm font-semibold text-ink">{selectedPerspective.label}</h4>
+                            </div>
+                            <div
+                              data-route-b-feedback-perspective-evidence-rail="true"
+                              data-route-b-feedback-detail-evidence-card-free="true"
+                              data-route-b-feedback-perspective-evidence-surface="popover-inline-metrics"
+                            >
+                              <RouteBInlineMetricRail
+                                ariaLabel="Route B 五視角佐證摘要"
+                                metrics={selectedPerspective.evidenceBasis.map((item) => ({
+                                  label: item.label,
+                                  value: item.count,
+                                }))}
+                              />
+                            </div>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                    </div>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">{selectedPerspective.observation}</p>
                     <div className="mt-3 grid gap-2 text-xs leading-5 text-muted-foreground">
                       <ContextLine label="move" value={selectedPerspective.advisorMove} />
                       <ContextLine label="risk" value={selectedPerspective.riskOrUnknown} />
-                    </div>
-                    <div
-                      className="mt-3"
-                      data-route-b-feedback-perspective-evidence-rail="true"
-                      data-route-b-feedback-detail-evidence-card-free="true"
-                    >
-                      <RouteBInlineMetricRail
-                        ariaLabel="Route B 五視角佐證摘要"
-                        metrics={selectedPerspective.evidenceBasis.map((item) => ({
-                          label: item.label,
-                          value: item.count,
-                        }))}
-                      />
                     </div>
                   </article>
                 ) : (

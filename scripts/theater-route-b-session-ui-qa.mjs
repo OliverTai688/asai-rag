@@ -1408,21 +1408,56 @@ async function assertStageViewport(browser, viewportName, viewport) {
               '[data-route-b-feedback-perspective-detail-card-free="true"]',
             );
             await perspectiveDetail.waitFor({ state: "visible", timeout: 10000 });
-            const perspectiveEvidenceRail = perspectiveDetail.locator(
+            push(
+              (await perspectiveDetail.locator('[data-route-b-feedback-perspective-proof-trigger="true"]').count()) === 1 &&
+                (await perspectiveDetail.locator('[data-route-b-feedback-perspective-evidence-rail="true"]').count()) === 0,
+              `${viewportName} feedback perspective detail collapses evidence into proof icon`,
+            );
+            push(
+              (await perspectiveDetail
+                .locator(
+                  '[data-slot="badge"], [class*="rounded-full"][class*="border"]:not([data-route-b-feedback-perspective-proof-trigger="true"])',
+                )
+                .count()) === 0,
+              `${viewportName} feedback perspective detail avoids badge clusters`,
+            );
+            const perspectiveProofTrigger = perspectiveDetail.locator('[data-route-b-feedback-perspective-proof-trigger="true"]');
+            await perspectiveProofTrigger.click();
+            const perspectiveProofPopover = page.locator('[data-route-b-feedback-perspective-proof-popover="true"]');
+            await perspectiveProofPopover.waitFor({ state: "visible", timeout: 10000 });
+            const perspectiveProofPopoverClass = (await perspectiveProofPopover.getAttribute("class")) ?? "";
+            push(
+              (await perspectiveProofPopover.getAttribute("data-route-b-feedback-perspective-proof-popover-card-free")) === "true" &&
+                perspectiveProofPopoverClass.includes("rounded-none") &&
+                perspectiveProofPopoverClass.includes("shadow-none") &&
+                !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(perspectiveProofPopoverClass),
+              `${viewportName} feedback perspective proof popover is card-free`,
+              perspectiveProofPopoverClass,
+            );
+            const perspectiveEvidenceRail = perspectiveProofPopover.locator(
               '[data-route-b-feedback-perspective-evidence-rail="true"]',
             );
             const perspectiveEvidenceRailClass = (await perspectiveEvidenceRail.getAttribute("class")) ?? "";
             push(
               (await perspectiveEvidenceRail.getAttribute("data-route-b-feedback-detail-evidence-card-free")) === "true" &&
+                (await perspectiveEvidenceRail.getAttribute("data-route-b-feedback-perspective-evidence-surface")) === "popover-inline-metrics" &&
                 (await perspectiveEvidenceRail.locator('[data-route-b-inline-metrics="true"]').count()) === 1 &&
                 !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(perspectiveEvidenceRailClass),
-              `${viewportName} feedback perspective detail evidence uses inline metric rail`,
+              `${viewportName} feedback perspective proof popover uses inline metric rail`,
               perspectiveEvidenceRailClass,
             );
             push(
-              (await perspectiveDetail.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"]').count()) === 0,
-              `${viewportName} feedback perspective detail avoids badge clusters`,
+              (await perspectiveProofPopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0 &&
+                !(await hasElementHorizontalOverflow(perspectiveProofPopover)),
+              `${viewportName} feedback perspective proof popover avoids card chrome and overflow`,
             );
+            await clearPointerState(page);
+            await page.screenshot({
+              path: resolve(screenshotDir, `route-b-session-stage-feedback-perspective-proof-popover-${viewportName}.png`),
+              fullPage: true,
+            });
+            await perspectiveProofTrigger.click();
+            await perspectiveProofPopover.waitFor({ state: "hidden", timeout: 10000 });
             push(
               !(await hasElementHorizontalOverflow(perspectiveDetail)),
               `${viewportName} feedback perspective detail has no internal horizontal overflow`,
