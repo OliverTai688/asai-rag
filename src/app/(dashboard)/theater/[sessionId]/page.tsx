@@ -2071,23 +2071,21 @@ function RouteBSevereRedLineWarningPanel({
 
             {selectedWarning ? (
               <article
-                className="border-y border-hairline py-3"
+                className="flex justify-end border-y border-hairline py-2"
                 data-route-b-red-line-selected-rule="true"
                 data-route-b-red-line-selected-rule-card-free="true"
+                data-route-b-red-line-selected-rule-surface="command-rail"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Selected Rule
-                    </p>
-                    <h3 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h3>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
+                <div
+                  className="flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+                  data-route-b-red-line-selected-rule-command-rail="icon-rail"
+                  data-route-b-red-line-selected-rule-command-rail-card-free="true"
+                >
                     <Popover>
                       <PopoverTrigger
                         type="button"
                         aria-label="Route B red-line selected rule proof"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         data-route-b-red-line-selected-rule-proof-trigger="true"
                       >
                         <Info className="h-4 w-4" />
@@ -2104,6 +2102,12 @@ function RouteBSevereRedLineWarningPanel({
                               Rule Proof
                             </p>
                             <h4 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h4>
+                            <p
+                              className="mt-2 text-xs leading-5 text-muted-foreground"
+                              data-route-b-red-line-selected-rule-reminder-proof="true"
+                            >
+                              {selectedWarning.advisorReminder}
+                            </p>
                           </div>
                           <div
                             className="divide-y divide-hairline border-y border-hairline"
@@ -2139,72 +2143,64 @@ function RouteBSevereRedLineWarningPanel({
                         </div>
                       </PopoverContent>
                     </Popover>
-                  </div>
-                </div>
-
-                <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                  {selectedWarning.advisorReminder}
-                </p>
-
-                {selectedActionCard ? (
-                  <div
-                    className="mt-3 flex justify-end border-y border-hairline py-2"
-                    data-route-b-red-line-action-popover="true"
-                  >
-                    <Popover>
-                      <PopoverTrigger
-                        aria-label={`調整 ${selectedWarning.label} 紅線處置狀態`}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        title="調整紅線處置"
-                        type="button"
-                      >
-                        <SlidersHorizontal className="h-4 w-4" />
-                      </PopoverTrigger>
-                      <PopoverContent
-                        align="end"
-                        className="max-h-[min(70vh,520px)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
-                        data-route-b-red-line-action-popover-content="true"
-                        data-route-b-red-line-action-popover-content-card-free="true"
-                      >
-                        <div className="space-y-3">
-                          <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                              Red-line action
-                            </p>
-                            <h4 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h4>
-                          </div>
-                          <div
-                            className="divide-y divide-hairline border-y border-hairline"
-                            aria-label="Route B 紅線處置狀態"
-                            data-route-b-red-line-action-row-list="true"
-                            data-route-b-red-line-action-row-list-card-free="true"
-                            data-route-b-red-line-action-row-list-surface="popover-row-list"
+                    {selectedActionCard ? (
+                      <div data-route-b-red-line-action-popover="true">
+                        <Popover>
+                          <PopoverTrigger
+                            aria-label={`調整 ${selectedWarning.label} 紅線處置狀態`}
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            data-route-b-red-line-action-trigger="true"
+                            title="調整紅線處置"
+                            type="button"
                           >
-                            {selectedActionCard.options.map((option) => (
-                              <button
-                                key={`${selectedWarning.id}-${option.state}`}
-                                type="button"
-                                aria-label={`${selectedWarning.label}：${option.label}`}
-                                aria-pressed={selectedState === option.state}
-                                onClick={() => onActionStateChange(selectedWarning.id, option.state)}
-                                className={cn(
-                                  "w-full px-2 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                  selectedState === option.state
-                                    ? "bg-ink text-paper"
-                                    : "bg-paper text-muted-foreground hover:bg-muted/40 hover:text-ink",
-                                )}
-                                data-route-b-red-line-action-row="true"
+                            <SlidersHorizontal className="h-4 w-4" />
+                          </PopoverTrigger>
+                          <PopoverContent
+                            align="end"
+                            className="max-h-[min(70vh,520px)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                            data-route-b-red-line-action-popover-content="true"
+                            data-route-b-red-line-action-popover-content-card-free="true"
+                          >
+                            <div className="space-y-3">
+                              <div>
+                                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                                  Red-line action
+                                </p>
+                                <h4 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h4>
+                              </div>
+                              <div
+                                className="divide-y divide-hairline border-y border-hairline"
+                                aria-label="Route B 紅線處置狀態"
+                                data-route-b-red-line-action-row-list="true"
+                                data-route-b-red-line-action-row-list-card-free="true"
+                                data-route-b-red-line-action-row-list-surface="popover-row-list"
                               >
-                                <span className="block text-xs font-semibold">{option.label}</span>
-                                <span className="mt-1 block text-[11px] leading-5 opacity-80">{option.summary}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                ) : null}
+                                {selectedActionCard.options.map((option) => (
+                                  <button
+                                    key={`${selectedWarning.id}-${option.state}`}
+                                    type="button"
+                                    aria-label={`${selectedWarning.label}：${option.label}`}
+                                    aria-pressed={selectedState === option.state}
+                                    onClick={() => onActionStateChange(selectedWarning.id, option.state)}
+                                    className={cn(
+                                      "w-full px-2 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                      selectedState === option.state
+                                        ? "bg-ink text-paper"
+                                        : "bg-paper text-muted-foreground hover:bg-muted/40 hover:text-ink",
+                                    )}
+                                    data-route-b-red-line-action-row="true"
+                                  >
+                                    <span className="block text-xs font-semibold">{option.label}</span>
+                                    <span className="mt-1 block text-[11px] leading-5 opacity-80">{option.summary}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+                    ) : null}
+                </div>
 
               </article>
             ) : null}

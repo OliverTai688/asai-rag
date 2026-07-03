@@ -2452,11 +2452,34 @@ async function assertStageViewport(browser, viewportName, viewport) {
           (await selectedRuleDetail.count()) === 1,
           `${viewportName} red-line browser expands only the selected rule detail`,
         );
+        const selectedRuleCommandRail = selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-command-rail="icon-rail"]');
+        const selectedRuleCommandRailClass = (await selectedRuleCommandRail.getAttribute("class")) ?? "";
         const selectedRuleDetailText = await selectedRuleDetail.innerText({ timeout: 10000 });
         push(
-          selectedRuleDetailText.includes("代簽") &&
-            selectedRuleDetailText.includes("嚴重紅線只作演練提醒"),
-          `${viewportName} red-line selected rule keeps rule context visible`,
+          (await selectedRuleDetail.getAttribute("data-route-b-red-line-selected-rule-surface")) === "command-rail" &&
+            (await selectedRuleCommandRail.getAttribute("data-route-b-red-line-selected-rule-command-rail")) === "icon-rail" &&
+            (await selectedRuleCommandRail.getAttribute("data-route-b-red-line-selected-rule-command-rail-card-free")) === "true" &&
+            selectedRuleCommandRailClass.includes("border-y") &&
+            selectedRuleCommandRailClass.includes("bg-background") &&
+            (await selectedRuleCommandRail.locator('[data-route-b-red-line-selected-rule-proof-trigger="true"]').count()) === 1 &&
+            (await selectedRuleCommandRail.locator('[data-route-b-red-line-action-trigger="true"]').count()) === 1 &&
+            !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-card/.test(selectedRuleCommandRailClass),
+          `${viewportName} red-line selected rule collapses proof and action into one icon command rail`,
+          selectedRuleCommandRailClass,
+        );
+        push(
+          ![
+            "Selected Rule",
+            "代簽",
+            "嚴重紅線只作演練提醒",
+            "WATCHING",
+            "EVIDENCE_NEEDED",
+            "NOT_APPLICABLE",
+            "ESCALATE",
+            "Action State",
+          ].some((value) => selectedRuleDetailText.includes(value)),
+          `${viewportName} red-line selected rule command rail hides duplicated context and state proof`,
+          selectedRuleDetailText,
         );
         const selectedRuleProofTrigger = selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-proof-trigger="true"]');
         push(
@@ -2483,6 +2506,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           const selectedRuleProofPopover = page.locator('[data-route-b-red-line-selected-rule-proof-popover="true"]');
           await selectedRuleProofPopover.waitFor({ state: "visible", timeout: 10000 });
           const selectedRuleProofPopoverClass = (await selectedRuleProofPopover.getAttribute("class")) ?? "";
+          const selectedRuleProofPopoverText = await selectedRuleProofPopover.innerText({ timeout: 10000 });
           push(
             (await selectedRuleProofPopover.getAttribute("data-route-b-red-line-selected-rule-proof-popover-card-free")) === "true" &&
               selectedRuleProofPopoverClass.includes("rounded-none") &&
@@ -2490,6 +2514,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
               !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(selectedRuleProofPopoverClass),
             `${viewportName} red-line selected rule proof popover is card-free`,
             selectedRuleProofPopoverClass,
+          );
+          push(
+            (await selectedRuleProofPopover.locator('[data-route-b-red-line-selected-rule-reminder-proof="true"]').count()) === 1 &&
+              selectedRuleProofPopoverText.includes("代簽") &&
+              selectedRuleProofPopoverText.includes("嚴重紅線只作演練提醒"),
+            `${viewportName} red-line selected rule proof popover preserves rule context and advisor reminder`,
+            selectedRuleProofPopoverText,
           );
           const selectedRuleSignalRows = selectedRuleProofPopover.locator('[data-route-b-red-line-selected-rule-signal-row-list="true"]');
           const selectedRuleSignalRowsClass = (await selectedRuleSignalRows.getAttribute("class")) ?? "";
@@ -2550,7 +2581,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
             ),
             `${viewportName} red-line action rail hides state proof until popover opens`,
           );
-          await actionPopover.getByRole("button").click();
+          const actionTrigger = actionPopover.locator('[data-route-b-red-line-action-trigger="true"]');
+          push((await actionTrigger.count()) === 1, `${viewportName} red-line action trigger is a single icon`);
+          await actionTrigger.click();
           const actionPopoverContent = page.locator('[data-route-b-red-line-action-popover-content="true"]');
           await actionPopoverContent.waitFor({ state: "visible", timeout: 10000 });
           const actionPopoverContentClass = (await actionPopoverContent.getAttribute("class")) ?? "";
@@ -2580,7 +2613,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             path: resolve(screenshotDir, `route-b-session-stage-red-line-action-popover-${viewportName}.png`),
             fullPage: true,
           });
-          await actionPopover.getByRole("button").click();
+          await actionTrigger.click();
           await actionPopoverContent.waitFor({ state: "hidden", timeout: 10000 });
         }
       }
