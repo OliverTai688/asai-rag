@@ -943,33 +943,21 @@ function RouteBSessionStage({
                       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Stage Summary</p>
                       <h2 className="mt-1 text-sm font-semibold text-ink">Route B guarded-disabled</h2>
                     </div>
-                    <div className="grid grid-cols-3 border-y border-hairline text-center text-[10px] text-muted-foreground tabular-nums">
-                      <span className="border-r border-hairline px-2 py-2">
-                        <span className="block font-mono text-sm font-semibold text-ink">{snapshot.characters.length}</span>
-                        角色
-                      </span>
-                      <span className="border-r border-hairline px-2 py-2">
-                        <span className="block font-mono text-sm font-semibold text-ink">{relationships.length}</span>
-                        關係
-                      </span>
-                      <span className="px-2 py-2">
-                        <span className="block font-mono text-sm font-semibold text-ink">{snapshot.scene.statePatchCount}</span>
-                        狀態
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-3 border-y border-hairline text-center text-[10px] text-muted-foreground tabular-nums">
-                      <span className="border-r border-hairline px-2 py-2">
-                        <span className="block font-mono text-sm font-semibold text-ink">{meetingSignalGrounding?.cardCount ?? 0}</span>
-                        會議
-                      </span>
-                      <span className="border-r border-hairline px-2 py-2">
-                        <span className="block font-mono text-sm font-semibold text-ink">{familyProfileGrounding?.fieldCount ?? 0}</span>
-                        人物欄位
-                      </span>
-                      <span className="px-2 py-2">
-                        <span className="block font-mono text-sm font-semibold text-ink">{relationshipEdgeShadowGrounding?.candidateEdgeCount ?? 0}</span>
-                        edge
-                      </span>
+                    <div
+                      data-route-b-stage-header-summary-metrics="inline-rail"
+                      data-route-b-stage-header-summary-metrics-card-free="true"
+                    >
+                      <RouteBInlineMetricRail
+                        ariaLabel="Route B 舞台摘要指標"
+                        metrics={[
+                          { label: "角色", value: snapshot.characters.length },
+                          { label: "關係", value: relationships.length },
+                          { label: "狀態", value: snapshot.scene.statePatchCount },
+                          { label: "會議", value: meetingSignalGrounding?.cardCount ?? 0 },
+                          { label: "人物欄位", value: familyProfileGrounding?.fieldCount ?? 0 },
+                          { label: "edge", value: relationshipEdgeShadowGrounding?.candidateEdgeCount ?? 0 },
+                        ]}
+                      />
                     </div>
                     <p className="border-y border-hairline py-2 text-[11px] leading-5 text-muted-foreground">
                       不呼叫 provider、不寫 CRM 既成事實；舞台資訊只來自交接包與已保存 Route B 狀態。

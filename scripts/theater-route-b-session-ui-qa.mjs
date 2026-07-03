@@ -2019,9 +2019,27 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
       summaryPopoverText.includes("角色") &&
       summaryPopoverText.includes("關係") &&
       summaryPopoverText.includes("狀態") &&
+      summaryPopoverText.includes("會議") &&
+      summaryPopoverText.includes("人物欄位") &&
+      summaryPopoverText.includes("edge") &&
       summaryPopoverText.includes("不呼叫 provider"),
     `${viewportName} stage header summary popover is card-free`,
     summaryPopoverClass,
+  );
+  const summaryMetricRailWrapper = summaryPopover.locator('[data-route-b-stage-header-summary-metrics="inline-rail"]');
+  await summaryMetricRailWrapper.waitFor({ state: "visible", timeout: 10000 });
+  push(
+    (await summaryMetricRailWrapper.getAttribute("data-route-b-stage-header-summary-metrics-card-free")) === "true" &&
+      (await summaryMetricRailWrapper.locator('[data-route-b-inline-metrics="true"]').count()) === 1,
+    `${viewportName} stage header summary uses one inline metric rail`,
+  );
+  push(
+    (await summaryPopover.locator('[class*="grid-cols-3"]').count()) === 0,
+    `${viewportName} stage header summary removes mini metric grids`,
+  );
+  push(
+    !(await hasElementHorizontalOverflow(summaryMetricRailWrapper)),
+    `${viewportName} stage header summary metric rail has no internal horizontal overflow`,
   );
   push(!(await hasHorizontalOverflow(page)), `${viewportName} stage header summary has no horizontal overflow`);
   await clearPointerState(page);

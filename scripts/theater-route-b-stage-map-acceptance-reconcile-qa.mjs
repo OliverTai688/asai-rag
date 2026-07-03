@@ -68,6 +68,8 @@ function checkStageMapSourceMarkers() {
     "data-route-b-stage-header-rail=\"true\"",
     "data-route-b-stage-header-summary-popover=\"true\"",
     "data-route-b-stage-header-summary-popover-card-free=\"true\"",
+    "data-route-b-stage-header-summary-metrics=\"inline-rail\"",
+    "data-route-b-stage-header-summary-metrics-card-free=\"true\"",
     "data-route-b-stage-workspace=\"single-surface\"",
     "data-route-b-stage-lane-browser=\"true\"",
     "data-route-b-stage-lane={stageLane.toLowerCase()}",
@@ -449,6 +451,9 @@ function checkSessionUiProofCommand() {
     "stage header metadata is a flat rail",
     "stage header removes visible badge chips",
     "stage header summary popover is card-free",
+    "stage header summary uses one inline metric rail",
+    "stage header summary removes mini metric grids",
+    "stage header summary metric rail has no internal horizontal overflow",
   ];
 
   for (const marker of requiredMarkers) {
