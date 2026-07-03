@@ -3947,23 +3947,55 @@ function RouteBFeedbackReviewPanel({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <h4 className="min-w-0 text-sm font-semibold text-ink break-words">{selectedRedLine.label}</h4>
-                      <span
-                        className="max-w-full shrink-0 border-y border-hairline bg-background px-2 py-1 text-left text-[11px] font-semibold leading-5 text-muted-foreground"
-                        data-route-b-feedback-red-line-detail-status-rail="true"
-                        data-route-b-feedback-detail-status-card-free="true"
-                      >
-                        {selectedRedLine.severity}・{selectedRedLine.status}
-                      </span>
+                      <Popover>
+                        <PopoverTrigger
+                          type="button"
+                          aria-label="Route B feedback red-line proof"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          data-route-b-feedback-red-line-proof-trigger="true"
+                        >
+                          <Info className="h-4 w-4" />
+                        </PopoverTrigger>
+                        <PopoverContent
+                          align="end"
+                          className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                          data-route-b-feedback-red-line-proof-popover="true"
+                          data-route-b-feedback-red-line-proof-popover-card-free="true"
+                        >
+                          <div className="space-y-3">
+                            <div>
+                              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                                Red-line Proof
+                              </p>
+                              <h4 className="mt-1 text-sm font-semibold text-ink">{selectedRedLine.label}</h4>
+                            </div>
+                            <div
+                              className="divide-y divide-hairline border-y border-hairline text-xs text-muted-foreground"
+                              data-route-b-feedback-red-line-proof="true"
+                            >
+                              {[
+                                { label: "Severity", value: selectedRedLine.severity },
+                                { label: "Status", value: selectedRedLine.status },
+                                { label: "Advisor action", value: selectedRedLine.actionContext?.state ?? "none" },
+                                { label: "Reason code", value: selectedRedLine.actionContext?.advisorReasonCode ?? "none" },
+                                { label: "Legal advice", value: "false" },
+                                { label: "Formal finding", value: "false" },
+                                { label: "Writes CRM fact", value: "false" },
+                                { label: "Notification", value: "false" },
+                              ].map((item) => (
+                                <div key={item.label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3 py-2">
+                                  <span className="min-w-0 break-words text-muted-foreground">{item.label}</span>
+                                  <span className="min-w-0 break-all text-right font-semibold text-ink">{item.value}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
                     </div>
                     <p className="mt-2 text-xs leading-5 text-muted-foreground">
                       {selectedRedLine.notApplicableReason ?? selectedRedLine.evidenceBasis}
                     </p>
-                    {selectedRedLine.actionContext ? (
-                      <p className="mt-3 border-y border-hairline py-2 text-xs leading-5 text-muted-foreground">
-                        advisor action: {selectedRedLine.actionContext.state} / {selectedRedLine.actionContext.advisorReasonCode};
-                        no legal advice, no formal finding, no CRM fact, no notification.
-                      </p>
-                    ) : null}
                   </article>
                 ) : (
                   <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">

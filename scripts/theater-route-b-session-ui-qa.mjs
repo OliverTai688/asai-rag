@@ -1527,22 +1527,72 @@ async function assertStageViewport(browser, viewportName, viewport) {
               '[data-route-b-feedback-red-line-detail-card-free="true"]',
             );
             await redLineDetail.waitFor({ state: "visible", timeout: 10000 });
-            const redLineStatusRail = redLineDetail.locator(
-              '[data-route-b-feedback-red-line-detail-status-rail="true"]',
-            );
-            const redLineStatusRailClass = (await redLineStatusRail.getAttribute("class")) ?? "";
+            const redLineDetailText = await redLineDetail.innerText({ timeout: 10000 });
             push(
-              (await redLineStatusRail.getAttribute("data-route-b-feedback-detail-status-card-free")) === "true" &&
-                redLineStatusRailClass.includes("border-y") &&
-                redLineStatusRailClass.includes("bg-background") &&
-                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(redLineStatusRailClass),
-              `${viewportName} feedback red-line detail status uses flat rail`,
-              redLineStatusRailClass,
+              redLineDetailText.includes("代簽") &&
+                redLineDetailText.includes("嚴重項可即時提示") &&
+                redLineDetailText.includes("需依公司流程確認證據"),
+              `${viewportName} feedback red-line detail keeps finding context visible`,
             );
             push(
-              (await redLineDetail.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"]').count()) === 0,
+              (await redLineDetail.locator('[data-route-b-feedback-red-line-proof-trigger="true"]').count()) === 1 &&
+                (await redLineDetail.locator('[data-route-b-feedback-red-line-detail-status-rail="true"]').count()) === 0,
+              `${viewportName} feedback red-line detail collapses proof into icon`,
+            );
+            push(
+              (await redLineDetail
+                .locator(
+                  '[data-slot="badge"], [class*="rounded-full"][class*="border"]:not([data-route-b-feedback-red-line-proof-trigger="true"])',
+                )
+                .count()) === 0,
               `${viewportName} feedback red-line detail avoids badge clusters`,
             );
+            const redLineProofTrigger = redLineDetail.locator('[data-route-b-feedback-red-line-proof-trigger="true"]');
+            await redLineProofTrigger.click();
+            const redLineProofPopover = page.locator('[data-route-b-feedback-red-line-proof-popover="true"]');
+            await redLineProofPopover.waitFor({ state: "visible", timeout: 10000 });
+            const redLineProofPopoverClass = (await redLineProofPopover.getAttribute("class")) ?? "";
+            push(
+              (await redLineProofPopover.getAttribute("data-route-b-feedback-red-line-proof-popover-card-free")) === "true" &&
+                redLineProofPopoverClass.includes("rounded-none") &&
+                redLineProofPopoverClass.includes("shadow-none") &&
+                !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(redLineProofPopoverClass),
+              `${viewportName} feedback red-line proof popover is card-free`,
+              redLineProofPopoverClass,
+            );
+            const redLineProof = redLineProofPopover.locator('[data-route-b-feedback-red-line-proof="true"]');
+            const redLineProofText = await redLineProof.innerText({ timeout: 10000 });
+            push(
+              [
+                "Severity",
+                "Status",
+                "Advisor action",
+                "Reason code",
+                "Legal advice",
+                "Formal finding",
+                "Writes CRM fact",
+                "Notification",
+              ].every((label) => redLineProofText.includes(label)),
+              `${viewportName} feedback red-line proof popover preserves action-context fields`,
+            );
+            push(
+              ["SEVERE", "NEEDS_REVIEW", "ESCALATE", "ESCALATION_REQUESTED", "false"].every((value) =>
+                redLineProofText.includes(value),
+              ),
+              `${viewportName} feedback red-line proof popover preserves seeded proof values`,
+            );
+            push(
+              (await redLineProofPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
+                !(await hasElementHorizontalOverflow(redLineProofPopover)),
+              `${viewportName} feedback red-line proof popover avoids card chrome and overflow`,
+            );
+            await clearPointerState(page);
+            await page.screenshot({
+              path: resolve(screenshotDir, `route-b-session-stage-feedback-red-line-proof-popover-${viewportName}.png`),
+              fullPage: true,
+            });
+            await redLineProofTrigger.click();
+            await redLineProofPopover.waitFor({ state: "hidden", timeout: 10000 });
             push(
               !(await hasElementHorizontalOverflow(redLineDetail)),
               `${viewportName} feedback red-line detail has no internal horizontal overflow`,
