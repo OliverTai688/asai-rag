@@ -1705,13 +1705,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const feedbackBoundaryText = await feedbackBoundaryProof.innerText({ timeout: 10000 });
             push(
               [
-                "Provider call",
-                "AiUsageLog",
-                "Writes CRM fact",
-                "Total score",
-                "Red-line action source",
-                "Edge shadow source",
-                "Family profile source",
+                "AI 呼叫嘗試",
+                "回覆紀錄",
+                "寫入 CRM 事實",
+                "總分",
+                "紅線處置來源",
+                "關係候選來源",
+                "人物脈絡來源",
               ].every((label) => feedbackBoundaryText.includes(label)),
               `${viewportName} feedback boundary proof popover preserves boundary fields`,
             );
@@ -1885,7 +1885,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 "ESCALATE",
                 "升級審閱",
                 "標示不適用",
-                "Action state",
+                "處置狀態",
                 "Status",
               ].some((value) => feedbackRedLineRowsText.includes(value)),
               `${viewportName} feedback red-line selector hides status proof text`,
@@ -1932,14 +1932,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const redLineProofText = await redLineProof.innerText({ timeout: 10000 });
             push(
               [
-                "Severity",
-                "Status",
-                "Advisor action",
-                "Reason code",
-                "Legal advice",
-                "Formal finding",
-                "Writes CRM fact",
-                "Notification",
+                "嚴重度",
+                "狀態",
+                "顧問處置",
+                "原因代碼",
+                "法律建議",
+                "正式法遵處置",
+                "寫入 CRM 事實",
+                "通知",
               ].every((label) => redLineProofText.includes(label)),
               `${viewportName} feedback red-line proof popover preserves action-context fields`,
             );
@@ -2069,7 +2069,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             );
             push(
               (await complianceInnerBrowser.locator('[data-route-b-compliance-overview-boundary-proof="true"]').count()) === 0 &&
-                !["Source", "Provider call", "AiUsageLog"].some((label) =>
+                !["來源", "AI 呼叫嘗試", "回覆紀錄"].some((label) =>
                   complianceOverviewTextBeforeProof.includes(label),
                 ),
               `${viewportName} compliance overview hides boundary proof until popover opens`,
@@ -2098,11 +2098,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
               complianceOverviewProofPopoverClass,
             );
             push(
-              ["Source", "Provider call", "AiUsageLog"].every((label) =>
+              ["來源", "AI 呼叫嘗試", "回覆紀錄"].every((label) =>
                 complianceOverviewProofText.includes(label),
               ) &&
-                metricLineValue(complianceOverviewProofText, "Provider call") === "false" &&
-                metricLineValue(complianceOverviewProofText, "AiUsageLog") === "false",
+                metricLineValue(complianceOverviewProofText, "AI 呼叫嘗試") === "false" &&
+                metricLineValue(complianceOverviewProofText, "回覆紀錄") === "false",
               `${viewportName} compliance overview boundary proof popover preserves no-provider fields`,
               complianceOverviewProofText,
             );
@@ -2178,17 +2178,17 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const candidateBoundaryText = await candidateBoundaryProof.innerText({ timeout: 10000 });
             push(
               [
-                "Review status",
-                "Severity",
-                "Rule",
-                "Action state",
-                "Reason",
-                "Updated",
-                "Legal advice",
-                "Formal finding",
-                "Provider call",
-                "Writes CRM fact",
-                "Notification",
+                "審閱狀態",
+                "嚴重度",
+                "規則",
+                "處置狀態",
+                "原因",
+                "更新時間",
+                "法律建議",
+                "正式法遵處置",
+                "AI 呼叫嘗試",
+                "寫入 CRM 事實",
+                "通知",
               ].every((label) =>
                 candidateBoundaryText.includes(label),
               ),
@@ -2259,7 +2259,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               push(
                 secondCandidateText.includes("代墊") &&
                   secondCandidateText.includes("需要佐證") &&
-                  secondCandidateText.includes("不代表正式法遵處置"),
+                  secondCandidateText.includes("不代表正式案件處理"),
                 `${viewportName} compliance second candidate keeps evidence-needed summary visible`,
               );
               push(
@@ -2329,7 +2329,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             );
             push(
               (await complianceInnerBrowser.locator('[data-route-b-compliance-boundary-proof="true"]').count()) === 0 &&
-                !["Formal finding", "Real notification", "Writes CRM fact", "notification="].some((label) =>
+                !["正式法遵處置", "真實通知", "寫入 CRM 事實", "notification="].some((label) =>
                   complianceBoundaryTextBeforeProof.includes(label),
                 ),
               `${viewportName} compliance boundary hides proof until popover opens`,
@@ -2358,12 +2358,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
               complianceBoundaryProofPopoverClass,
             );
             push(
-              ["Formal finding", "Real notification", "Writes CRM fact"].every((label) =>
+              ["正式法遵處置", "真實通知", "寫入 CRM 事實"].every((label) =>
                 complianceBoundaryProofText.includes(label),
               ) &&
-                metricLineValue(complianceBoundaryProofText, "Formal finding") === "false" &&
-                metricLineValue(complianceBoundaryProofText, "Real notification") === "false" &&
-                metricLineValue(complianceBoundaryProofText, "Writes CRM fact") === "false",
+                metricLineValue(complianceBoundaryProofText, "正式法遵處置") === "false" &&
+                metricLineValue(complianceBoundaryProofText, "真實通知") === "false" &&
+                metricLineValue(complianceBoundaryProofText, "寫入 CRM 事實") === "false",
               `${viewportName} compliance boundary proof popover preserves disabled-write fields`,
               complianceBoundaryProofText,
             );
@@ -2445,32 +2445,32 @@ async function assertStageViewport(browser, viewportName, viewport) {
         );
         const redLineBoundaryProof = redLineBoundaryPopover.locator('[data-route-b-red-line-boundary-proof="true"]');
         const redLineBoundaryText = await redLineBoundaryProof.innerText({ timeout: 10000 });
-        const redLineRecordCount = Number(metricLineValue(redLineBoundaryText, "Persisted record count"));
-        const redLineLatestUpdated = metricLineValue(redLineBoundaryText, "Latest updated");
+        const redLineRecordCount = Number(metricLineValue(redLineBoundaryText, "已保存筆數"));
+        const redLineLatestUpdated = metricLineValue(redLineBoundaryText, "最近更新");
         push(
           [
-            "Workflow",
-            "Current persistence",
-            "Persisted record count",
-            "Latest updated",
-            "Provider call",
-            "AiUsageLog",
-            "Auto block",
-            "Formal finding",
+            "工作流",
+            "目前保存",
+            "已保存筆數",
+            "最近更新",
+            "AI 呼叫嘗試",
+            "回覆紀錄",
+            "自動阻擋",
+            "正式法遵處置",
           ].every((label) => redLineBoundaryText.includes(label)),
           `${viewportName} red-line boundary proof popover preserves workflow fields`,
         );
         push(
-          metricLineValue(redLineBoundaryText, "Workflow") === "route-b-severe-red-line-action-workflow" &&
-            metricLineValue(redLineBoundaryText, "Current persistence") === "owner-scoped-scene-state" &&
+          metricLineValue(redLineBoundaryText, "工作流") === "route-b-severe-red-line-action-workflow" &&
+            metricLineValue(redLineBoundaryText, "目前保存") === "owner-scoped-scene-state" &&
             Number.isFinite(redLineRecordCount) &&
             redLineRecordCount >= 2 &&
             redLineLatestUpdated !== "not-loaded" &&
             /^\d{4}-\d{2}-\d{2}T/.test(redLineLatestUpdated) &&
-            metricLineValue(redLineBoundaryText, "Provider call") === "false" &&
-            metricLineValue(redLineBoundaryText, "AiUsageLog") === "false" &&
-            metricLineValue(redLineBoundaryText, "Auto block") === "false" &&
-            metricLineValue(redLineBoundaryText, "Formal finding") === "false",
+            metricLineValue(redLineBoundaryText, "AI 呼叫嘗試") === "false" &&
+            metricLineValue(redLineBoundaryText, "回覆紀錄") === "false" &&
+            metricLineValue(redLineBoundaryText, "自動阻擋") === "false" &&
+            metricLineValue(redLineBoundaryText, "正式法遵處置") === "false",
           `${viewportName} red-line boundary proof popover preserves seeded persistence and no-provider values`,
           redLineBoundaryText,
         );
@@ -2568,8 +2568,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
             "需要佐證",
             "標示不適用",
             "升級審閱",
-            "Action state",
-            "Action label",
+            "處置狀態",
+            "處置標籤",
           ].some((value) => redLineRuleRowsText.includes(value)),
           `${viewportName} red-line rule selector row list hides state proof text`,
           redLineRuleRowsText,
@@ -2608,7 +2608,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             "EVIDENCE_NEEDED",
             "NOT_APPLICABLE",
             "ESCALATE",
-            "Action State",
+            "處置狀態",
           ].some((value) => selectedRuleDetailText.includes(value)),
           `${viewportName} red-line selected rule command rail hides duplicated context and state proof`,
           selectedRuleDetailText,
@@ -2670,16 +2670,16 @@ async function assertStageViewport(browser, viewportName, viewport) {
           );
           push(
             [
-              "Rule status",
-              "Severity",
-              "Detection",
-              "Action state",
-              "Action label",
-              "Evidence",
-              "Reason code",
-              "Evidence ref",
-              "Legal advice",
-              "Writes CRM fact",
+              "規則狀態",
+              "嚴重度",
+              "偵測方式",
+              "處置狀態",
+              "處置標籤",
+              "佐證要求",
+              "原因代碼",
+              "佐證參照",
+              "法律建議",
+              "寫入 CRM 事實",
             ].every((label) =>
               selectedRuleBoundaryText.includes(label),
             ),

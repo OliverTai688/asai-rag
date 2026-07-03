@@ -1867,6 +1867,12 @@ function routeBReviewStatusText(status: RouteBFeedbackReviewStatus | RouteBCompl
   return "尚未讀取";
 }
 
+function routeBComplianceCandidateReviewStatusLabel(status: string): string {
+  if (status === "CANDIDATE_REVIEW_REQUIRED") return "需要審閱";
+  if (status === "NEEDS_EVIDENCE") return "需要佐證";
+  return "待審閱";
+}
+
 function RouteBSevereRedLineWarningPanel({
   actionPersistence,
   actionStates,
@@ -1977,7 +1983,7 @@ function RouteBSevereRedLineWarningPanel({
                 <div className="space-y-3">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Workflow Boundary
+                      工作流邊界
                     </p>
                     <h4 className="mt-1 text-sm font-semibold text-ink">紅線處置邊界</h4>
                   </div>
@@ -1985,14 +1991,14 @@ function RouteBSevereRedLineWarningPanel({
                     className="grid gap-2 text-xs text-muted-foreground"
                     data-route-b-red-line-boundary-proof="true"
                   >
-                    <ContextLine label="Workflow" value={actionWorkflow.actionId} />
-                    <ContextLine label="Current persistence" value={actionWorkflow.persistenceEnvelope.currentPersistence} />
-                    <ContextLine label="Persisted record count" value={String(actionPersistence?.recordCount ?? 0)} />
-                    <ContextLine label="Latest updated" value={persistedAt ?? "not-loaded"} />
-                    <ContextLine label="Provider call" value={String(warningPreview.providerBoundary.providerCallAttempted)} />
-                    <ContextLine label="AiUsageLog" value={String(warningPreview.providerBoundary.aiUsageLogWritten)} />
-                    <ContextLine label="Auto block" value={String(!warningPreview.displayRules.doNotBlockConversationAutomatically)} />
-                    <ContextLine label="Formal finding" value={String(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)} />
+                    <ContextLine label="工作流" value={actionWorkflow.actionId} />
+                    <ContextLine label="目前保存" value={actionWorkflow.persistenceEnvelope.currentPersistence} />
+                    <ContextLine label="已保存筆數" value={String(actionPersistence?.recordCount ?? 0)} />
+                    <ContextLine label="最近更新" value={persistedAt ?? "not-loaded"} />
+                    <ContextLine label="AI 呼叫嘗試" value={String(warningPreview.providerBoundary.providerCallAttempted)} />
+                    <ContextLine label="回覆紀錄" value={String(warningPreview.providerBoundary.aiUsageLogWritten)} />
+                    <ContextLine label="自動阻擋" value={String(!warningPreview.displayRules.doNotBlockConversationAutomatically)} />
+                    <ContextLine label="正式法遵處置" value={String(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)} />
                   </div>
                 </div>
               </PopoverContent>
@@ -2028,7 +2034,7 @@ function RouteBSevereRedLineWarningPanel({
                 <CircleAlert className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0">
                   <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Selected rule
+                    已選規則
                   </span>
                   <span className="block truncate text-sm font-semibold text-ink">
                     {selectedWarning?.label ?? "未選擇規則"}
@@ -2121,7 +2127,7 @@ function RouteBSevereRedLineWarningPanel({
                         <div className="space-y-3">
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                              Rule Proof
+                              規則證明
                             </p>
                             <h4 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h4>
                             <p
@@ -2151,16 +2157,16 @@ function RouteBSevereRedLineWarningPanel({
                             className="grid gap-2 text-xs text-muted-foreground"
                             data-route-b-red-line-selected-rule-boundary-proof="true"
                           >
-                            <ContextLine label="Rule status" value={selectedWarning.status} />
-                            <ContextLine label="Severity" value={selectedWarning.severity} />
-                            <ContextLine label="Detection" value={selectedWarning.detectionMode} />
-                            <ContextLine label="Action state" value={selectedState} />
-                            <ContextLine label="Action label" value={selectedOption?.label ?? selectedState} />
-                            <ContextLine label="Evidence" value={selectedWarning.evidencePolicy} />
-                            <ContextLine label="Reason code" value={String(Boolean(selectedOption?.requiresAdvisorReasonCode))} />
-                            <ContextLine label="Evidence ref" value={String(Boolean(selectedOption?.requiresEvidenceReference))} />
-                            <ContextLine label="Legal advice" value={String(selectedWarning.legalAdviceIncluded)} />
-                            <ContextLine label="Writes CRM fact" value={String(selectedWarning.writesConfirmedCrmFact)} />
+                            <ContextLine label="規則狀態" value={selectedWarning.status} />
+                            <ContextLine label="嚴重度" value={selectedWarning.severity} />
+                            <ContextLine label="偵測方式" value={selectedWarning.detectionMode} />
+                            <ContextLine label="處置狀態" value={selectedState} />
+                            <ContextLine label="處置標籤" value={selectedOption?.label ?? selectedState} />
+                            <ContextLine label="佐證要求" value={selectedWarning.evidencePolicy} />
+                            <ContextLine label="原因代碼" value={String(Boolean(selectedOption?.requiresAdvisorReasonCode))} />
+                            <ContextLine label="佐證參照" value={String(Boolean(selectedOption?.requiresEvidenceReference))} />
+                            <ContextLine label="法律建議" value={String(selectedWarning.legalAdviceIncluded)} />
+                            <ContextLine label="寫入 CRM 事實" value={String(selectedWarning.writesConfirmedCrmFact)} />
                           </div>
                         </div>
                       </PopoverContent>
@@ -3810,10 +3816,10 @@ function RouteBFeedbackReviewPanel({
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Review Boundary
+                      回顧邊界
                     </p>
                     <p className="mt-1 truncate text-xs leading-5 text-muted-foreground">
-                      provider {String(review.providerBoundary.providerCallAttempted)} / CRM{" "}
+                      AI 呼叫 {String(review.providerBoundary.providerCallAttempted)} / CRM 寫入{" "}
                       {String(review.persistenceEnvelope.writesConfirmedCrmFact)}
                     </p>
                   </div>
@@ -3835,7 +3841,7 @@ function RouteBFeedbackReviewPanel({
                       <div className="space-y-3">
                         <div>
                           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                            Review Boundary
+                            回顧邊界
                           </p>
                           <h4 className="mt-1 text-sm font-semibold text-ink">回顧邊界</h4>
                         </div>
@@ -3844,20 +3850,20 @@ function RouteBFeedbackReviewPanel({
                           data-route-b-feedback-boundary-proof="true"
                         >
                           {[
-                            { label: "Provider call", value: String(review.providerBoundary.providerCallAttempted) },
-                            { label: "AiUsageLog", value: String(review.providerBoundary.aiUsageLogWritten) },
-                            { label: "Writes CRM fact", value: String(review.persistenceEnvelope.writesConfirmedCrmFact) },
-                            { label: "Total score", value: String(review.outputContract.totalScoreAllowed) },
+                            { label: "AI 呼叫嘗試", value: String(review.providerBoundary.providerCallAttempted) },
+                            { label: "回覆紀錄", value: String(review.providerBoundary.aiUsageLogWritten) },
+                            { label: "寫入 CRM 事實", value: String(review.persistenceEnvelope.writesConfirmedCrmFact) },
+                            { label: "總分", value: String(review.outputContract.totalScoreAllowed) },
                             {
-                              label: "Red-line action source",
+                              label: "紅線處置來源",
                               value: review.redLineActionState.consumedByFeedbackReview ? "sceneState.redLineActionState" : "none",
                             },
                             {
-                              label: "Edge shadow source",
+                              label: "關係候選來源",
                               value: edgeShadowGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.relationshipEdgeShadow" : "none",
                             },
                             {
-                              label: "Family profile source",
+                              label: "人物脈絡來源",
                               value: familyProfileGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.familyProfiles" : "none",
                             },
                           ].map((item) => (
@@ -3879,10 +3885,10 @@ function RouteBFeedbackReviewPanel({
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                        Source Proof
+                        來源證明
                       </p>
                       <p className="mt-1 truncate text-xs leading-5 text-muted-foreground">
-                        {[edgeShadowGrounding ? `${edgeShadowGrounding.candidateEdgeCount} edges` : null, familyProfileGrounding ? `${familyProfileGrounding.fieldCount} fields` : null]
+                        {[edgeShadowGrounding ? `${edgeShadowGrounding.candidateEdgeCount} 條關係` : null, familyProfileGrounding ? `${familyProfileGrounding.fieldCount} 項線索` : null]
                           .filter(Boolean)
                           .join(" / ")}
                       </p>
@@ -3905,7 +3911,7 @@ function RouteBFeedbackReviewPanel({
                         <div className="space-y-3">
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                              Feedback Sources
+                              回顧來源
                             </p>
                             <h4 className="mt-1 text-sm font-semibold text-ink">回顧來源邊界</h4>
                           </div>
@@ -3927,14 +3933,14 @@ function RouteBFeedbackReviewPanel({
                                     className="shrink-0 border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5 text-muted-foreground"
                                     data-route-b-feedback-grounding-count-rail="true"
                                   >
-                                    {edgeShadowGrounding.candidateEdgeCount} edges
+                                    {edgeShadowGrounding.candidateEdgeCount} 條關係
                                   </span>
                                 </div>
                                 <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
-                                  <ContextLine label="Formal schema" value={String(edgeShadowGrounding.boundary.formalSchemaApproved)} />
-                                  <ContextLine label="Raw draft edges" value={String(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)} />
-                                  <ContextLine label="Graph write" value={String(edgeShadowGrounding.boundary.writesRelationshipGraph)} />
-                                  <ContextLine label="DB write" value={String(edgeShadowGrounding.boundary.databaseWriteAttempted)} />
+                                  <ContextLine label="正式格式" value={String(edgeShadowGrounding.boundary.formalSchemaApproved)} />
+                                  <ContextLine label="原始草稿關係" value={String(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)} />
+                                  <ContextLine label="關係圖寫入" value={String(edgeShadowGrounding.boundary.writesRelationshipGraph)} />
+                                  <ContextLine label="資料庫寫入" value={String(edgeShadowGrounding.boundary.databaseWriteAttempted)} />
                                 </div>
                               </div>
                             ) : null}
@@ -3950,14 +3956,14 @@ function RouteBFeedbackReviewPanel({
                                     className="shrink-0 border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5 text-muted-foreground"
                                     data-route-b-feedback-grounding-count-rail="true"
                                   >
-                                    {familyProfileGrounding.fieldCount} fields
+                                    {familyProfileGrounding.fieldCount} 項線索
                                   </span>
                                 </div>
                                 <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
-                                  <ContextLine label="Raw metadata" value={String(familyProfileGrounding.boundary.rawMetadataIncluded)} />
-                                  <ContextLine label="Source refs" value={String(familyProfileGrounding.boundary.sourceReferenceIdsIncluded)} />
-                                  <ContextLine label="Provider call" value={String(familyProfileGrounding.boundary.providerCallAttempted)} />
-                                  <ContextLine label="CRM fact write" value={String(familyProfileGrounding.boundary.writesConfirmedCrmFact)} />
+                                  <ContextLine label="原始中繼資料" value={String(familyProfileGrounding.boundary.rawMetadataIncluded)} />
+                                  <ContextLine label="來源參照" value={String(familyProfileGrounding.boundary.sourceReferenceIdsIncluded)} />
+                                  <ContextLine label="AI 呼叫嘗試" value={String(familyProfileGrounding.boundary.providerCallAttempted)} />
+                                  <ContextLine label="寫入 CRM 事實" value={String(familyProfileGrounding.boundary.writesConfirmedCrmFact)} />
                                 </div>
                               </div>
                             ) : null}
@@ -4132,7 +4138,7 @@ function RouteBFeedbackReviewPanel({
                           <div className="space-y-3">
                             <div>
                               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                                Red-line Proof
+                                紅線證明
                               </p>
                               <h4 className="mt-1 text-sm font-semibold text-ink">{selectedRedLine.label}</h4>
                             </div>
@@ -4141,14 +4147,14 @@ function RouteBFeedbackReviewPanel({
                               data-route-b-feedback-red-line-proof="true"
                             >
                               {[
-                                { label: "Severity", value: selectedRedLine.severity },
-                                { label: "Status", value: selectedRedLine.status },
-                                { label: "Advisor action", value: selectedRedLine.actionContext?.state ?? "none" },
-                                { label: "Reason code", value: selectedRedLine.actionContext?.advisorReasonCode ?? "none" },
-                                { label: "Legal advice", value: "false" },
-                                { label: "Formal finding", value: "false" },
-                                { label: "Writes CRM fact", value: "false" },
-                                { label: "Notification", value: "false" },
+                                { label: "嚴重度", value: selectedRedLine.severity },
+                                { label: "狀態", value: selectedRedLine.status },
+                                { label: "顧問處置", value: selectedRedLine.actionContext?.state ?? "none" },
+                                { label: "原因代碼", value: selectedRedLine.actionContext?.advisorReasonCode ?? "none" },
+                                { label: "法律建議", value: "false" },
+                                { label: "正式法遵處置", value: "false" },
+                                { label: "寫入 CRM 事實", value: "false" },
+                                { label: "通知", value: "false" },
                               ].map((item) => (
                                 <div key={item.label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3 py-2">
                                   <span className="min-w-0 break-words text-muted-foreground">{item.label}</span>
@@ -4213,13 +4219,15 @@ function RouteBComplianceReviewIntakePanel({
       id: "candidate",
       icon: <CircleAlert className="h-4 w-4" />,
       label: "候選",
-      summary: selectedCandidate ? `${selectedCandidate.label}・${selectedCandidate.reviewStatus}` : "等待候選",
+      summary: selectedCandidate
+        ? `${selectedCandidate.label}・${routeBComplianceCandidateReviewStatusLabel(selectedCandidate.reviewStatus)}`
+        : "等待候選",
     },
     {
       id: "boundary",
       icon: <ShieldCheck className="h-4 w-4" />,
       label: "邊界",
-      summary: intake ? "正式處置與通知仍 disabled" : "no-provider",
+      summary: intake ? "正式處置與通知仍停用" : "不呼叫 AI",
     },
   ];
   const selectedComplianceView =
@@ -4234,11 +4242,11 @@ function RouteBComplianceReviewIntakePanel({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Compliance Intake
+              合規候選
             </p>
             <h2 className="mt-1 text-sm font-semibold text-ink">待審閱候選</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              從已保存五視角回顧建立候選清單；需要佐證與升級審閱都不代表正式法遵處置，也不會發出真實通報。
+              從已保存五視角回顧建立候選清單；需要佐證與升級審閱都不代表正式案件處理，也不會發出真實通報。
             </p>
           </div>
           <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -4337,7 +4345,7 @@ function RouteBComplianceReviewIntakePanel({
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Intake boundary
+                      候選邊界
                     </p>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
                       候選來源與不呼叫 AI 邊界已鎖定於證明。
@@ -4361,7 +4369,7 @@ function RouteBComplianceReviewIntakePanel({
                       <div className="space-y-3">
                         <div>
                           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                            Boundary Proof
+                            邊界證明
                           </p>
                           <h4 className="mt-1 text-sm font-semibold text-ink">候選總覽邊界</h4>
                         </div>
@@ -4369,9 +4377,9 @@ function RouteBComplianceReviewIntakePanel({
                           className="grid gap-2 text-xs text-muted-foreground"
                           data-route-b-compliance-overview-boundary-proof="true"
                         >
-                          <ContextLine label="Source" value={intake.sourceSurface} />
-                          <ContextLine label="Provider call" value={String(intake.providerBoundary.providerCallAttempted)} />
-                          <ContextLine label="AiUsageLog" value={String(intake.providerBoundary.aiUsageLogWritten)} />
+                          <ContextLine label="來源" value={intake.sourceSurface} />
+                          <ContextLine label="AI 呼叫嘗試" value={String(intake.providerBoundary.providerCallAttempted)} />
+                          <ContextLine label="回覆紀錄" value={String(intake.providerBoundary.aiUsageLogWritten)} />
                         </div>
                       </div>
                     </PopoverContent>
@@ -4413,7 +4421,7 @@ function RouteBComplianceReviewIntakePanel({
                       >
                         <span className="min-w-0 flex-1 truncate">{candidate.label}</span>
                         <span className="shrink-0 text-[11px] font-normal uppercase tracking-[0.12em] opacity-70">
-                          {candidate.reviewStatus}
+                          {routeBComplianceCandidateReviewStatusLabel(candidate.reviewStatus)}
                         </span>
                       </button>
                     );
@@ -4445,7 +4453,7 @@ function RouteBComplianceReviewIntakePanel({
                             <div className="space-y-3">
                               <div>
                                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                                  Candidate Proof
+                                  候選證明
                                 </p>
                                 <h4 className="mt-1 text-sm font-semibold text-ink">{selectedCandidate.label}</h4>
                               </div>
@@ -4453,17 +4461,17 @@ function RouteBComplianceReviewIntakePanel({
                                 className="grid gap-2 text-xs text-muted-foreground"
                                 data-route-b-compliance-candidate-boundary-proof="true"
                               >
-                                <ContextLine label="Review status" value={selectedCandidate.reviewStatus} />
-                                <ContextLine label="Severity" value={selectedCandidate.severity} />
-                                <ContextLine label="Rule" value={selectedCandidate.ruleId} />
-                                <ContextLine label="Action state" value={selectedCandidate.actionState} />
-                                <ContextLine label="Reason" value={selectedCandidate.advisorReasonCode} />
-                                <ContextLine label="Updated" value={selectedCandidate.updatedAt} />
-                                <ContextLine label="Legal advice" value={String(!selectedCandidate.proof.noLegalAdvice)} />
-                                <ContextLine label="Formal finding" value={String(!selectedCandidate.proof.noFormalFinding)} />
-                                <ContextLine label="Provider call" value={String(selectedCandidate.proof.providerCallAttempted)} />
-                                <ContextLine label="Writes CRM fact" value={String(selectedCandidate.proof.writesConfirmedCrmFact)} />
-                                <ContextLine label="Notification" value={String(selectedCandidate.proof.triggersExternalNotification)} />
+                                <ContextLine label="審閱狀態" value={selectedCandidate.reviewStatus} />
+                                <ContextLine label="嚴重度" value={selectedCandidate.severity} />
+                                <ContextLine label="規則" value={selectedCandidate.ruleId} />
+                                <ContextLine label="處置狀態" value={selectedCandidate.actionState} />
+                                <ContextLine label="原因" value={selectedCandidate.advisorReasonCode} />
+                                <ContextLine label="更新時間" value={selectedCandidate.updatedAt} />
+                                <ContextLine label="法律建議" value={String(!selectedCandidate.proof.noLegalAdvice)} />
+                                <ContextLine label="正式法遵處置" value={String(!selectedCandidate.proof.noFormalFinding)} />
+                                <ContextLine label="AI 呼叫嘗試" value={String(selectedCandidate.proof.providerCallAttempted)} />
+                                <ContextLine label="寫入 CRM 事實" value={String(selectedCandidate.proof.writesConfirmedCrmFact)} />
+                                <ContextLine label="通知" value={String(selectedCandidate.proof.triggersExternalNotification)} />
                               </div>
                               <div
                                 className="divide-y divide-hairline border-y border-hairline"
@@ -4512,10 +4520,10 @@ function RouteBComplianceReviewIntakePanel({
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Review boundary
+                      審閱邊界
                     </p>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      正式 finding、通知與 CRM 寫回維持 disabled proof。
+                      正式案件、通知與 CRM 寫回維持停用證明。
                     </p>
                   </div>
                   <Popover>
@@ -4536,7 +4544,7 @@ function RouteBComplianceReviewIntakePanel({
                       <div className="space-y-3">
                         <div>
                           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                            Boundary Proof
+                            邊界證明
                           </p>
                           <h4 className="mt-1 text-sm font-semibold text-ink">審閱寫入邊界</h4>
                         </div>
@@ -4544,16 +4552,16 @@ function RouteBComplianceReviewIntakePanel({
                           className="grid gap-2 text-xs text-muted-foreground"
                           data-route-b-compliance-boundary-proof="true"
                         >
-                          <ContextLine label="Formal finding" value={String(intake.reviewBoundary.createsFormalFinding)} />
-                          <ContextLine label="Real notification" value={String(intake.reviewBoundary.triggersExternalNotification)} />
-                          <ContextLine label="Writes CRM fact" value={String(intake.reviewBoundary.writesConfirmedCrmFact)} />
+                          <ContextLine label="正式法遵處置" value={String(intake.reviewBoundary.createsFormalFinding)} />
+                          <ContextLine label="真實通知" value={String(intake.reviewBoundary.triggersExternalNotification)} />
+                          <ContextLine label="寫入 CRM 事實" value={String(intake.reviewBoundary.writesConfirmedCrmFact)} />
                         </div>
                       </div>
                     </PopoverContent>
                   </Popover>
                 </div>
                 <p className="border-y border-hairline py-3 text-xs leading-5 text-muted-foreground">
-                  此區只建立 disabled/no-provider intake candidate；後續正式法遵 finding、通知、審閱 routing 或 CRM 寫回都需要另行授權與驗收。
+                  此區只建立停用／不呼叫 AI 的審閱候選；後續正式案件處理、通知、審閱分派或 CRM 寫回都需要另行授權與驗收。
                 </p>
               </>
             ) : null}
@@ -5053,11 +5061,11 @@ function RouteBNextTurnRuntimeSourceProofRail({
   runtimeSourceCount: number;
 }) {
   const sourceSummary = [
-    meetingSignalRuntimeGrounding?.usedInNextTurnRuntime ? `${meetingSignalRuntimeGrounding.cardCount} signals` : null,
+    meetingSignalRuntimeGrounding?.usedInNextTurnRuntime ? `${meetingSignalRuntimeGrounding.cardCount} 則訊號` : null,
     relationshipEdgeShadowRuntimeGrounding?.usedInNextTurnRuntime
-      ? `${relationshipEdgeShadowRuntimeGrounding.candidateEdgeCount} edges`
+      ? `${relationshipEdgeShadowRuntimeGrounding.candidateEdgeCount} 條關係`
       : null,
-    familyProfileRuntimeGrounding?.usedInNextTurnRuntime ? `${familyProfileRuntimeGrounding.fieldCount} fields` : null,
+    familyProfileRuntimeGrounding?.usedInNextTurnRuntime ? `${familyProfileRuntimeGrounding.fieldCount} 項線索` : null,
   ].filter(Boolean).join(" / ");
 
   return (
@@ -5068,7 +5076,7 @@ function RouteBNextTurnRuntimeSourceProofRail({
     >
       <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Runtime Source Proof
+          下一回合來源證明
         </p>
         <p className="mt-1 truncate text-xs leading-5 text-muted-foreground">
           {runtimeSourceCount} 組來源・{sourceSummary}
@@ -5092,7 +5100,7 @@ function RouteBNextTurnRuntimeSourceProofRail({
           <div className="space-y-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Runtime Sources
+                下一回合來源
               </p>
               <h4 className="mt-1 text-sm font-semibold text-ink">下一回合來源邊界</h4>
             </div>
@@ -5132,12 +5140,12 @@ function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
       data-route-b-next-turn-runtime-grounding-card-free="true"
     >
       <RouteBInlineMetricRail
-        ariaLabel="Next-turn meeting signal runtime grounding"
+        ariaLabel="下一回合會議訊號來源"
         metrics={[
-          { label: "Runtime", value: "meeting signals" },
-          { label: "Cards", value: grounding.cardCount },
-          { label: "Unknown", value: grounding.unknownCount },
-          { label: "Narrator", value: grounding.narratorQuestionCount },
+          { label: "來源", value: "會議訊號" },
+          { label: "訊號", value: grounding.cardCount },
+          { label: "未知", value: grounding.unknownCount },
+          { label: "旁白", value: grounding.narratorQuestionCount },
         ]}
       />
 
@@ -5145,11 +5153,11 @@ function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
         {grounding.cards.slice(0, 2).map((card) => (
           <div key={card.cardLabel} className="py-2" data-route-b-next-turn-runtime-row-card-free="true">
             <RouteBInlineMetricRail
-              ariaLabel={`${card.cardLabel} meeting signal runtime row`}
+              ariaLabel={`${card.cardLabel} 會議訊號來源列`}
               metrics={[
-                { label: "Status", value: routeBMeetingSignalStatusLabel(card.status) },
-                { label: "Action", value: card.actionLabel },
-                { label: "Priority", value: card.priorityLabel },
+                { label: "狀態", value: routeBMeetingSignalStatusLabel(card.status) },
+                { label: "處置", value: card.actionLabel },
+                { label: "優先", value: card.priorityLabel },
               ]}
             />
             <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{card.summary}</p>
@@ -5158,13 +5166,13 @@ function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
       </div>
 
       <RouteBInlineMetricRail
-        ariaLabel="Next-turn meeting signal runtime boundary"
+        ariaLabel="下一回合會議訊號來源邊界"
         className="mt-3"
         metrics={[
-          { label: "Raw meeting id", value: String(grounding.boundary.rawMeetingSessionIdIncluded) },
-          { label: "Person id", value: String(grounding.boundary.rawPersonIdIncluded) },
-          { label: "Source refs", value: String(grounding.boundary.sourceReferenceIdsIncluded) },
-          { label: "Provider payload", value: String(grounding.boundary.rawProviderPayloadIncluded) },
+          { label: "原始拜訪 ID", value: String(grounding.boundary.rawMeetingSessionIdIncluded) },
+          { label: "人物 ID", value: String(grounding.boundary.rawPersonIdIncluded) },
+          { label: "來源參照", value: String(grounding.boundary.sourceReferenceIdsIncluded) },
+          { label: "AI 原始酬載", value: String(grounding.boundary.rawProviderPayloadIncluded) },
         ]}
       />
     </div>
@@ -5188,33 +5196,33 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
       data-route-b-next-turn-runtime-grounding-card-free="true"
     >
       <RouteBInlineMetricRail
-        ariaLabel="Next-turn relationship edge shadow runtime grounding"
+        ariaLabel="下一回合關係候選來源"
         metrics={[
-          { label: "Runtime", value: "edge shadow" },
-          { label: "Edges", value: grounding.candidateEdgeCount },
-          { label: "People", value: grounding.sourceMemberCount },
-          { label: "Unsupported", value: grounding.unsupportedRelationCount },
+          { label: "來源", value: "關係候選" },
+          { label: "關係", value: grounding.candidateEdgeCount },
+          { label: "人物", value: grounding.sourceMemberCount },
+          { label: "未支援", value: grounding.unsupportedRelationCount },
         ]}
       />
 
       <RouteBInlineMetricRail
-        ariaLabel="Next-turn relationship edge shadow runtime distribution"
+        ariaLabel="下一回合關係候選分布"
         className="mt-2"
         metrics={[
-          { label: "Edge types", value: edgeTypeText },
-          { label: "Fact status", value: statusText },
-          { label: "Warnings", value: warningText },
+          { label: "關係類型", value: edgeTypeText },
+          { label: "確認狀態", value: statusText },
+          { label: "提醒", value: warningText },
         ]}
       />
 
       <RouteBInlineMetricRail
-        ariaLabel="Next-turn relationship edge shadow runtime boundary"
+        ariaLabel="下一回合關係候選來源邊界"
         className="mt-3"
         metrics={[
-          { label: "Raw draft edges", value: String(grounding.boundary.rawDraftEdgesIncluded) },
-          { label: "Client-facing", value: String(grounding.boundary.clientFacingDraftEdgesReturned) },
-          { label: "Formal schema", value: String(grounding.boundary.formalSchemaApproved) },
-          { label: "Graph write", value: String(grounding.boundary.writesRelationshipGraph) },
+          { label: "原始草稿關係", value: String(grounding.boundary.rawDraftEdgesIncluded) },
+          { label: "客戶可見", value: String(grounding.boundary.clientFacingDraftEdgesReturned) },
+          { label: "正式格式", value: String(grounding.boundary.formalSchemaApproved) },
+          { label: "關係圖寫入", value: String(grounding.boundary.writesRelationshipGraph) },
         ]}
       />
     </div>
@@ -5236,19 +5244,19 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
       data-route-b-next-turn-runtime-grounding-card-free="true"
     >
       <RouteBInlineMetricRail
-        ariaLabel="Next-turn family profile runtime grounding"
+        ariaLabel="下一回合人物脈絡來源"
         metrics={[
-          { label: "Runtime", value: "family profile" },
-          { label: "People", value: grounding.profiledMemberCount },
-          { label: "Fields", value: grounding.fieldCount },
-          { label: "Unknown", value: grounding.unknownFieldCount },
+          { label: "來源", value: "人物脈絡" },
+          { label: "人物", value: grounding.profiledMemberCount },
+          { label: "線索", value: grounding.fieldCount },
+          { label: "未知", value: grounding.unknownFieldCount },
         ]}
       />
 
       <RouteBInlineMetricRail
-        ariaLabel="Next-turn family profile runtime status"
+        ariaLabel="下一回合人物脈絡確認狀態"
         className="mt-2"
-        metrics={[{ label: "Fact status", value: statusText }]}
+        metrics={[{ label: "確認狀態", value: statusText }]}
       />
 
       <div className="mt-2 divide-y divide-hairline">
@@ -5259,10 +5267,10 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
             data-route-b-next-turn-runtime-row-card-free="true"
           >
             <RouteBInlineMetricRail
-              ariaLabel={`${field.memberLabel} family profile runtime row`}
+              ariaLabel={`${field.memberLabel} 人物脈絡來源列`}
               metrics={[
-                { label: "Status", value: routeBFamilyProfileRuntimeStatusLabel(field.status) },
-                { label: "Relation", value: field.relationLabel },
+                { label: "狀態", value: routeBFamilyProfileRuntimeStatusLabel(field.status) },
+                { label: "關係", value: field.relationLabel },
               ]}
             />
             <p className="mt-2 line-clamp-2 text-xs font-medium leading-5 text-ink">
@@ -5275,20 +5283,20 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
 
       {grounding.unknownPrompts.length ? (
         <p className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
-          unknown prompts: {grounding.unknownPrompts.slice(0, 2).join("・")}
+          待釐清：{grounding.unknownPrompts.slice(0, 2).join("・")}
         </p>
       ) : null}
 
       <RouteBInlineMetricRail
-        ariaLabel="Next-turn family profile runtime boundary"
+        ariaLabel="下一回合人物脈絡來源邊界"
         className="mt-3"
         metrics={[
-          { label: "Raw metadata", value: String(grounding.boundary.rawMetadataIncluded) },
-          { label: "Source refs", value: String(grounding.boundary.sourceReferenceIdsIncluded) },
-          { label: "Provider payload", value: String(grounding.boundary.rawProviderPayloadIncluded) },
-          { label: "Graph write", value: String(grounding.boundary.writesRelationshipGraph) },
-          { label: "VisitPlan write", value: String(grounding.boundary.writesVisitPlan) },
-          { label: "CRM fact write", value: String(grounding.boundary.writesConfirmedCrmFact) },
+          { label: "原始中繼資料", value: String(grounding.boundary.rawMetadataIncluded) },
+          { label: "來源參照", value: String(grounding.boundary.sourceReferenceIdsIncluded) },
+          { label: "AI 原始酬載", value: String(grounding.boundary.rawProviderPayloadIncluded) },
+          { label: "關係圖寫入", value: String(grounding.boundary.writesRelationshipGraph) },
+          { label: "拜訪規劃寫入", value: String(grounding.boundary.writesVisitPlan) },
+          { label: "寫入 CRM 事實", value: String(grounding.boundary.writesConfirmedCrmFact) },
         ]}
       />
     </div>
@@ -5296,9 +5304,9 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
 }
 
 function routeBFamilyProfileRuntimeStatusLabel(status: RouteBFamilyProfileRuntimeGrounding["fields"][number]["status"]) {
-  if (status === "confirmed") return "confirmed";
-  if (status === "inference") return "inference";
-  return "unknown";
+  if (status === "confirmed") return "確認事實";
+  if (status === "inference") return "推論";
+  return "待確認";
 }
 
 function RouteBCharacterRow({ character }: { character: RouteBSessionSnapshot["characters"][number] }) {
