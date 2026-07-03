@@ -4301,9 +4301,10 @@ function RouteBNextTurnPreviewPanel({
             {selectedView.id === "preview" ? (
               <div className="space-y-3">
                 <div
-                  className="grid gap-2 border-y border-hairline bg-background py-2 text-xs leading-5 text-muted-foreground sm:grid-cols-3"
-                  data-route-b-next-turn-preview-status-rail="true"
-                  data-route-b-next-turn-preview-status-rail-card-free="true"
+                  className="grid gap-2 border-y border-hairline bg-background py-2 text-xs leading-5 text-muted-foreground sm:grid-cols-4"
+                  data-route-b-next-turn-preview-summary-rail="true"
+                  data-route-b-next-turn-preview-summary-rail-card-free="true"
+                  data-route-b-next-turn-preview-summary-rail-surface="single-rail"
                 >
                   <ContextLine label="Status" value={nextTurnStatusLabel(draft.status)} />
                   <ContextLine
@@ -4311,8 +4312,6 @@ function RouteBNextTurnPreviewPanel({
                     value={draft.nextTurn.visibilityScope ? ROUTE_B_SCOPE_LABEL[draft.nextTurn.visibilityScope] : "旁白"}
                   />
                   <ContextLine label="Text allowed" value={String(draft.nextTurn.generatedTextAllowed)} />
-                </div>
-                <div className="grid gap-2 border-y border-hairline py-3 text-sm text-muted-foreground sm:grid-cols-2">
                   <ContextLine label="下一位" value={speakerName} />
                   <ContextLine label="對象" value={addresseeName ?? "群聊／未指定"} />
                   <ContextLine label="State proposals" value={String(draft.persistenceEnvelope.statePatchCount)} />

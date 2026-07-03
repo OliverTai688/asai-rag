@@ -750,25 +750,32 @@ async function assertStageViewport(browser, viewportName, viewport) {
     ]);
     const nextTurnPreviewView = nextTurnBrowser.locator('[data-route-b-next-turn-view="preview"]');
     await nextTurnPreviewView.waitFor({ state: "visible", timeout: 10000 });
-    const nextTurnPreviewStatusRail = nextTurnPreviewView.locator('[data-route-b-next-turn-preview-status-rail="true"]');
-    await nextTurnPreviewStatusRail.waitFor({ state: "visible", timeout: 10000 });
-    const nextTurnPreviewStatusRailClass = (await nextTurnPreviewStatusRail.getAttribute("class")) ?? "";
-    const nextTurnPreviewStatusRailText = await nextTurnPreviewStatusRail.innerText({ timeout: 10000 });
+    const nextTurnPreviewSummaryRails = nextTurnPreviewView.locator('[data-route-b-next-turn-preview-summary-rail="true"]');
+    const nextTurnPreviewSummaryRail = nextTurnPreviewSummaryRails.first();
+    await nextTurnPreviewSummaryRail.waitFor({ state: "visible", timeout: 10000 });
+    const nextTurnPreviewSummaryRailClass = (await nextTurnPreviewSummaryRail.getAttribute("class")) ?? "";
+    const nextTurnPreviewSummaryRailText = await nextTurnPreviewSummaryRail.innerText({ timeout: 10000 });
     push(
-      (await nextTurnPreviewStatusRail.getAttribute("data-route-b-next-turn-preview-status-rail-card-free")) === "true" &&
-        nextTurnPreviewStatusRailClass.includes("border-y") &&
-        nextTurnPreviewStatusRailClass.includes("bg-background") &&
-        nextTurnPreviewStatusRailText.includes("Status") &&
-        nextTurnPreviewStatusRailText.includes("Scope") &&
-        nextTurnPreviewStatusRailText.includes("Text allowed") &&
-        (await nextTurnPreviewStatusRail.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"]').count()) === 0 &&
-        !/shadow-|bg-paper|bg-card/.test(nextTurnPreviewStatusRailClass),
-      `${viewportName} next-turn preview status metadata uses flat rail`,
-      nextTurnPreviewStatusRailClass,
+      (await nextTurnPreviewSummaryRails.count()) === 1 &&
+        (await nextTurnPreviewSummaryRail.getAttribute("data-route-b-next-turn-preview-summary-rail-card-free")) === "true" &&
+        (await nextTurnPreviewSummaryRail.getAttribute("data-route-b-next-turn-preview-summary-rail-surface")) === "single-rail" &&
+        nextTurnPreviewSummaryRailClass.includes("border-y") &&
+        nextTurnPreviewSummaryRailClass.includes("bg-background") &&
+        ["Status", "Scope", "Text allowed", "下一位", "對象", "State proposals", "Writes CRM fact"].every((label) =>
+          nextTurnPreviewSummaryRailText.includes(label),
+        ) &&
+        (await nextTurnPreviewSummaryRail.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"]').count()) === 0 &&
+        !/shadow-|bg-paper|bg-card/.test(nextTurnPreviewSummaryRailClass),
+      `${viewportName} next-turn preview metadata collapses into one flat summary rail`,
+      nextTurnPreviewSummaryRailClass,
     );
     push(
-      !(await hasElementHorizontalOverflow(nextTurnPreviewStatusRail)),
-      `${viewportName} next-turn preview status rail has no internal horizontal overflow`,
+      (await nextTurnPreviewView.locator('[data-route-b-next-turn-preview-status-rail="true"]').count()) === 0,
+      `${viewportName} next-turn preview removes separate status rail marker`,
+    );
+    push(
+      !(await hasElementHorizontalOverflow(nextTurnPreviewSummaryRail)),
+      `${viewportName} next-turn preview summary rail has no internal horizontal overflow`,
     );
     await clearPointerState(page);
     await page.screenshot({
