@@ -2503,7 +2503,7 @@ function RouteBContextBrowser({
       id: "guard",
       icon: <ShieldCheck className="h-4 w-4" />,
       label: "Provider guard",
-      summary: `callAttempted=${String(provider.callAttempted)}・usageLogWritten=${String(provider.usageLogWritten)}`,
+      summary: "Provider proof 保持鎖定，需由 icon 開啟邊界細節。",
     },
     {
       id: "director",
@@ -2630,13 +2630,14 @@ function RouteBProviderGuardStrip({
       className="border-y border-hairline bg-background py-2"
       data-route-b-advanced-provider-strip="true"
       data-route-b-advanced-provider-strip-card-free="true"
+      data-route-b-advanced-provider-proof-fields="popover"
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0" data-route-b-advanced-provider-summary="true">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Provider guard</p>
           <p className="mt-1 text-sm font-semibold text-ink">舞台 provider 邊界</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            callsEnabled={String(provider.callsEnabled)}・usageLogWritten={String(provider.usageLogWritten)}
+            Provider 仍維持 guarded-disabled；角色回覆必須先完成 usage log proof。
           </p>
         </div>
         <div
@@ -2665,7 +2666,13 @@ function RouteBProviderGuardStrip({
                   </p>
                   <h4 className="mt-1 text-sm font-semibold text-ink">進階面板邊界</h4>
                 </div>
-                <div className="grid gap-2 text-xs text-muted-foreground">
+                <div
+                  className="grid gap-2 text-xs text-muted-foreground"
+                  data-route-b-advanced-provider-proof="true"
+                >
+                  <ContextLine label="callsEnabled" value={String(provider.callsEnabled)} />
+                  <ContextLine label="callAttempted" value={String(provider.callAttempted)} />
+                  <ContextLine label="usageLogWritten" value={String(provider.usageLogWritten)} />
                   <ContextLine label="Owner read" value={String(snapshot.visibilityProof.ownerOnlyRead)} />
                   <ContextLine label="Scoped turn columns" value={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
                   <ContextLine label="Raw provider payload" value={String(provider.storesProviderBody)} />
@@ -2676,16 +2683,6 @@ function RouteBProviderGuardStrip({
           </Popover>
         </div>
       </div>
-      <RouteBInlineMetricRail
-        ariaLabel="Route B advanced provider guard boundary"
-        className="mt-2"
-        metrics={[
-          { label: "callsEnabled", value: String(provider.callsEnabled) },
-          { label: "callAttempted", value: String(provider.callAttempted) },
-          { label: "usageLogWritten", value: String(provider.usageLogWritten) },
-          { label: "rawProvider", value: String(provider.storesProviderBody) },
-        ]}
-      />
     </section>
   );
 }
@@ -4498,7 +4495,7 @@ function RouteBNextTurnPreviewPanel({
       id: "provider",
       icon: <Sparkles className="h-4 w-4" />,
       label: "Provider",
-      summary: draft ? `callAttempted=${String(draft.providerBoundary.providerCallAttempted)}` : "provider locked",
+      summary: draft ? "Provider proof 保持鎖定" : "provider locked",
     },
     {
       id: "guard",

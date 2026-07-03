@@ -993,6 +993,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} next-turn provider view removes large text CTAs`,
           nextTurnProviderText,
         );
+        const nextTurnProviderBrowserText = await nextTurnBrowser.innerText({ timeout: 10000 });
+        push(
+          !/callAttempted=|providerCallAttempted|usageLogWritten/.test(nextTurnProviderBrowserText),
+          `${viewportName} next-turn provider tab hides boundary field summary`,
+          nextTurnProviderBrowserText,
+        );
         push(
           (await nextTurnProviderView.locator('[class*="rounded-lg"][class*="border"], [class*="rounded-xl"], [data-slot="card"]').count()) ===
             0,
@@ -2393,10 +2399,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const advancedProviderStrip = contextBrowser.locator('[data-route-b-advanced-provider-strip="true"]');
             await advancedProviderStrip.waitFor({ state: "visible", timeout: 10000 });
             const advancedProviderStripClass = (await advancedProviderStrip.getAttribute("class")) ?? "";
+            const advancedProviderStripText = await advancedProviderStrip.innerText({ timeout: 10000 });
+            const contextBrowserTextBeforeProviderProof = await contextBrowser.innerText({ timeout: 10000 });
             const advancedProviderActions = advancedProviderStrip.locator('[data-route-b-advanced-provider-actions="icon-rail"]');
             const advancedProviderActionsClass = (await advancedProviderActions.getAttribute("class")) ?? "";
             push(
               (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-strip-card-free")) === "true" &&
+                (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-proof-fields")) === "popover" &&
+                (await advancedProviderStrip.locator('[data-route-b-advanced-provider-summary="true"]').count()) === 1 &&
                 advancedProviderStripClass.includes("border-y") &&
                 advancedProviderStripClass.includes("bg-background") &&
                 !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(advancedProviderStripClass),
@@ -2411,8 +2421,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
               advancedProviderActionsClass,
             );
             push(
-              (await advancedProviderStrip.locator('[data-route-b-inline-metrics="true"]').count()) === 1,
-              `${viewportName} context provider guard uses one inline metric rail`,
+              (await advancedProviderStrip.locator('[data-route-b-inline-metrics="true"]').count()) === 0 &&
+                (await advancedProviderStrip.locator('[data-route-b-advanced-provider-proof="true"]').count()) === 0 &&
+                !["callsEnabled", "callAttempted", "usageLogWritten", "Raw provider payload"].some((label) =>
+                  advancedProviderStripText.includes(label) || contextBrowserTextBeforeProviderProof.includes(label),
+                ),
+              `${viewportName} context provider guard hides boundary proof until popover opens`,
+              contextBrowserTextBeforeProviderProof,
             );
             push(
               (await advancedProviderStrip.locator('[class*="rounded-lg"][class*="border"], [class*="rounded-xl"], [data-slot="card"]').count()) ===
@@ -2432,10 +2447,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
               advancedProviderProofClass,
             );
             push(
-              /Owner read\s+true/.test(advancedProviderProofText) &&
-                /Scoped turn columns\s+true/.test(advancedProviderProofText) &&
-                /Raw provider payload\s+false/.test(advancedProviderProofText) &&
-                advancedProviderProofText.includes("Usage log required"),
+              ["callsEnabled", "callAttempted", "usageLogWritten", "Owner read", "Scoped turn columns", "Raw provider payload", "Usage log required"].every((label) =>
+                advancedProviderProofText.includes(label),
+              ) &&
+                metricLineValue(advancedProviderProofText, "callAttempted") === "false" &&
+                metricLineValue(advancedProviderProofText, "usageLogWritten") === "false" &&
+                metricLineValue(advancedProviderProofText, "Owner read") === "true" &&
+                metricLineValue(advancedProviderProofText, "Scoped turn columns") === "true" &&
+                metricLineValue(advancedProviderProofText, "Raw provider payload") === "false",
               `${viewportName} context provider guard proof popover keeps least-disclosure boundary`,
               advancedProviderProofText,
             );
