@@ -1189,34 +1189,45 @@ function RouteBSessionStage({
               <div
                 className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-2"
                 data-route-b-mode-dock="true"
+                data-route-b-mode-dock-card-free="true"
                 data-route-b-composer-mode={stageMode.toLowerCase()}
               >
                 <div
-                  className="inline-flex rounded-full border border-hairline bg-background p-1"
+                  className="inline-flex border-y border-hairline bg-background px-1 py-0.5"
                   role="group"
                   aria-label="劇場模式"
                   data-route-b-mode-tabs="true"
+                  data-route-b-mode-tabs-card-free="true"
+                  data-route-b-mode-tabs-surface="icon-rail"
                 >
                   <RouteBModeIconButton
                     active={stageMode === "CONVERSE"}
                     icon={<MessageSquare className="h-4 w-4" />}
                     label="對話模式"
                     onClick={() => setStageMode("CONVERSE")}
+                    tabId="converse"
                   />
                   <RouteBModeIconButton
                     active={stageMode === "OBSERVE"}
                     icon={<Eye className="h-4 w-4" />}
                     label="觀察模式"
                     onClick={() => setStageMode("OBSERVE")}
+                    tabId="observe"
                   />
                   <RouteBModeIconButton
                     active={stageMode === "COMMENT"}
                     icon={<StickyNote className="h-4 w-4" />}
                     label="Comment"
                     onClick={() => setStageMode("COMMENT")}
+                    tabId="comment"
                   />
                 </div>
-                <div className="flex items-center gap-2" data-route-b-composer-actions="true">
+                <div
+                  className="flex items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+                  data-route-b-composer-actions="true"
+                  data-route-b-composer-actions-card-free="true"
+                  data-route-b-composer-actions-surface="icon-rail"
+                >
                   {stageMode === "COMMENT" ? (
                     <RouteBCommentModeBoundaryPopover />
                   ) : stageMode === "OBSERVE" ? (
@@ -1258,6 +1269,7 @@ function RouteBSessionStage({
                         className="h-10 w-10 rounded-full p-0"
                         disabled
                         aria-label="待 provider proof"
+                        data-route-b-composer-action="provider-proof-locked"
                       >
                         <Sparkles className="h-4 w-4" />
                       </Button>
@@ -2040,11 +2052,13 @@ function RouteBModeIconButton({
   icon,
   label,
   onClick,
+  tabId,
 }: {
   active: boolean;
   icon: React.ReactNode;
   label: string;
   onClick: () => void;
+  tabId?: "converse" | "observe" | "comment";
 }) {
   return (
     <Tooltip>
@@ -2052,9 +2066,12 @@ function RouteBModeIconButton({
         aria-label={label}
         aria-pressed={active}
         className={cn(
-          "inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          active ? "bg-ink text-paper" : "text-muted-foreground hover:text-ink",
+          "inline-flex h-9 w-9 items-center justify-center border-r border-hairline transition-colors last:border-r-0 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          active ? "bg-ink text-paper" : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
         )}
+        data-route-b-mode-button-card-free="true"
+        data-route-b-mode-tab={tabId}
+        data-route-b-mode-tab-active={tabId ? String(active) : undefined}
         onClick={onClick}
         type="button"
       >
@@ -2208,11 +2225,16 @@ function RouteBNextTurnPopover(props: Parameters<typeof RouteBNextTurnPreviewPan
       <PopoverTrigger
         aria-label="下一回合預覽"
         className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-route-b-composer-action="next-turn-preview"
         title="下一回合預覽"
       >
         <Sparkles className="h-4 w-4" />
       </PopoverTrigger>
-      <PopoverContent align="end" className="max-h-[80vh] w-[min(720px,calc(100vw-2rem))] overflow-y-auto p-2">
+      <PopoverContent
+        align="end"
+        className="max-h-[80vh] w-[min(720px,calc(100vw-2rem))] overflow-y-auto rounded-none border border-hairline bg-popover p-2 shadow-none ring-0 [animation:none]"
+        data-route-b-next-turn-popover-card-free="true"
+      >
         <RouteBNextTurnPreviewPanel {...props} />
       </PopoverContent>
     </Popover>
@@ -3196,6 +3218,7 @@ function RouteBCommentModeBoundaryPopover() {
           aria-label="注記 provider 邊界"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-route-b-comment-provider-guard="true"
+          data-route-b-composer-action="comment-boundary"
           data-provider-call-attempted="false"
           data-ai-usage-log-written="false"
           data-writes-confirmed-crm-fact="false"

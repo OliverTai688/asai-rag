@@ -423,19 +423,67 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     const modeDock = composerDock.locator('[data-route-b-mode-dock="true"]');
     const modeTabs = modeDock.locator('[data-route-b-mode-tabs="true"]');
+    const composerActions = modeDock.locator('[data-route-b-composer-actions="true"]');
     push(await modeDock.isVisible(), `${viewportName} composer renders mode dock`);
-    push((await modeTabs.getByRole("button").count()) === 3, `${viewportName} composer mode dock exposes three icon tabs`);
+    const modeDockClass = (await modeDock.getAttribute("class")) ?? "";
     push(
-      (await modeDock.getByRole("button", { name: "下一回合預覽" }).count()) === 1 &&
+      (await modeDock.getAttribute("data-route-b-mode-dock-card-free")) === "true" &&
+        !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(modeDockClass),
+      `${viewportName} composer mode dock declares card-free flow`,
+      modeDockClass,
+    );
+    const modeTabsClass = (await modeTabs.getAttribute("class")) ?? "";
+    push(
+      (await modeTabs.getAttribute("data-route-b-mode-tabs-card-free")) === "true" &&
+        (await modeTabs.getAttribute("data-route-b-mode-tabs-surface")) === "icon-rail" &&
+        modeTabsClass.includes("border-y") &&
+        modeTabsClass.includes("bg-background") &&
+        !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(modeTabsClass),
+      `${viewportName} composer mode tabs are a flat icon rail`,
+      modeTabsClass,
+    );
+    push((await modeTabs.getByRole("button").count()) === 3, `${viewportName} composer mode dock exposes three icon tabs`);
+    const modeTabIds = await modeTabs.locator("[data-route-b-mode-tab]").evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("data-route-b-mode-tab")),
+    );
+    push(
+      ["converse", "observe", "comment"].every((mode) => modeTabIds.includes(mode)),
+      `${viewportName} composer mode tabs expose stable mode ids`,
+      modeTabIds.join(","),
+    );
+    push(
+      (await modeTabs.locator('[data-route-b-mode-tab-active="true"]').count()) === 1 &&
+        (await modeTabs.locator('[data-route-b-mode-tab="converse"]').getAttribute("data-route-b-mode-tab-active")) === "true",
+      `${viewportName} composer mode active marker starts in converse`,
+    );
+    const composerActionsClass = (await composerActions.getAttribute("class")) ?? "";
+    push(
+      (await composerActions.getAttribute("data-route-b-composer-actions-card-free")) === "true" &&
+        (await composerActions.getAttribute("data-route-b-composer-actions-surface")) === "icon-rail" &&
+        composerActionsClass.includes("border-y") &&
+        composerActionsClass.includes("bg-background") &&
+        !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(composerActionsClass) &&
+        (await composerActions.locator('[data-slot="card"]').count()) === 0,
+      `${viewportName} composer actions render as a flat icon rail`,
+      composerActionsClass,
+    );
+    push(
+      (await composerActions.locator('[data-route-b-composer-action="next-turn-preview"]').count()) === 1 &&
+        (await composerActions.locator('[data-route-b-composer-action="provider-proof-locked"]').count()) === 1 &&
+        (await modeDock.getByRole("button", { name: "下一回合預覽" }).count()) === 1 &&
         (await modeDock.getByRole("button", { name: "待 provider proof" }).count()) === 1,
       `${viewportName} composer mode dock keeps next-turn actions as icons`,
     );
-    push(!(await hasElementHorizontalOverflow(modeDock)), `${viewportName} composer mode dock has no internal horizontal overflow`);
+    push(
+      !(await hasElementHorizontalOverflow(modeDock)) && !(await hasElementHorizontalOverflow(composerActions)),
+      `${viewportName} composer mode dock has no internal horizontal overflow`,
+    );
     await modeDock.getByRole("button", { name: "觀察模式", exact: true }).click();
     const observeStrip = composerDock.locator('[data-route-b-observe-strip="true"]');
     await observeStrip.waitFor({ state: "visible", timeout: 10000 });
     push(
       (await modeDock.getAttribute("data-route-b-composer-mode")) === "observe" &&
+        (await modeTabs.locator('[data-route-b-mode-tab="observe"]').getAttribute("data-route-b-mode-tab-active")) === "true" &&
         (await composerDock.locator('[data-route-b-advisor-composer="true"]').count()) === 0 &&
         (await composerDock.locator('[data-route-b-comment-mode="true"]').count()) === 0,
       `${viewportName} composer mode marker switches to observe-only content`,
@@ -457,6 +505,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     push(
       (await modeDock.locator('[data-route-b-observe-actions="preview-locked"]').count()) === 1 &&
+        (await composerActions.locator('[data-route-b-composer-action="next-turn-preview"]').count()) === 1 &&
+        (await composerActions.locator('[data-route-b-composer-action="provider-proof-locked"]').count()) === 0 &&
         (await modeDock.getByRole("button", { name: "讓角色自然互動（待 provider）" }).count()) === 0,
       `${viewportName} observe actions collapse to preview-only locked state`,
     );
@@ -477,7 +527,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await page.keyboard.press("Escape");
     await modeDock.getByRole("button", { name: "對話模式", exact: true }).click();
     push(
-      (await composerDock.locator('[data-route-b-advisor-composer="true"]').count()) === 1,
+      (await composerDock.locator('[data-route-b-advisor-composer="true"]').count()) === 1 &&
+        (await modeTabs.locator('[data-route-b-mode-tab="converse"]').getAttribute("data-route-b-mode-tab-active")) === "true",
       `${viewportName} composer mode dock returns to advisor composer`,
     );
     await clearPointerState(page);
@@ -600,9 +651,19 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: "下一回合預覽" }).click();
-    const nextTurnPopover = page.locator('[data-slot="popover-content"][data-open]');
+    const nextTurnPopover = page.locator('[data-route-b-next-turn-popover-card-free="true"][data-open]');
+    await nextTurnPopover.waitFor({ state: "visible", timeout: 10000 });
+    const nextTurnPopoverClass = (await nextTurnPopover.getAttribute("class")) ?? "";
     const nextTurnPreviewText = await nextTurnPopover.innerText({ timeout: 10000 });
     push(nextTurnPreviewText.includes("下一回合預覽"), `${viewportName} next-turn preview opens from icon popover`);
+    push(
+      nextTurnPopoverClass.includes("rounded-none") &&
+        nextTurnPopoverClass.includes("border") &&
+        nextTurnPopoverClass.includes("shadow-none") &&
+        !/rounded-(lg|xl|2xl|full)|bg-paper|bg-card/.test(nextTurnPopoverClass),
+      `${viewportName} next-turn preview popover shell is card-free`,
+      nextTurnPopoverClass,
+    );
     const nextTurnBrowser = page.locator('[data-route-b-next-turn-browser="true"]');
     await nextTurnBrowser.waitFor({ state: "visible", timeout: 10000 });
     push(await nextTurnBrowser.isVisible(), `${viewportName} next-turn preview renders single browser`);
@@ -1272,6 +1333,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const commentComposer = page.locator('[data-route-b-comment-mode="true"]');
     await commentComposer.waitFor({ state: "visible", timeout: 10000 });
     push(
+      (await modeDock.getAttribute("data-route-b-composer-mode")) === "comment" &&
+        (await modeTabs.locator('[data-route-b-mode-tab="comment"]').getAttribute("data-route-b-mode-tab-active")) === "true",
+      `${viewportName} composer mode active marker switches to comment`,
+    );
+    push(
       (await commentComposer.getAttribute("data-route-b-comment-card-free")) === "true" &&
         (await commentComposer.getAttribute("data-route-b-comment-annotation-strip")) === "true",
       `${viewportName} comment mode renders card-free annotation strip`,
@@ -1289,6 +1355,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await commentModeActions.waitFor({ state: "visible", timeout: 10000 });
     push(
       (await commentModeActions.locator('[data-route-b-comment-provider-guard="true"]').count()) === 1 &&
+        (await commentModeActions.locator('[data-route-b-composer-action="comment-boundary"]').count()) === 1 &&
         (await modeDock.getByRole("button", { name: "下一回合預覽" }).count()) === 0,
       `${viewportName} comment mode actions collapse to boundary-only proof`,
     );

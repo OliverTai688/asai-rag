@@ -39,6 +39,7 @@ import {
   persistRouteBHandoffDraft,
 } from "@/lib/theater/route-b-session-repository";
 
+const ROUTE_B_CREATE_SESSION_TRANSACTION_OPTIONS = { timeout: 60_000 };
 const ROUTE_B_APPEND_TURN_TRANSACTION_OPTIONS = { timeout: 60_000 };
 
 export type RouteBSensitivityApproval = {
@@ -211,7 +212,7 @@ export async function createRouteBSessionForMember(
     });
 
     return toRouteBSessionSnapshot(record);
-  });
+  }, ROUTE_B_CREATE_SESSION_TRANSACTION_OPTIONS);
 
   return { status: "CREATED", data };
 }
