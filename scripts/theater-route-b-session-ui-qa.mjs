@@ -1900,6 +1900,79 @@ async function assertStageViewport(browser, viewportName, viewport) {
               (await complianceInnerBrowser.locator('[data-route-b-inline-metrics="true"]').count()) === 1,
               `${viewportName} compliance overview uses one inline metric rail`,
             );
+            const complianceOverviewBoundaryRail = complianceInnerBrowser.locator(
+              '[data-route-b-compliance-overview-boundary-proof-rail="true"]',
+            );
+            await complianceOverviewBoundaryRail.waitFor({ state: "visible", timeout: 10000 });
+            const complianceOverviewBoundaryRailClass =
+              (await complianceOverviewBoundaryRail.getAttribute("class")) ?? "";
+            const complianceOverviewTextBeforeProof = await complianceInnerBrowser.innerText({ timeout: 10000 });
+            push(
+              (await complianceOverviewBoundaryRail.getAttribute("data-route-b-compliance-overview-boundary-proof-rail-card-free")) ===
+                "true" &&
+                (await complianceOverviewBoundaryRail.getAttribute("data-route-b-compliance-overview-boundary-proof-fields")) ===
+                  "popover" &&
+                complianceOverviewBoundaryRailClass.includes("border-y") &&
+                (await complianceOverviewBoundaryRail.locator('[data-route-b-compliance-overview-boundary-proof-trigger="true"]').count()) ===
+                  1 &&
+                !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(complianceOverviewBoundaryRailClass),
+              `${viewportName} compliance overview boundary proof collapses into one icon rail`,
+              complianceOverviewBoundaryRailClass,
+            );
+            push(
+              (await complianceInnerBrowser.locator('[data-route-b-compliance-overview-boundary-proof="true"]').count()) === 0 &&
+                !["Source", "Provider call", "AiUsageLog"].some((label) =>
+                  complianceOverviewTextBeforeProof.includes(label),
+                ),
+              `${viewportName} compliance overview hides boundary proof until popover opens`,
+              complianceOverviewTextBeforeProof,
+            );
+            await complianceOverviewBoundaryRail
+              .getByRole("button", { name: "Route B compliance overview boundary proof" })
+              .click();
+            const complianceOverviewProofPopover = page.locator(
+              '[data-route-b-compliance-overview-boundary-proof-popover="true"]',
+            );
+            await complianceOverviewProofPopover.waitFor({ state: "visible", timeout: 10000 });
+            const complianceOverviewProofPopoverClass =
+              (await complianceOverviewProofPopover.getAttribute("class")) ?? "";
+            const complianceOverviewProofText = await complianceOverviewProofPopover
+              .locator('[data-route-b-compliance-overview-boundary-proof="true"]')
+              .innerText({ timeout: 10000 });
+            push(
+              (await complianceOverviewProofPopover.getAttribute(
+                "data-route-b-compliance-overview-boundary-proof-popover-card-free",
+              )) === "true" &&
+                complianceOverviewProofPopoverClass.includes("rounded-none") &&
+                complianceOverviewProofPopoverClass.includes("shadow-none") &&
+                !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(complianceOverviewProofPopoverClass),
+              `${viewportName} compliance overview boundary proof popover is card-free`,
+              complianceOverviewProofPopoverClass,
+            );
+            push(
+              ["Source", "Provider call", "AiUsageLog"].every((label) =>
+                complianceOverviewProofText.includes(label),
+              ) &&
+                metricLineValue(complianceOverviewProofText, "Provider call") === "false" &&
+                metricLineValue(complianceOverviewProofText, "AiUsageLog") === "false",
+              `${viewportName} compliance overview boundary proof popover preserves no-provider fields`,
+              complianceOverviewProofText,
+            );
+            push(
+              (await complianceOverviewProofPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) ===
+                0 &&
+                !(await hasElementHorizontalOverflow(complianceOverviewProofPopover)),
+              `${viewportName} compliance overview boundary proof popover avoids card chrome and overflow`,
+            );
+            await clearPointerState(page);
+            await page.screenshot({
+              path: resolve(screenshotDir, `route-b-session-stage-compliance-overview-boundary-proof-popover-${viewportName}.png`),
+              fullPage: true,
+            });
+            await complianceOverviewBoundaryRail
+              .getByRole("button", { name: "Route B compliance overview boundary proof" })
+              .click();
+            await complianceOverviewProofPopover.waitFor({ state: "hidden", timeout: 10000 });
             await clearPointerState(page);
             await page.screenshot({
               path: resolve(screenshotDir, `route-b-session-stage-compliance-metrics-${viewportName}.png`),
@@ -2085,6 +2158,82 @@ async function assertStageViewport(browser, viewportName, viewport) {
               !(await hasElementHorizontalOverflow(candidateDetail)),
               `${viewportName} compliance candidate detail has no internal horizontal overflow`,
             );
+          }
+          if (complianceState === "boundary") {
+            const complianceBoundaryProofRail = complianceInnerBrowser.locator(
+              '[data-route-b-compliance-boundary-proof-rail="true"]',
+            );
+            await complianceBoundaryProofRail.waitFor({ state: "visible", timeout: 10000 });
+            const complianceBoundaryProofRailClass =
+              (await complianceBoundaryProofRail.getAttribute("class")) ?? "";
+            const complianceBoundaryTextBeforeProof = await complianceInnerBrowser.innerText({ timeout: 10000 });
+            push(
+              (await complianceBoundaryProofRail.getAttribute("data-route-b-compliance-boundary-proof-rail-card-free")) ===
+                "true" &&
+                (await complianceBoundaryProofRail.getAttribute("data-route-b-compliance-boundary-proof-fields")) ===
+                  "popover" &&
+                complianceBoundaryProofRailClass.includes("border-y") &&
+                (await complianceBoundaryProofRail.locator('[data-route-b-compliance-boundary-proof-trigger="true"]').count()) ===
+                  1 &&
+                !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(complianceBoundaryProofRailClass),
+              `${viewportName} compliance boundary proof collapses into one icon rail`,
+              complianceBoundaryProofRailClass,
+            );
+            push(
+              (await complianceInnerBrowser.locator('[data-route-b-compliance-boundary-proof="true"]').count()) === 0 &&
+                !["Formal finding", "Real notification", "Writes CRM fact", "notification="].some((label) =>
+                  complianceBoundaryTextBeforeProof.includes(label),
+                ),
+              `${viewportName} compliance boundary hides proof until popover opens`,
+              complianceBoundaryTextBeforeProof,
+            );
+            await complianceBoundaryProofRail
+              .getByRole("button", { name: "Route B compliance boundary proof" })
+              .click();
+            const complianceBoundaryProofPopover = page.locator(
+              '[data-route-b-compliance-boundary-proof-popover="true"]',
+            );
+            await complianceBoundaryProofPopover.waitFor({ state: "visible", timeout: 10000 });
+            const complianceBoundaryProofPopoverClass =
+              (await complianceBoundaryProofPopover.getAttribute("class")) ?? "";
+            const complianceBoundaryProofText = await complianceBoundaryProofPopover
+              .locator('[data-route-b-compliance-boundary-proof="true"]')
+              .innerText({ timeout: 10000 });
+            push(
+              (await complianceBoundaryProofPopover.getAttribute(
+                "data-route-b-compliance-boundary-proof-popover-card-free",
+              )) === "true" &&
+                complianceBoundaryProofPopoverClass.includes("rounded-none") &&
+                complianceBoundaryProofPopoverClass.includes("shadow-none") &&
+                !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(complianceBoundaryProofPopoverClass),
+              `${viewportName} compliance boundary proof popover is card-free`,
+              complianceBoundaryProofPopoverClass,
+            );
+            push(
+              ["Formal finding", "Real notification", "Writes CRM fact"].every((label) =>
+                complianceBoundaryProofText.includes(label),
+              ) &&
+                metricLineValue(complianceBoundaryProofText, "Formal finding") === "false" &&
+                metricLineValue(complianceBoundaryProofText, "Real notification") === "false" &&
+                metricLineValue(complianceBoundaryProofText, "Writes CRM fact") === "false",
+              `${viewportName} compliance boundary proof popover preserves disabled-write fields`,
+              complianceBoundaryProofText,
+            );
+            push(
+              (await complianceBoundaryProofPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) ===
+                0 &&
+                !(await hasElementHorizontalOverflow(complianceBoundaryProofPopover)),
+              `${viewportName} compliance boundary proof popover avoids card chrome and overflow`,
+            );
+            await clearPointerState(page);
+            await page.screenshot({
+              path: resolve(screenshotDir, `route-b-session-stage-compliance-boundary-proof-popover-${viewportName}.png`),
+              fullPage: true,
+            });
+            await complianceBoundaryProofRail
+              .getByRole("button", { name: "Route B compliance boundary proof" })
+              .click();
+            await complianceBoundaryProofPopover.waitFor({ state: "hidden", timeout: 10000 });
           }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} compliance browser ${complianceLabel} view has no horizontal overflow`);
         }

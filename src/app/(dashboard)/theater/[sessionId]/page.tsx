@@ -4163,7 +4163,7 @@ function RouteBComplianceReviewIntakePanel({
       id: "boundary",
       icon: <ShieldCheck className="h-4 w-4" />,
       label: "邊界",
-      summary: intake ? `notification=${String(intake.reviewBoundary.triggersExternalNotification)}` : "no-provider",
+      summary: intake ? "正式處置與通知仍 disabled" : "no-provider",
     },
   ];
   const selectedComplianceView =
@@ -4273,10 +4273,53 @@ function RouteBComplianceReviewIntakePanel({
           <div className="space-y-3" data-route-b-compliance-view={selectedComplianceView.id}>
             {selectedComplianceView.id === "overview" ? (
               <>
-                <div className="grid gap-2 border-y border-hairline py-3 text-sm text-muted-foreground">
-                  <ContextLine label="Source" value={intake.sourceSurface} />
-                  <ContextLine label="Provider call" value={String(intake.providerBoundary.providerCallAttempted)} />
-                  <ContextLine label="AiUsageLog" value={String(intake.providerBoundary.aiUsageLogWritten)} />
+                <div
+                  className="flex items-center justify-between gap-3 border-y border-hairline py-2"
+                  data-route-b-compliance-overview-boundary-proof-rail="true"
+                  data-route-b-compliance-overview-boundary-proof-rail-card-free="true"
+                  data-route-b-compliance-overview-boundary-proof-fields="popover"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Intake boundary
+                    </p>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      候選來源與 no-provider 邊界已鎖定於 proof。
+                    </p>
+                  </div>
+                  <Popover>
+                    <PopoverTrigger
+                      type="button"
+                      aria-label="Route B compliance overview boundary proof"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      data-route-b-compliance-overview-boundary-proof-trigger="true"
+                    >
+                      <Info className="h-4 w-4" />
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                      data-route-b-compliance-overview-boundary-proof-popover="true"
+                      data-route-b-compliance-overview-boundary-proof-popover-card-free="true"
+                    >
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                            Boundary Proof
+                          </p>
+                          <h4 className="mt-1 text-sm font-semibold text-ink">候選總覽邊界</h4>
+                        </div>
+                        <div
+                          className="grid gap-2 text-xs text-muted-foreground"
+                          data-route-b-compliance-overview-boundary-proof="true"
+                        >
+                          <ContextLine label="Source" value={intake.sourceSurface} />
+                          <ContextLine label="Provider call" value={String(intake.providerBoundary.providerCallAttempted)} />
+                          <ContextLine label="AiUsageLog" value={String(intake.providerBoundary.aiUsageLogWritten)} />
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </>
             ) : null}
@@ -4405,10 +4448,53 @@ function RouteBComplianceReviewIntakePanel({
 
             {selectedComplianceView.id === "boundary" ? (
               <>
-                <div className="grid gap-2 border-y border-hairline py-3 text-sm text-muted-foreground">
-                  <ContextLine label="Formal finding" value={String(intake.reviewBoundary.createsFormalFinding)} />
-                  <ContextLine label="Real notification" value={String(intake.reviewBoundary.triggersExternalNotification)} />
-                  <ContextLine label="Writes CRM fact" value={String(intake.reviewBoundary.writesConfirmedCrmFact)} />
+                <div
+                  className="flex items-center justify-between gap-3 border-y border-hairline py-2"
+                  data-route-b-compliance-boundary-proof-rail="true"
+                  data-route-b-compliance-boundary-proof-rail-card-free="true"
+                  data-route-b-compliance-boundary-proof-fields="popover"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Review boundary
+                    </p>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      正式 finding、通知與 CRM 寫回維持 disabled proof。
+                    </p>
+                  </div>
+                  <Popover>
+                    <PopoverTrigger
+                      type="button"
+                      aria-label="Route B compliance boundary proof"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      data-route-b-compliance-boundary-proof-trigger="true"
+                    >
+                      <Info className="h-4 w-4" />
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                      data-route-b-compliance-boundary-proof-popover="true"
+                      data-route-b-compliance-boundary-proof-popover-card-free="true"
+                    >
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                            Boundary Proof
+                          </p>
+                          <h4 className="mt-1 text-sm font-semibold text-ink">審閱寫入邊界</h4>
+                        </div>
+                        <div
+                          className="grid gap-2 text-xs text-muted-foreground"
+                          data-route-b-compliance-boundary-proof="true"
+                        >
+                          <ContextLine label="Formal finding" value={String(intake.reviewBoundary.createsFormalFinding)} />
+                          <ContextLine label="Real notification" value={String(intake.reviewBoundary.triggersExternalNotification)} />
+                          <ContextLine label="Writes CRM fact" value={String(intake.reviewBoundary.writesConfirmedCrmFact)} />
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
                 <p className="border-y border-hairline py-3 text-xs leading-5 text-muted-foreground">
                   此區只建立 disabled/no-provider intake candidate；後續正式法遵 finding、通知、審閱 routing 或 CRM 寫回都需要另行授權與驗收。
