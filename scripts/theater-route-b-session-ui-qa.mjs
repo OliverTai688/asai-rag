@@ -1566,7 +1566,43 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} compliance candidate detail status uses flat rail`,
               candidateStatusRailClass,
             );
-            const candidateEvidenceList = candidateDetail.locator(
+            push(
+              (await candidateDetail.locator('[data-route-b-compliance-candidate-proof-trigger="true"]').count()) === 1 &&
+                (await candidateDetail.locator('[data-route-b-compliance-candidate-evidence-row-list="true"]').count()) === 0,
+              `${viewportName} compliance candidate detail collapses evidence into proof icon`,
+            );
+            push(
+              (await candidateDetail
+                .locator(
+                  '[data-slot="badge"], [class*="rounded-lg"][class*="border"], [class*="rounded-full"][class*="border"]:not([data-route-b-compliance-candidate-proof-trigger="true"])',
+                )
+                .count()) === 0,
+              `${viewportName} compliance candidate detail avoids badge clusters`,
+            );
+            const candidateProofTrigger = candidateDetail.locator('[data-route-b-compliance-candidate-proof-trigger="true"]');
+            await candidateProofTrigger.click();
+            const candidateProofPopover = page.locator('[data-route-b-compliance-candidate-proof-popover="true"]');
+            await candidateProofPopover.waitFor({ state: "visible", timeout: 10000 });
+            const candidateProofPopoverClass = (await candidateProofPopover.getAttribute("class")) ?? "";
+            push(
+              (await candidateProofPopover.getAttribute("data-route-b-compliance-candidate-proof-popover-card-free")) === "true" &&
+                candidateProofPopoverClass.includes("rounded-none") &&
+                candidateProofPopoverClass.includes("shadow-none") &&
+                !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(candidateProofPopoverClass),
+              `${viewportName} compliance candidate proof popover is card-free`,
+              candidateProofPopoverClass,
+            );
+            const candidateBoundaryProof = candidateProofPopover.locator(
+              '[data-route-b-compliance-candidate-boundary-proof="true"]',
+            );
+            const candidateBoundaryText = await candidateBoundaryProof.innerText({ timeout: 10000 });
+            push(
+              ["Rule", "Action state", "Reason", "Updated", "Formal finding", "Notification"].every((label) =>
+                candidateBoundaryText.includes(label),
+              ),
+              `${viewportName} compliance candidate proof popover preserves boundary fields`,
+            );
+            const candidateEvidenceList = candidateProofPopover.locator(
               '[data-route-b-compliance-candidate-evidence-row-list="true"]',
             );
             const candidateEvidenceListClass = (await candidateEvidenceList.getAttribute("class")) ?? "";
@@ -1576,21 +1612,28 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const candidateEvidenceRowCount = await candidateEvidenceRows.count();
             push(
               (await candidateEvidenceList.getAttribute("data-route-b-compliance-detail-evidence-card-free")) === "true" &&
+                (await candidateEvidenceList.getAttribute("data-route-b-compliance-candidate-evidence-surface")) === "popover-row-list" &&
                 candidateEvidenceRowCount >= 1 &&
                 candidateEvidenceListClass.includes("divide-y") &&
                 candidateEvidenceListClass.includes("border-y") &&
                 !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(candidateEvidenceListClass),
-              `${viewportName} compliance candidate evidence uses flat row list`,
+              `${viewportName} compliance candidate proof popover uses flat evidence row list`,
               `${candidateEvidenceRowCount} ${candidateEvidenceListClass}`,
             );
             push(
-              (await candidateDetail.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [class*="rounded-lg"][class*="border"]').count()) ===
-                0,
-              `${viewportName} compliance candidate detail avoids badge clusters`,
+              (await candidateProofPopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0 &&
+                !(await hasElementHorizontalOverflow(candidateProofPopover)),
+              `${viewportName} compliance candidate proof popover avoids card chrome and overflow`,
             );
+            await clearPointerState(page);
+            await page.screenshot({
+              path: resolve(screenshotDir, `route-b-session-stage-compliance-candidate-proof-popover-${viewportName}.png`),
+              fullPage: true,
+            });
+            await candidateProofTrigger.click();
+            await candidateProofPopover.waitFor({ state: "hidden", timeout: 10000 });
             push(
-              !(await hasElementHorizontalOverflow(candidateDetail)) &&
-                !(await hasElementHorizontalOverflow(candidateEvidenceList)),
+              !(await hasElementHorizontalOverflow(candidateDetail)),
               `${viewportName} compliance candidate detail has no internal horizontal overflow`,
             );
           }

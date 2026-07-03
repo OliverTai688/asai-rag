@@ -4107,47 +4107,78 @@ function RouteBComplianceReviewIntakePanel({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <h4 className="min-w-0 text-sm font-semibold text-ink break-words">{selectedCandidate.label}</h4>
-                      <span
-                        className={cn(
-                          "max-w-full shrink-0 border-y border-hairline bg-background px-2 py-1 text-left text-[11px] font-semibold leading-5 text-muted-foreground",
-                          selectedCandidate.actionState === "ESCALATE" ? "text-destructive" : "text-muted-foreground",
-                        )}
-                        data-route-b-compliance-candidate-status-rail="true"
-                        data-route-b-compliance-detail-status-card-free="true"
-                      >
-                        {selectedCandidate.reviewStatus}
-                      </span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <span
+                          className={cn(
+                            "max-w-full border-y border-hairline bg-background px-2 py-1 text-left text-[11px] font-semibold leading-5 text-muted-foreground",
+                            selectedCandidate.actionState === "ESCALATE" ? "text-destructive" : "text-muted-foreground",
+                          )}
+                          data-route-b-compliance-candidate-status-rail="true"
+                          data-route-b-compliance-detail-status-card-free="true"
+                        >
+                          {selectedCandidate.reviewStatus}
+                        </span>
+                        <Popover>
+                          <PopoverTrigger
+                            type="button"
+                            aria-label="Route B compliance candidate proof"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            data-route-b-compliance-candidate-proof-trigger="true"
+                          >
+                            <Info className="h-4 w-4" />
+                          </PopoverTrigger>
+                          <PopoverContent
+                            align="end"
+                            className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                            data-route-b-compliance-candidate-proof-popover="true"
+                            data-route-b-compliance-candidate-proof-popover-card-free="true"
+                          >
+                            <div className="space-y-3">
+                              <div>
+                                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                                  Candidate Proof
+                                </p>
+                                <h4 className="mt-1 text-sm font-semibold text-ink">{selectedCandidate.label}</h4>
+                              </div>
+                              <div
+                                className="grid gap-2 text-xs text-muted-foreground"
+                                data-route-b-compliance-candidate-boundary-proof="true"
+                              >
+                                <ContextLine label="Rule" value={selectedCandidate.ruleId} />
+                                <ContextLine label="Action state" value={selectedCandidate.actionState} />
+                                <ContextLine label="Reason" value={selectedCandidate.advisorReasonCode} />
+                                <ContextLine label="Updated" value={selectedCandidate.updatedAt} />
+                                <ContextLine label="Formal finding" value={String(!selectedCandidate.proof.noFormalFinding)} />
+                                <ContextLine label="Notification" value={String(selectedCandidate.proof.triggersExternalNotification)} />
+                              </div>
+                              <div
+                                className="divide-y divide-hairline border-y border-hairline"
+                                data-route-b-compliance-candidate-evidence-row-list="true"
+                                data-route-b-compliance-detail-evidence-card-free="true"
+                                data-route-b-compliance-candidate-evidence-surface="popover-row-list"
+                              >
+                                {selectedCandidate.evidenceRefs.map((evidence) => (
+                                  <div
+                                    key={evidence.id}
+                                    className="grid gap-1 py-2 text-xs leading-5 text-muted-foreground"
+                                    data-route-b-compliance-candidate-evidence-row="true"
+                                  >
+                                    <div className="flex min-w-0 items-center justify-between gap-3">
+                                      <span className="min-w-0 truncate font-semibold text-ink">{evidence.label}</span>
+                                      <span className="shrink-0 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                                        {evidence.sourceSurface}
+                                      </span>
+                                    </div>
+                                    <p className="min-w-0 break-words">{evidence.safeSummary}</p>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                      </div>
                     </div>
                     <p className="mt-2 text-xs leading-5 text-muted-foreground">{selectedCandidate.safeSummary}</p>
-                    <div className="mt-3 grid gap-2 text-xs text-muted-foreground">
-                      <ContextLine label="Rule" value={selectedCandidate.ruleId} />
-                      <ContextLine label="Action state" value={selectedCandidate.actionState} />
-                      <ContextLine label="Reason" value={selectedCandidate.advisorReasonCode} />
-                      <ContextLine label="Updated" value={selectedCandidate.updatedAt} />
-                      <ContextLine label="Formal finding" value={String(!selectedCandidate.proof.noFormalFinding)} />
-                      <ContextLine label="Notification" value={String(selectedCandidate.proof.triggersExternalNotification)} />
-                    </div>
-                    <div
-                      className="mt-3 divide-y divide-hairline border-y border-hairline"
-                      data-route-b-compliance-candidate-evidence-row-list="true"
-                      data-route-b-compliance-detail-evidence-card-free="true"
-                    >
-                      {selectedCandidate.evidenceRefs.map((evidence) => (
-                        <div
-                          key={evidence.id}
-                          className="grid gap-1 py-2 text-xs leading-5 text-muted-foreground"
-                          data-route-b-compliance-candidate-evidence-row="true"
-                        >
-                          <div className="flex min-w-0 items-center justify-between gap-3">
-                            <span className="min-w-0 truncate font-semibold text-ink">{evidence.label}</span>
-                            <span className="shrink-0 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                              {evidence.sourceSurface}
-                            </span>
-                          </div>
-                          <p className="min-w-0 break-words">{evidence.safeSummary}</p>
-                        </div>
-                      ))}
-                    </div>
                   </article>
                 ) : (
                   <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
