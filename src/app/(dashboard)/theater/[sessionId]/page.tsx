@@ -1134,7 +1134,10 @@ function RouteBSessionStage({
                               <p className="mt-2 text-muted-foreground">
                                 {firstRouteBText(character.personaHints) ??
                                   firstRouteBText(character.unknowns) ??
-                                  "尚無私聊提示。"}
+                                  "尚無專屬私聊提示；可先以角色身分與已知關係脈絡開場。"}
+                              </p>
+                              <p className="mt-2 text-muted-foreground">
+                                此提示只供私聊開場參考，不寫入 CRM 確認事實。
                               </p>
                             </PopoverContent>
                           </Popover>
@@ -1894,6 +1897,37 @@ function routeBRedLineSeverityLabel(severity: string): string {
   return "待判斷";
 }
 
+const routeBProviderUsageLogRoleLabels: Record<string, string> = {
+  CHARACTER: "角色台詞",
+  DIRECTOR: "導演選角",
+  FEEDBACK: "五視角回顧",
+};
+
+function routeBProviderAttemptLabel(value: boolean): string {
+  return value ? "已嘗試" : "未嘗試";
+}
+
+function routeBProviderUsageLogLabel(value: boolean): string {
+  return value ? "已寫入" : "未寫入";
+}
+
+function routeBProviderVisibilityLabel(value: boolean): string {
+  return value ? "只限顧問" : "需檢查";
+}
+
+function routeBProviderScopedColumnsLabel(value: boolean): string {
+  return value ? "已隔離" : "需檢查";
+}
+
+function routeBProviderBodyRetentionLabel(value: boolean): string {
+  return value ? "保留" : "不保留";
+}
+
+function routeBProviderUsageLogRoleListLabel(roles: string[]): string {
+  if (!roles.length) return "未指定";
+  return roles.map((role) => routeBProviderUsageLogRoleLabels[role] ?? "待確認項目").join("、");
+}
+
 function routeBRedLineDetectionLabel(mode: string): string {
   if (mode === "IMMEDIATE") return "即時提示";
   if (mode === "REVIEW") return "回顧審閱";
@@ -1932,7 +1966,7 @@ function routeBComplianceCandidateSummary(candidate: RouteBComplianceReviewIntak
     return `代簽風險需要升級審閱；原因：${routeBRedLineReasonCodeLabel(candidate.advisorReasonCode)}。`;
   }
   if (candidate.ruleId === "PREMIUM_ADVANCE") {
-    return `保費代墊需要補充佐證；原因：${routeBRedLineReasonCodeLabel(candidate.advisorReasonCode)}。`;
+    return `保費代墊需要佐證補充；原因：${routeBRedLineReasonCodeLabel(candidate.advisorReasonCode)}。`;
   }
   return `候選需要顧問審閱；原因：${routeBRedLineReasonCodeLabel(candidate.advisorReasonCode)}。`;
 }
@@ -2495,14 +2529,22 @@ function RouteBProviderProofPopover({
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI 回覆邊界</p>
             <h3 className="mt-1 text-sm font-semibold text-ink">範圍證明</h3>
           </div>
-          <div className="grid gap-2 text-xs text-muted-foreground">
-            <ContextLine label="AI 呼叫嘗試" value={String(provider.callAttempted)} />
-            <ContextLine label="回覆紀錄" value={String(provider.usageLogWritten)} />
-            <ContextLine label="需顧問確認" value="true" />
-            <ContextLine label="寫入 CRM 事實" value="false" />
-            <ContextLine label="使用者可讀" value={String(snapshot.visibilityProof.ownerOnlyRead)} />
-            <ContextLine label="回合欄位隔離" value={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
-            <ContextLine label="保留原始 AI 內容" value={String(provider.storesProviderBody)} />
+          <div
+            className="grid gap-2 text-xs text-muted-foreground"
+            data-route-b-provider-proof-copy="advisor"
+            data-provider-call-attempted={String(provider.callAttempted)}
+            data-ai-usage-log-written={String(provider.usageLogWritten)}
+            data-owner-only-read={String(snapshot.visibilityProof.ownerOnlyRead)}
+            data-scoped-turn-columns-persisted={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)}
+            data-stores-provider-body={String(provider.storesProviderBody)}
+          >
+            <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(provider.callAttempted)} />
+            <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(provider.usageLogWritten)} />
+            <ContextLine label="需顧問確認" value="需要" />
+            <ContextLine label="寫入 CRM 事實" value="不寫入" />
+            <ContextLine label="使用者可讀" value={routeBProviderVisibilityLabel(snapshot.visibilityProof.ownerOnlyRead)} />
+            <ContextLine label="回合欄位隔離" value={routeBProviderScopedColumnsLabel(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
+            <ContextLine label="保留原始 AI 內容" value={routeBProviderBodyRetentionLabel(provider.storesProviderBody)} />
           </div>
         </div>
       </PopoverContent>
@@ -2764,14 +2806,21 @@ function RouteBProviderGuardStrip({
                 <div
                   className="grid gap-2 text-xs text-muted-foreground"
                   data-route-b-advanced-provider-proof="true"
+                  data-route-b-advanced-provider-proof-copy="advisor"
+                  data-provider-call-attempted={String(provider.callAttempted)}
+                  data-ai-usage-log-written={String(provider.usageLogWritten)}
+                  data-owner-only-read={String(snapshot.visibilityProof.ownerOnlyRead)}
+                  data-scoped-turn-columns-persisted={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)}
+                  data-stores-provider-body={String(provider.storesProviderBody)}
+                  data-route-b-advanced-provider-usage-log-required-for={provider.usageLogRequiredFor.join(",")}
                 >
                   <ContextLine label="角色回覆" value={provider.callsEnabled ? "已開啟" : "保護中"} />
-                  <ContextLine label="AI 呼叫嘗試" value={String(provider.callAttempted)} />
-                  <ContextLine label="回覆紀錄" value={String(provider.usageLogWritten)} />
-                  <ContextLine label="使用者可讀" value={String(snapshot.visibilityProof.ownerOnlyRead)} />
-                  <ContextLine label="回合欄位隔離" value={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
-                  <ContextLine label="保留原始 AI 內容" value={String(provider.storesProviderBody)} />
-                  <ContextLine label="需回覆紀錄角色" value={provider.usageLogRequiredFor.join(", ")} />
+                  <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(provider.callAttempted)} />
+                  <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(provider.usageLogWritten)} />
+                  <ContextLine label="使用者可讀" value={routeBProviderVisibilityLabel(snapshot.visibilityProof.ownerOnlyRead)} />
+                  <ContextLine label="回合欄位隔離" value={routeBProviderScopedColumnsLabel(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
+                  <ContextLine label="保留原始 AI 內容" value={routeBProviderBodyRetentionLabel(provider.storesProviderBody)} />
+                  <ContextLine label="需紀錄的 AI 動作" value={routeBProviderUsageLogRoleListLabel(provider.usageLogRequiredFor)} />
                 </div>
               </div>
             </PopoverContent>
@@ -4598,7 +4647,7 @@ function RouteBComplianceReviewIntakePanel({
                       </div>
                     </div>
                     <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                      {routeBComplianceCandidateSummary(selectedCandidate)}
+                      {routeBComplianceCandidateSummary(selectedCandidate)} 此摘要不代表正式案件處理，也不會發出通知。
                     </p>
                   </article>
                 ) : (

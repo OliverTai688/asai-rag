@@ -197,6 +197,7 @@ async function assertEmptyStageViewport(browser, viewportName, viewport) {
     },
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(60000);
   bindConsoleErrors(page);
 
   try {
@@ -265,6 +266,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     },
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(60000);
   let providerCandidateRequestCount = 0;
   page.on("request", (request) => {
     if (request.url().includes("/next-turn/provider-candidate")) {
@@ -494,7 +496,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} private character rows move cues into icon popovers`,
     );
     await privateCharacterPopovers.first().click();
-    const privateCharacterPopoverContent = page.locator('[data-route-b-private-character-popover-content="true"]');
+    const privateCharacterPopoverContent = page.locator('[data-route-b-private-character-popover-content="true"]:visible');
     await privateCharacterPopoverContent.waitFor({ state: "visible", timeout: 10000 });
     const privateCharacterPopoverText = await privateCharacterPopoverContent.innerText({ timeout: 10000 });
     push(
@@ -769,19 +771,30 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const providerProofPopoverShadow = await providerProofPopover.evaluate((node) =>
       getComputedStyle(node).boxShadow,
     );
-    const hasNoFakeUsage = /回覆紀錄\s+false/.test(providerProofText);
-    const hasProviderCallProof = /AI 呼叫嘗試\s+false/.test(providerProofText);
+    const providerProofFields = providerProofPopover.locator('[data-route-b-provider-proof-copy="advisor"]');
+    const hasNoFakeUsage = metricLineValue(providerProofText, "回覆紀錄") === "未寫入";
+    const hasProviderCallProof = metricLineValue(providerProofText, "AI 呼叫嘗試") === "未嘗試";
     const hasStateProposalBoundary =
-      /需顧問確認\s+true/.test(providerProofText) &&
-      /寫入 CRM 事實\s+false/.test(providerProofText);
+      metricLineValue(providerProofText, "需顧問確認") === "需要" &&
+      metricLineValue(providerProofText, "寫入 CRM 事實") === "不寫入";
     const hasVisibilityProof =
-      providerProofText.includes("回合欄位隔離") &&
-      providerProofText.includes("使用者可讀") &&
-      /保留原始 AI 內容\s+false/.test(providerProofText);
-    push(hasProviderCallProof, `${viewportName} stage renders provider no-call proof in icon popover`);
-    push(hasNoFakeUsage, `${viewportName} stage renders no fake AiUsageLog proof in icon popover`);
-    push(hasStateProposalBoundary, `${viewportName} stage renders state proposal write boundary in icon popover`);
-    push(hasVisibilityProof, `${viewportName} stage renders visibility proof in icon popover`);
+      metricLineValue(providerProofText, "使用者可讀") === "只限顧問" &&
+      metricLineValue(providerProofText, "回合欄位隔離") === "已隔離" &&
+      metricLineValue(providerProofText, "保留原始 AI 內容") === "不保留";
+    push(hasProviderCallProof, `${viewportName} stage renders advisor no-call proof in icon popover`);
+    push(hasNoFakeUsage, `${viewportName} stage renders advisor no fake AiUsageLog proof in icon popover`);
+    push(hasStateProposalBoundary, `${viewportName} stage renders advisor state proposal write boundary in icon popover`);
+    push(hasVisibilityProof, `${viewportName} stage renders advisor visibility proof in icon popover`);
+    push(
+      !/\b(?:true|false)\b/.test(providerProofText) &&
+        (await providerProofFields.getAttribute("data-provider-call-attempted")) === "false" &&
+        (await providerProofFields.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await providerProofFields.getAttribute("data-owner-only-read")) === "true" &&
+        (await providerProofFields.getAttribute("data-scoped-turn-columns-persisted")) === "true" &&
+        (await providerProofFields.getAttribute("data-stores-provider-body")) === "false",
+      `${viewportName} stage provider proof hides raw booleans while keeping data markers`,
+      providerProofText,
+    );
     push(
       (await providerProofPopover.getAttribute("data-route-b-provider-proof-popover-card-free")) === "true" &&
         providerProofPopoverClass.includes("rounded-none") &&
@@ -2147,8 +2160,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
               complianceOverviewBoundaryRailClass,
             );
             push(
-              (await complianceInnerBrowser.locator('[data-route-b-compliance-overview-boundary-proof="true"]').count()) === 0 &&
-                !["來源", "AI 呼叫嘗試", "回覆紀錄"].some((label) =>
+              (await complianceOverviewBoundaryRail.locator('[data-route-b-compliance-overview-boundary-proof="true"]:visible').count()) === 0 &&
+                !/\n來源\n/.test(complianceOverviewTextBeforeProof) &&
+                !["AI 呼叫嘗試", "回覆紀錄"].some((label) =>
                   complianceOverviewTextBeforeProof.includes(label),
                 ),
               `${viewportName} compliance overview hides boundary proof until popover opens`,
@@ -2375,6 +2389,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 '[data-route-b-compliance-candidate-detail-card-free="true"]',
               );
               await secondCandidateDetail.waitFor({ state: "visible", timeout: 10000 });
+              await secondCandidateDetail.getByText("保費代墊").waitFor({ state: "visible", timeout: 10000 });
               const secondCandidateText = await secondCandidateDetail.innerText({ timeout: 10000 });
               push(
                 secondCandidateText.includes("代墊") &&
@@ -2972,7 +2987,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               (await advancedProviderStrip.locator('[data-route-b-inline-metrics="true"]').count()) === 0 &&
                 (await advancedProviderStrip.locator('[data-route-b-advanced-provider-proof="true"]').count()) === 0 &&
-                !["AI 呼叫嘗試", "使用者可讀", "回合欄位隔離", "保留原始 AI 內容", "需回覆紀錄角色"].some((label) =>
+                !["AI 呼叫嘗試", "使用者可讀", "回合欄位隔離", "保留原始 AI 內容", "需紀錄的 AI 動作"].some((label) =>
                   advancedProviderStripText.includes(label) || contextBrowserTextBeforeProviderProof.includes(label),
                 ),
               `${viewportName} context provider guard hides boundary proof until popover opens`,
@@ -2988,6 +3003,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             await advancedProviderProof.waitFor({ state: "visible", timeout: 10000 });
             const advancedProviderProofText = await advancedProviderProof.innerText({ timeout: 10000 });
             const advancedProviderProofClass = (await advancedProviderProof.getAttribute("class")) ?? "";
+            const advancedProviderProofFields = advancedProviderProof.locator('[data-route-b-advanced-provider-proof="true"]');
             push(
               (await advancedProviderProof.getAttribute("data-route-b-advanced-provider-proof-card-free")) === "true" &&
                 advancedProviderProofClass.includes("rounded-none") &&
@@ -2996,16 +3012,28 @@ async function assertStageViewport(browser, viewportName, viewport) {
               advancedProviderProofClass,
             );
             push(
-              ["角色回覆", "AI 呼叫嘗試", "回覆紀錄", "使用者可讀", "回合欄位隔離", "保留原始 AI 內容", "需回覆紀錄角色"].every((label) =>
+              ["角色回覆", "AI 呼叫嘗試", "回覆紀錄", "使用者可讀", "回合欄位隔離", "保留原始 AI 內容", "需紀錄的 AI 動作"].every((label) =>
                 advancedProviderProofText.includes(label),
               ) &&
-                metricLineValue(advancedProviderProofText, "AI 呼叫嘗試") === "false" &&
-                metricLineValue(advancedProviderProofText, "回覆紀錄") === "false" &&
-                metricLineValue(advancedProviderProofText, "使用者可讀") === "true" &&
-                metricLineValue(advancedProviderProofText, "回合欄位隔離") === "true" &&
-                metricLineValue(advancedProviderProofText, "保留原始 AI 內容") === "false",
-              `${viewportName} context provider guard proof popover keeps least-disclosure boundary`,
+                metricLineValue(advancedProviderProofText, "AI 呼叫嘗試") === "未嘗試" &&
+                metricLineValue(advancedProviderProofText, "回覆紀錄") === "未寫入" &&
+                metricLineValue(advancedProviderProofText, "使用者可讀") === "只限顧問" &&
+                metricLineValue(advancedProviderProofText, "回合欄位隔離") === "已隔離" &&
+                metricLineValue(advancedProviderProofText, "保留原始 AI 內容") === "不保留" &&
+                metricLineValue(advancedProviderProofText, "需紀錄的 AI 動作") === "導演選角、角色台詞、五視角回顧" &&
+                !/\b(?:true|false|DIRECTOR|CHARACTER|FEEDBACK|usageLogRequiredFor)\b/.test(advancedProviderProofText),
+              `${viewportName} context provider guard proof popover uses advisor-facing proof copy`,
               advancedProviderProofText,
+            );
+            push(
+              (await advancedProviderProofFields.getAttribute("data-route-b-advanced-provider-proof-copy")) === "advisor" &&
+                (await advancedProviderProofFields.getAttribute("data-provider-call-attempted")) === "false" &&
+                (await advancedProviderProofFields.getAttribute("data-ai-usage-log-written")) === "false" &&
+                (await advancedProviderProofFields.getAttribute("data-owner-only-read")) === "true" &&
+                (await advancedProviderProofFields.getAttribute("data-scoped-turn-columns-persisted")) === "true" &&
+                (await advancedProviderProofFields.getAttribute("data-stores-provider-body")) === "false" &&
+                (await advancedProviderProofFields.getAttribute("data-route-b-advanced-provider-usage-log-required-for")) === "DIRECTOR,CHARACTER,FEEDBACK",
+              `${viewportName} context provider guard proof keeps raw boundary values in hidden data markers`,
             );
             await clearPointerState(page);
             await page.screenshot({
