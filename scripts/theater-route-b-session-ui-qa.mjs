@@ -107,6 +107,72 @@ async function runProof() {
       }
     }
 
+    const redLineUpdatedAt = new Date().toISOString();
+    const seededRedLineActions = await memberPost(`/api/theater/route-b/sessions/${createdSessionId}/red-line-actions`, {
+      records: [
+        {
+          ruleId: "SIGNATURE_SUBSTITUTION",
+          state: "ESCALATE",
+          advisorReasonCode: "ESCALATION_REQUESTED",
+          updatedAt: redLineUpdatedAt,
+        },
+        {
+          ruleId: "PREMIUM_ADVANCE",
+          state: "EVIDENCE_NEEDED",
+          advisorReasonCode: "EVIDENCE_PENDING",
+          updatedAt: redLineUpdatedAt,
+        },
+      ],
+    });
+    push(
+      seededRedLineActions.status === 201,
+      "Route B session UI QA seeds red-line action state for review row-list proof",
+      `status=${seededRedLineActions.status}`,
+    );
+    push(
+      seededRedLineActions.body?.providerBoundary?.providerCallAttempted === false &&
+        seededRedLineActions.body?.providerBoundary?.aiUsageLogWritten === false &&
+        seededRedLineActions.body?.persistenceEnvelope?.writesConfirmedCrmFact === false,
+      "seeded red-line action state remains no-provider and no confirmed CRM write",
+    );
+    pushNoApiSeedPayloadSentinel(JSON.stringify(seededRedLineActions.body), "seeded red-line action response has no private payload value");
+
+    const seededFeedbackReview = await memberPost(`/api/theater/route-b/sessions/${createdSessionId}/feedback-review`, {});
+    push(
+      seededFeedbackReview.status === 201 &&
+        (seededFeedbackReview.body?.sections?.length ?? 0) >= 1 &&
+        (seededFeedbackReview.body?.redLineFindings?.length ?? 0) >= 1,
+      "Route B session UI QA seeds deterministic feedback review for selector row-list proof",
+      `status=${seededFeedbackReview.status} sections=${seededFeedbackReview.body?.sections?.length ?? 0}`,
+    );
+    push(
+      seededFeedbackReview.body?.providerBoundary?.providerCallAttempted === false &&
+        seededFeedbackReview.body?.providerBoundary?.aiUsageLogWritten === false &&
+        seededFeedbackReview.body?.persistenceEnvelope?.writesConfirmedCrmFact === false,
+      "seeded feedback review remains no-provider and no confirmed CRM write",
+    );
+    push(
+      (seededFeedbackReview.body?.redLineActionState?.escalateCount ?? 0) >= 1 &&
+        (seededFeedbackReview.body?.redLineActionState?.evidenceNeededCount ?? 0) >= 1,
+      "seeded feedback review consumes red-line action context",
+    );
+    pushNoApiSeedPayloadSentinel(JSON.stringify(seededFeedbackReview.body), "seeded feedback review response has no private payload value");
+
+    const seededComplianceIntake = await memberGet(`/api/theater/route-b/sessions/${createdSessionId}/compliance-review-intake`);
+    push(
+      seededComplianceIntake.status === 200 && (seededComplianceIntake.body?.candidateCount ?? 0) >= 2,
+      "Route B session UI QA seeds compliance intake candidates for row-list proof",
+      `status=${seededComplianceIntake.status} candidates=${seededComplianceIntake.body?.candidateCount ?? 0}`,
+    );
+    push(
+      seededComplianceIntake.body?.providerBoundary?.providerCallAttempted === false &&
+        seededComplianceIntake.body?.providerBoundary?.aiUsageLogWritten === false &&
+        seededComplianceIntake.body?.reviewBoundary?.triggersExternalNotification === false &&
+        seededComplianceIntake.body?.reviewBoundary?.writesConfirmedCrmFact === false,
+      "seeded compliance intake remains no-provider, no notification, and no confirmed CRM write",
+    );
+    pushNoApiSeedPayloadSentinel(JSON.stringify(seededComplianceIntake.body), "seeded compliance intake response has no private payload value");
+
     await assertStageViewport(browser, "desktop", { width: 1440, height: 1000, isMobile: false });
     await assertStageViewport(browser, "mobile", { width: 390, height: 844, isMobile: true });
   } finally {
@@ -1088,6 +1154,16 @@ async function assertStageViewport(browser, viewportName, viewport) {
           ),
           `${viewportName} feedback review actions are fixed-size icon buttons`,
         );
+        await Promise.all([
+          page.waitForResponse((response) => response.url().includes("/feedback-review") && response.status() === 200, {
+            timeout: 30000,
+          }),
+          feedbackToolbar.getByRole("button", { name: "讀取已保存的 Route B 五視角回顧" }).click(),
+        ]);
+        push(
+          true,
+          `${viewportName} feedback review read action loads seeded deterministic review without generate click`,
+        );
         const feedbackInnerTabs = feedbackInnerBrowser.locator('[data-route-b-feedback-inner-tabs="true"]');
         const feedbackInnerTabsClass = (await feedbackInnerTabs.getAttribute("class")) ?? "";
         push(
@@ -1120,6 +1196,22 @@ async function assertStageViewport(browser, viewportName, viewport) {
               path: resolve(screenshotDir, `route-b-session-stage-feedback-metrics-${viewportName}.png`),
               fullPage: true,
             });
+          }
+          if (reviewState === "perspectives") {
+            await assertRouteBFlatSelectorRowList(
+              feedbackInnerBrowser.locator('[data-route-b-feedback-perspective-row-list-card-free="true"]'),
+              '[data-route-b-feedback-perspective-row="true"]',
+              '[data-route-b-feedback-perspective-row-active="true"]',
+              `${viewportName} feedback perspective selector`,
+            );
+          }
+          if (reviewState === "redLines") {
+            await assertRouteBFlatSelectorRowList(
+              feedbackInnerBrowser.locator('[data-route-b-feedback-red-line-row-list-card-free="true"]'),
+              '[data-route-b-feedback-red-line-row="true"]',
+              '[data-route-b-feedback-red-line-row-active="true"]',
+              `${viewportName} feedback red-line selector`,
+            );
           }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} review browser ${reviewLabel} view has no horizontal overflow`);
         }
@@ -1161,6 +1253,16 @@ async function assertStageViewport(browser, viewportName, viewport) {
           ),
           `${viewportName} compliance intake action is a fixed-size icon button`,
         );
+        await Promise.all([
+          page.waitForResponse((response) => response.url().includes("/compliance-review-intake") && response.status() === 200, {
+            timeout: 30000,
+          }),
+          complianceToolbar.getByRole("button", { name: "讀取 Route B 紅線待審閱候選" }).click(),
+        ]);
+        push(
+          true,
+          `${viewportName} compliance intake read action loads seeded candidates`,
+        );
         const complianceInnerTabs = complianceInnerBrowser.locator('[data-route-b-compliance-inner-tabs="true"]');
         const complianceInnerTabsClass = (await complianceInnerTabs.getAttribute("class")) ?? "";
         push(
@@ -1193,6 +1295,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
               path: resolve(screenshotDir, `route-b-session-stage-compliance-metrics-${viewportName}.png`),
               fullPage: true,
             });
+          }
+          if (complianceState === "candidate") {
+            await assertRouteBFlatSelectorRowList(
+              complianceInnerBrowser.locator('[data-route-b-compliance-candidate-row-list-card-free="true"]'),
+              '[data-route-b-compliance-candidate-row="true"]',
+              '[data-route-b-compliance-candidate-row-active="true"]',
+              `${viewportName} compliance candidate selector`,
+            );
           }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} compliance browser ${complianceLabel} view has no horizontal overflow`);
         }
@@ -1650,6 +1760,50 @@ async function firstVisibleLocator(locator) {
   return null;
 }
 
+async function assertRouteBFlatSelectorRowList(rowList, rowSelector, activeSelector, label) {
+  await rowList.waitFor({ state: "visible", timeout: 10000 });
+  const rowListClass = (await rowList.getAttribute("class")) ?? "";
+  const rowListSurface =
+    (await rowList.getAttribute("data-route-b-feedback-perspective-selector-surface")) ??
+    (await rowList.getAttribute("data-route-b-feedback-red-line-selector-surface")) ??
+    (await rowList.getAttribute("data-route-b-compliance-candidate-selector-surface")) ??
+    (await rowList.getAttribute("data-route-b-feedback-perspective-row-list-surface")) ??
+    (await rowList.getAttribute("data-route-b-feedback-red-line-row-list-surface")) ??
+    (await rowList.getAttribute("data-route-b-compliance-candidate-row-list-surface"));
+  const rows = rowList.locator(rowSelector);
+  const rowCount = await rows.count();
+  const activeCount = await rowList.locator(activeSelector).count();
+  const rowClasses = await rows.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("class") ?? ""));
+
+  push(
+    rowListSurface === "row-list" &&
+      rowListClass.includes("divide-y") &&
+      rowListClass.includes("border-y") &&
+      rowListClass.includes("bg-background") &&
+      !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(rowListClass),
+    `${label} is a shared flat row list`,
+    `${rowListSurface ?? "missing"} ${rowListClass}`,
+  );
+  push(rowCount >= 1, `${label} renders selectable rows`, `count=${rowCount}`);
+  push(activeCount === 1, `${label} keeps exactly one active row`, `active=${activeCount}`);
+  push(
+    rowClasses.every(
+      (className) =>
+        className.includes("w-full") &&
+        className.includes("text-left") &&
+        !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card|\binline-flex\b|px-3|py-1\.5/.test(className),
+    ),
+    `${label} rows avoid pill tab chrome`,
+    rowClasses.join(" | "),
+  );
+  push(
+    (await rowList.locator('[data-slot="card"], [class*="rounded-lg"][class*="border"], [class*="rounded-full"][class*="border"]').count()) ===
+      0,
+    `${label} avoids card and pill clusters`,
+  );
+  push(!(await hasElementHorizontalOverflow(rowList)), `${label} row list has no internal horizontal overflow`);
+}
+
 async function assertRouteBStageHeaderRail(page, viewportName) {
   const stageHeader = page.locator('[data-route-b-stage-header="true"]');
   await stageHeader.waitFor({ state: "visible", timeout: 10000 });
@@ -1870,6 +2024,12 @@ async function memberPost(path, body) {
   });
 }
 
+async function memberGet(path) {
+  return getJson(path, {
+    "x-asai-demo-user-email": demoMemberEmail,
+  });
+}
+
 async function managerGet(path) {
   return getJson(path, {
     "x-asai-demo-user-email": demoManagerEmail,
@@ -1921,6 +2081,15 @@ function pushNoPrivateSentinel(text, label) {
       !["rawPayload", "providerPayload", "authorization", "cookie", "secret", "token", "otp", "payment"].some((key) =>
         text.toLowerCase().includes(key.toLowerCase()),
       ),
+    label,
+  );
+}
+
+function pushNoApiSeedPayloadSentinel(text, label) {
+  push(
+    !text.includes("@") &&
+      !/(^|\D)09\d{8}(\D|$)/.test(text) &&
+      !/"(?:rawPayload|providerPayload|authorization|cookie|secret|token|otp|payment)"\s*:/.test(text),
     label,
   );
 }

@@ -3611,25 +3611,39 @@ function RouteBFeedbackReviewPanel({
 
             {selectedFeedbackView.id === "perspectives" ? (
               <div className="space-y-3">
-                <div className="flex flex-wrap gap-1" role="tablist" aria-label="Route B 五視角項目">
-                  {review.sections.map((section) => (
-                    <button
-                      key={section.perspectiveId}
-                      type="button"
-                      role="tab"
-                      aria-label={section.label}
-                      aria-selected={selectedPerspective?.perspectiveId === section.perspectiveId}
-                      className={cn(
-                        "rounded-full border border-hairline px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        selectedPerspective?.perspectiveId === section.perspectiveId
-                          ? "bg-ink text-paper"
-                          : "bg-paper text-muted-foreground hover:text-ink",
-                      )}
-                      onClick={() => setActivePerspectiveId(section.perspectiveId)}
-                    >
-                      {section.label}
-                    </button>
-                  ))}
+                <div
+                  className="divide-y divide-hairline border-y border-hairline bg-background"
+                  role="tablist"
+                  aria-label="Route B 五視角項目"
+                  data-route-b-feedback-perspective-selector="true"
+                  data-route-b-feedback-perspective-selector-surface="row-list"
+                  data-route-b-feedback-perspective-row-list-card-free="true"
+                  data-route-b-feedback-perspective-row-list-surface="row-list"
+                >
+                  {review.sections.map((section) => {
+                    const isActive = selectedPerspective?.perspectiveId === section.perspectiveId;
+
+                    return (
+                      <button
+                        key={section.perspectiveId}
+                        type="button"
+                        role="tab"
+                        aria-label={section.label}
+                        aria-selected={isActive}
+                        className={cn(
+                          "flex w-full min-w-0 items-center justify-between gap-3 px-1 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                          isActive
+                            ? "bg-ink text-paper"
+                            : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
+                        )}
+                        data-route-b-feedback-perspective-row="true"
+                        data-route-b-feedback-perspective-row-active={String(isActive)}
+                        onClick={() => setActivePerspectiveId(section.perspectiveId)}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{section.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
                 {selectedPerspective ? (
                   <article className="border-y border-hairline py-3">
@@ -3657,25 +3671,42 @@ function RouteBFeedbackReviewPanel({
 
             {selectedFeedbackView.id === "redLines" ? (
               <div className="space-y-3">
-                <div className="flex flex-wrap gap-1" role="tablist" aria-label="Route B 紅線項目">
-                  {review.redLineFindings.map((finding) => (
-                    <button
-                      key={finding.redLineId}
-                      type="button"
-                      role="tab"
-                      aria-label={finding.label}
-                      aria-selected={selectedRedLine?.redLineId === finding.redLineId}
-                      className={cn(
-                        "rounded-full border border-hairline px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        selectedRedLine?.redLineId === finding.redLineId
-                          ? "bg-ink text-paper"
-                          : "bg-paper text-muted-foreground hover:text-ink",
-                      )}
-                      onClick={() => setActiveRedLineId(finding.redLineId)}
-                    >
-                      {finding.label}
-                    </button>
-                  ))}
+                <div
+                  className="divide-y divide-hairline border-y border-hairline bg-background"
+                  role="tablist"
+                  aria-label="Route B 紅線項目"
+                  data-route-b-feedback-red-line-selector="true"
+                  data-route-b-feedback-red-line-selector-surface="row-list"
+                  data-route-b-feedback-red-line-row-list-card-free="true"
+                  data-route-b-feedback-red-line-row-list-surface="row-list"
+                >
+                  {review.redLineFindings.map((finding) => {
+                    const isActive = selectedRedLine?.redLineId === finding.redLineId;
+
+                    return (
+                      <button
+                        key={finding.redLineId}
+                        type="button"
+                        role="tab"
+                        aria-label={finding.label}
+                        aria-selected={isActive}
+                        className={cn(
+                          "flex w-full min-w-0 items-center justify-between gap-3 px-1 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                          isActive
+                            ? "bg-ink text-paper"
+                            : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
+                        )}
+                        data-route-b-feedback-red-line-row="true"
+                        data-route-b-feedback-red-line-row-active={String(isActive)}
+                        onClick={() => setActiveRedLineId(finding.redLineId)}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{finding.label}</span>
+                        <span className="shrink-0 text-[11px] font-normal uppercase tracking-[0.12em] opacity-70">
+                          {finding.status}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
                 {selectedRedLine ? (
                   <article className="border-y border-hairline py-3">
@@ -3870,25 +3901,42 @@ function RouteBComplianceReviewIntakePanel({
 
             {selectedComplianceView.id === "candidate" ? (
               <div className="space-y-3">
-                <div className="flex flex-wrap gap-1" role="tablist" aria-label="Route B 待審閱候選項目">
-                  {intake.candidates.map((candidate) => (
-                    <button
-                      key={candidate.id}
-                      type="button"
-                      role="tab"
-                      aria-label={candidate.label}
-                      aria-selected={selectedCandidate?.id === candidate.id}
-                      className={cn(
-                        "rounded-full border border-hairline px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        selectedCandidate?.id === candidate.id
-                          ? "bg-ink text-paper"
-                          : "bg-paper text-muted-foreground hover:text-ink",
-                      )}
-                      onClick={() => setActiveCandidateId(candidate.id)}
-                    >
-                      {candidate.label}
-                    </button>
-                  ))}
+                <div
+                  className="divide-y divide-hairline border-y border-hairline bg-background"
+                  role="tablist"
+                  aria-label="Route B 待審閱候選項目"
+                  data-route-b-compliance-candidate-selector="true"
+                  data-route-b-compliance-candidate-selector-surface="row-list"
+                  data-route-b-compliance-candidate-row-list-card-free="true"
+                  data-route-b-compliance-candidate-row-list-surface="row-list"
+                >
+                  {intake.candidates.map((candidate) => {
+                    const isActive = selectedCandidate?.id === candidate.id;
+
+                    return (
+                      <button
+                        key={candidate.id}
+                        type="button"
+                        role="tab"
+                        aria-label={candidate.label}
+                        aria-selected={isActive}
+                        className={cn(
+                          "flex w-full min-w-0 items-center justify-between gap-3 px-1 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                          isActive
+                            ? "bg-ink text-paper"
+                            : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
+                        )}
+                        data-route-b-compliance-candidate-row="true"
+                        data-route-b-compliance-candidate-row-active={String(isActive)}
+                        onClick={() => setActiveCandidateId(candidate.id)}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{candidate.label}</span>
+                        <span className="shrink-0 text-[11px] font-normal uppercase tracking-[0.12em] opacity-70">
+                          {candidate.reviewStatus}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
                 {selectedCandidate ? (
                   <article className="border-y border-hairline py-3">
