@@ -104,6 +104,21 @@ async function assertViewport(browser, viewportName, viewport, isMobile = false)
       `${viewportName} theater build message role metadata is preserved`,
     );
 
+    const statusRail = workspace.locator('[data-theater-build-status-rail="true"]');
+    await statusRail.waitFor({ state: "visible", timeout: 10000 });
+    const statusRailClass = (await statusRail.getAttribute("class")) ?? "";
+    const statusRailText = ((await statusRail.textContent({ timeout: 10000 })) ?? "").trim();
+    push(
+      (await statusRail.getAttribute("data-theater-build-status-rail-card-free")) === "true" &&
+        (await statusRail.getAttribute("data-theater-build-status")) === "needs-info" &&
+        statusRailClass.includes("border-y") &&
+        !hasCardClass(statusRailClass) &&
+        !/rounded-(md|lg|xl|2xl)|shadow-/.test(statusRailClass),
+      `${viewportName} theater build status uses a flat icon rail instead of a badge`,
+      `${statusRailClass} text=${statusRailText}`,
+    );
+    push(statusRailText === "待補資料", `${viewportName} theater build status rail keeps needs-info copy`);
+
     const composer = page.locator('[data-theater-build-composer="true"]');
     await composer.waitFor({ state: "visible", timeout: 10000 });
     const composerClass = (await composer.getAttribute("class")) ?? "";
@@ -136,6 +151,11 @@ async function assertViewport(browser, viewportName, viewport, isMobile = false)
     push(theaterBuildRequests === 0, `${viewportName} theater build proof does not call /api/ai/theater-build`);
     push(routeBSessionRequests === 0, `${viewportName} theater build proof does not create Route B session`);
     push(!(await hasHorizontalOverflow(page)), `${viewportName} theater build workspace has no horizontal overflow`);
+
+    await page.screenshot({
+      path: resolve(screenshotDir, `theater-build-status-rail-${viewportName}.png`),
+      fullPage: true,
+    });
 
     await page.getByRole("button", { name: "場域建構包" }).click();
     const packageSheet = page.locator('[data-theater-build-package-sheet="true"]');
@@ -206,6 +226,8 @@ function assertSourceMarkers() {
   const requiredMarkers = [
     'data-theater-build-workspace="true"',
     'data-theater-build-workspace-card-free="true"',
+    'data-theater-build-status-rail="true"',
+    'data-theater-build-status-rail-card-free="true"',
     'data-theater-build-message-card-free="true"',
     'data-theater-build-command-dock-card-free="true"',
     'data-theater-build-send="true"',

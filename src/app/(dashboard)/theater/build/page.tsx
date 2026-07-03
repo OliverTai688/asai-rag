@@ -744,9 +744,7 @@ export default function TheaterBuildPage() {
             <p className="text-[11px] font-medium uppercase tracking-wide text-ink-3">段落 {segmentLabel}</p>
             <h2 className="truncate text-base font-semibold text-ink">{segment.title}</h2>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant={ready ? "success" : "outline"}>{ready ? "可開演" : "待補資料"}</Badge>
-          </div>
+          <TheaterBuildStatusRail ready={ready} />
         </div>
 
         {/* Thread */}
@@ -997,6 +995,22 @@ function PanelSection({ title, icon, children }: { title: string; icon?: React.R
       </h3>
       {children}
     </section>
+  );
+}
+
+function TheaterBuildStatusRail({ ready }: { ready: boolean }) {
+  const Icon = ready ? CheckCircle2 : AlertTriangle;
+
+  return (
+    <div
+      className="flex shrink-0 items-center gap-2 border-y border-hairline py-1.5 text-xs font-semibold text-ink"
+      data-theater-build-status-rail="true"
+      data-theater-build-status-rail-card-free="true"
+      data-theater-build-status={ready ? "ready" : "needs-info"}
+    >
+      <Icon className="size-3.5 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
+      <span>{ready ? "可開演" : "待補資料"}</span>
+    </div>
   );
 }
 
