@@ -1426,26 +1426,88 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} red-line read/save controls collapse into icon rail`,
           redLineToolbarClass,
         );
-        const redLineRuleTabs = redLineBrowser.locator('[data-route-b-red-line-rule-tabs-card-free="true"]');
-        const redLineRuleTabsClass = (await redLineRuleTabs.getAttribute("class")) ?? "";
-        const redLineRuleTabCount = await redLineRuleTabs.locator('[data-route-b-red-line-rule-tab="true"]').count();
+        const redLineRuleTrigger = redLineBrowser.locator('[data-route-b-red-line-rule-selector-trigger="true"]');
+        await redLineRuleTrigger.waitFor({ state: "visible", timeout: 10000 });
+        const redLineRuleTriggerClass = (await redLineRuleTrigger.getAttribute("class")) ?? "";
         push(
-          redLineRuleTabsClass.includes("border-y") &&
+          (await redLineRuleTrigger.getAttribute("data-route-b-red-line-rule-selector-trigger-surface")) === "popover" &&
+            (await redLineRuleTrigger.getAttribute("data-route-b-red-line-rule-selector-active")) !== "empty" &&
+            redLineRuleTriggerClass.includes("border-y") &&
+            redLineRuleTriggerClass.includes("bg-background") &&
+            !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(redLineRuleTriggerClass),
+          `${viewportName} red-line rule selector collapses into one popover trigger`,
+          redLineRuleTriggerClass,
+        );
+        await redLineRuleTrigger.click();
+        const redLineRulePopover = page.locator('[data-route-b-red-line-rule-selector-popover="true"]');
+        await redLineRulePopover.waitFor({ state: "visible", timeout: 10000 });
+        const redLineRulePopoverClass = (await redLineRulePopover.getAttribute("class")) ?? "";
+        push(
+          (await redLineRulePopover.getAttribute("data-route-b-red-line-rule-selector-popover-card-free")) === "true" &&
+            redLineRulePopoverClass.includes("border") &&
+            redLineRulePopoverClass.includes("bg-popover") &&
+            redLineRulePopoverClass.includes("shadow-none") &&
+            !/rounded-(md|lg|xl|2xl|full)|bg-card/.test(redLineRulePopoverClass),
+          `${viewportName} red-line rule selector popover is card-free`,
+          redLineRulePopoverClass,
+        );
+        const redLineRuleTabs = redLineRulePopover.locator('[data-route-b-red-line-rule-tabs-card-free="true"]');
+        const redLineRuleTabsClass = (await redLineRuleTabs.getAttribute("class")) ?? "";
+        const redLineRuleTabCount = await redLineRuleTabs.locator('[data-route-b-red-line-rule-row="true"]').count();
+        const redLineRuleActiveCount = await redLineRuleTabs.locator('[data-route-b-red-line-rule-row-active="true"]').count();
+        push(
+          (await redLineRuleTabs.getAttribute("data-route-b-red-line-rule-selector-surface")) === "row-list" &&
+            (await redLineRuleTabs.getAttribute("data-route-b-red-line-rule-row-list-card-free")) === "true" &&
+            redLineRuleTabsClass.includes("divide-y") &&
+            redLineRuleTabsClass.includes("border-y") &&
             redLineRuleTabsClass.includes("bg-background") &&
             redLineRuleTabCount >= 1 &&
-            (await redLineRuleTabs.locator('[class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0,
-          `${viewportName} red-line rule tabs are compact icon tabs, not cards`,
+            redLineRuleActiveCount === 1 &&
+            (await redLineRuleTabs.locator('[class*="rounded-full"], [class*="rounded-lg"][class*="border"], [data-slot="badge"], [data-slot="card"]').count()) === 0,
+          `${viewportName} red-line rule selector is a flat row list`,
           redLineRuleTabsClass,
         );
+        push(!(await hasElementHorizontalOverflow(redLineRulePopover)), `${viewportName} red-line rule selector popover has no horizontal overflow`);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-red-line-rule-selector-popover-${viewportName}.png`),
+          fullPage: true,
+        });
+        const selectedRuleDetail = redLineBrowser.locator('[data-route-b-red-line-selected-rule-card-free="true"]');
         push(
-          (await redLineBrowser.locator('[data-route-b-red-line-selected-rule="true"]').count()) === 1,
+          (await selectedRuleDetail.count()) === 1,
           `${viewportName} red-line browser expands only the selected rule detail`,
         );
-        const ruleTabCount = await redLineBrowser.getByRole("tab").count();
-        push(ruleTabCount > 0, `${viewportName} red-line browser exposes rule tabs`);
+        const selectedRuleStatusRail = selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-status-rail="true"]');
+        const selectedRuleStatusRailClass = (await selectedRuleStatusRail.getAttribute("class")) ?? "";
+        push(
+          (await selectedRuleStatusRail.getAttribute("data-route-b-red-line-selected-rule-status-card-free")) === "true" &&
+            selectedRuleStatusRailClass.includes("border-y") &&
+            selectedRuleStatusRailClass.includes("bg-background") &&
+            !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(selectedRuleStatusRailClass),
+          `${viewportName} red-line selected rule status uses flat rail`,
+          selectedRuleStatusRailClass,
+        );
+        const selectedRuleSignalRows = selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-signal-row-list="true"]');
+        const selectedRuleSignalRowsClass = (await selectedRuleSignalRows.getAttribute("class")) ?? "";
+        push(
+          (await selectedRuleSignalRows.getAttribute("data-route-b-red-line-selected-rule-signal-card-free")) === "true" &&
+            selectedRuleSignalRowsClass.includes("divide-y") &&
+            selectedRuleSignalRowsClass.includes("border-y") &&
+            (await selectedRuleSignalRows.locator('[data-route-b-red-line-selected-rule-signal-row="true"]').count()) >= 1 &&
+            !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(selectedRuleSignalRowsClass),
+          `${viewportName} red-line selected rule signals use flat row list`,
+          selectedRuleSignalRowsClass,
+        );
+        push(
+          (await selectedRuleDetail.locator('[data-slot="badge"]').count()) === 0,
+          `${viewportName} red-line selected rule avoids badge clusters`,
+        );
+        const ruleTabCount = await redLineRulePopover.getByRole("tab").count();
+        push(ruleTabCount > 0, `${viewportName} red-line rule selector opens row-list tabs`);
         if (ruleTabCount > 0) {
-          const firstRuleTab = redLineBrowser.getByRole("tab").first();
+          const firstRuleTab = redLineRulePopover.getByRole("tab").first();
           await firstRuleTab.click();
+          await redLineRulePopover.waitFor({ state: "hidden", timeout: 10000 });
           const actionPopover = redLineBrowser.locator('[data-route-b-red-line-action-popover="true"]');
           await actionPopover.waitFor({ state: "visible", timeout: 10000 });
           push(await actionPopover.isVisible(), `${viewportName} red-line action controls stay in one icon popover trigger`);

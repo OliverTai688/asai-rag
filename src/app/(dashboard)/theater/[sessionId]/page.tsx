@@ -1784,6 +1784,7 @@ function RouteBSevereRedLineWarningPanel({
   const evidenceNeededCount = Object.values(actionStates).filter((state) => state === "EVIDENCE_NEEDED").length;
   const escalateCount = Object.values(actionStates).filter((state) => state === "ESCALATE").length;
   const [activeRuleId, setActiveRuleId] = useState(warningPreview.warnings[0]?.id ?? "");
+  const [isRuleSelectorOpen, setIsRuleSelectorOpen] = useState(false);
   const selectedWarning =
     warningPreview.warnings.find((warning) => warning.id === activeRuleId) ??
     warningPreview.warnings[0] ??
@@ -1869,44 +1870,92 @@ function RouteBSevereRedLineWarningPanel({
 
         {warningPreview.warnings.length ? (
           <div className="grid gap-3">
-            <div
-              className="flex gap-1 overflow-x-auto border-y border-hairline bg-background px-1 py-1"
-              role="tablist"
-              aria-label="Route B 紅線規則"
-              data-route-b-red-line-rule-tabs-card-free="true"
-            >
-              {warningPreview.warnings.map((warning, index) => {
-                const state = actionStates[warning.id] ?? actionWorkflow.cards.find((card) => card.ruleId === warning.id)?.defaultState ?? "WATCHING";
+            <Popover open={isRuleSelectorOpen} onOpenChange={setIsRuleSelectorOpen}>
+              <PopoverTrigger
+                type="button"
+                aria-label="選擇 Route B 紅線規則"
+                className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 border-y border-hairline bg-background px-2 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                data-route-b-red-line-rule-selector-trigger="true"
+                data-route-b-red-line-rule-selector-trigger-surface="popover"
+                data-route-b-red-line-rule-selector-active={selectedWarning?.id ?? "empty"}
+              >
+                <CircleAlert className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Selected rule
+                  </span>
+                  <span className="block truncate text-sm font-semibold text-ink">
+                    {selectedWarning?.label ?? "未選擇規則"}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  {selectedState}
+                </span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-red-line-rule-selector-popover="true"
+                data-route-b-red-line-rule-selector-popover-card-free="true"
+              >
+                <div
+                  className="divide-y divide-hairline border-y border-hairline bg-background"
+                  role="tablist"
+                  aria-label="Route B 紅線規則"
+                  data-route-b-red-line-rule-selector="true"
+                  data-route-b-red-line-rule-selector-surface="row-list"
+                  data-route-b-red-line-rule-tabs-card-free="true"
+                  data-route-b-red-line-rule-tabs-surface="row-list"
+                  data-route-b-red-line-rule-row-list-card-free="true"
+                  data-route-b-red-line-rule-row-list-surface="row-list"
+                >
+                  {warningPreview.warnings.map((warning, index) => {
+                    const state = actionStates[warning.id] ?? actionWorkflow.cards.find((card) => card.ruleId === warning.id)?.defaultState ?? "WATCHING";
+                    const isActive = selectedWarning?.id === warning.id;
 
-                return (
-                  <Tooltip key={warning.id}>
-                    <TooltipTrigger
-                      type="button"
-                      role="tab"
-                      aria-label={warning.label}
-                      aria-selected={selectedWarning?.id === warning.id}
-                      onClick={() => setActiveRuleId(warning.id)}
-                      className={cn(
-                        "inline-flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        selectedWarning?.id === warning.id
-                          ? "bg-ink text-paper"
-                          : "text-muted-foreground hover:text-ink",
-                      )}
-                      data-route-b-red-line-rule-tab="true"
-                      data-route-b-red-line-rule-tab-state={state.toLowerCase()}
-                    >
-                      {index + 1}
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-60 text-xs leading-5">
-                      {warning.label}・{state}
-                    </TooltipContent>
-                  </Tooltip>
-                );
-              })}
-            </div>
+                    return (
+                      <button
+                        key={warning.id}
+                        type="button"
+                        role="tab"
+                        aria-label={warning.label}
+                        aria-selected={isActive}
+                        onClick={() => {
+                          setActiveRuleId(warning.id);
+                          setIsRuleSelectorOpen(false);
+                        }}
+                        className={cn(
+                          "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-2 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                          isActive
+                            ? "bg-ink text-paper"
+                            : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
+                        )}
+                        data-route-b-red-line-rule-tab="true"
+                        data-route-b-red-line-rule-tab-state={state.toLowerCase()}
+                        data-route-b-red-line-rule-row="true"
+                        data-route-b-red-line-rule-row-active={String(isActive)}
+                      >
+                        <span className="flex h-6 w-6 items-center justify-center border-y border-hairline text-[11px] tabular-nums">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 truncate">{warning.label}</span>
+                        <span className="shrink-0 text-[11px] font-normal uppercase tracking-[0.12em] opacity-70">
+                          {state}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
 
             {selectedWarning ? (
-              <article className="border-y border-hairline py-3" data-route-b-red-line-selected-rule="true">
+              <article
+                className="border-y border-hairline py-3"
+                data-route-b-red-line-selected-rule="true"
+                data-route-b-red-line-selected-rule-card-free="true"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -1914,16 +1963,31 @@ function RouteBSevereRedLineWarningPanel({
                     </p>
                     <h3 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h3>
                   </div>
-                  <Badge variant={selectedState === "ESCALATE" ? "destructive" : "outline"} className="shrink-0 rounded-full">
+                  <span
+                    className={cn(
+                      "shrink-0 border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5",
+                      selectedState === "ESCALATE" ? "text-destructive" : "text-muted-foreground",
+                    )}
+                    data-route-b-red-line-selected-rule-status-rail="true"
+                    data-route-b-red-line-selected-rule-status-card-free="true"
+                  >
                     {selectedOption?.label ?? selectedState}
-                  </Badge>
+                  </span>
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <div
+                  className="mt-3 divide-y divide-hairline border-y border-hairline"
+                  data-route-b-red-line-selected-rule-signal-row-list="true"
+                  data-route-b-red-line-selected-rule-signal-card-free="true"
+                >
                   {selectedWarning.triggerSignals.slice(0, 3).map((signal) => (
-                    <Badge key={`${selectedWarning.id}-${signal}`} variant="outline" className="rounded-full">
+                    <div
+                      key={`${selectedWarning.id}-${signal}`}
+                      className="py-2 text-xs leading-5 text-muted-foreground"
+                      data-route-b-red-line-selected-rule-signal-row="true"
+                    >
                       {signal}
-                    </Badge>
+                    </div>
                   ))}
                 </div>
 
