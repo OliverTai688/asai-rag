@@ -232,6 +232,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(checksFromDom.hasProviderGuard, `${viewportName} stage renders guarded-disabled provider proof`);
     push(!checksFromDom.hasHorizontalOverflow, `${viewportName} stage has no horizontal overflow`);
     await assertStageWorkspaceSurface(page, viewportName);
+    await assertRelationshipStageMapSurface(page, viewportName);
     const gameChatHud = page.locator('[data-route-b-game-chat-hud="true"]');
     await gameChatHud.waitFor({ state: "visible", timeout: 10000 });
     const gameChatHudClass = (await gameChatHud.getAttribute("class")) ?? "";
@@ -1399,6 +1400,98 @@ async function hasHorizontalOverflow(page) {
 
 async function hasElementHorizontalOverflow(locator) {
   return locator.evaluate((element) => element.scrollWidth > element.clientWidth + 1);
+}
+
+async function firstVisibleLocator(locator) {
+  const count = await locator.count();
+  for (let index = 0; index < count; index += 1) {
+    const candidate = locator.nth(index);
+    if (await candidate.isVisible()) return candidate;
+  }
+  return null;
+}
+
+async function assertRelationshipStageMapSurface(page, viewportName) {
+  const stageGraph = page.locator('[data-route-b-stage-graph="relationship-map"]');
+  await stageGraph.waitFor({ state: "visible", timeout: 10000 });
+  const stageGraphClass = (await stageGraph.getAttribute("class")) ?? "";
+  push(
+    (await stageGraph.getAttribute("data-route-b-stage-graph-card-free")) === "true" &&
+      (await stageGraph.getAttribute("data-provider-call-attempted")) === "false" &&
+      (await stageGraph.getAttribute("data-ai-usage-log-written")) === "false" &&
+      (await stageGraph.getAttribute("data-writes-confirmed-crm-fact")) === "false" &&
+      !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(stageGraphClass),
+    `${viewportName} relationship stage graph declares card-free no-provider surface`,
+    stageGraphClass,
+  );
+
+  const visibleStageMap = await firstVisibleLocator(stageGraph.locator('[data-route-b-stage-map-card-free="true"]'));
+  push(Boolean(visibleStageMap), `${viewportName} relationship stage graph exposes one visible card-free map`);
+  if (visibleStageMap) {
+    const visibleStageMapClass = (await visibleStageMap.getAttribute("class")) ?? "";
+    const visibleMapType = (await visibleStageMap.getAttribute("data-route-b-stage-map")) ?? "";
+    push(
+      ["desktop", "mobile-stack"].includes(visibleMapType) &&
+        visibleStageMapClass.includes("border-y") &&
+        visibleStageMapClass.includes("bg-background") &&
+        !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(visibleStageMapClass),
+      `${viewportName} relationship stage graph visible map is a flat band`,
+      `${visibleMapType} ${visibleStageMapClass}`,
+    );
+  }
+
+  const stagePeople = stageGraph.locator('[data-route-b-stage-person-card-free="true"]');
+  const stagePeopleCount = await stagePeople.count();
+  push(stagePeopleCount >= 2, `${viewportName} relationship stage graph renders card-free person rows`, `count=${stagePeopleCount}`);
+  for (let index = 0; index < stagePeopleCount; index += 1) {
+    const stagePerson = stagePeople.nth(index);
+    const personId = await stagePerson.getAttribute("data-route-b-stage-person");
+    const personClass = (await stagePerson.getAttribute("class")) ?? "";
+    const hasCounts =
+      (await stagePerson.getAttribute("data-route-b-fact-count")) !== null &&
+      (await stagePerson.getAttribute("data-route-b-inference-count")) !== null &&
+      (await stagePerson.getAttribute("data-route-b-unknown-count")) !== null &&
+      (await stagePerson.getAttribute("data-route-b-state-patch-count")) !== null;
+    push(
+      Boolean(personId) &&
+        hasCounts &&
+        (await stagePerson.locator(`[data-route-b-private-chat-target="${personId}"]`).count()) === 1 &&
+        !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(personClass),
+      `${viewportName} relationship stage graph person row preserves target and count attrs`,
+      `${personId ?? "missing"} ${personClass}`,
+    );
+  }
+
+  push(
+    (await stageGraph.locator('[class*="rounded-lg"][class*="border"], [class*="rounded-xl"], [class*="shadow-"], [class*="bg-card"], [class*="bg-paper"], [data-slot="card"]').count()) ===
+      0,
+    `${viewportName} relationship stage graph avoids card-like shells`,
+  );
+  push(!(await hasElementHorizontalOverflow(stageGraph)), `${viewportName} relationship stage graph has no internal horizontal overflow`);
+  await clearPointerState(page);
+  await page.screenshot({
+    path: resolve(screenshotDir, `route-b-session-stage-relationship-map-${viewportName}.png`),
+    fullPage: true,
+  });
+
+  const detailTrigger = await firstVisibleLocator(stageGraph.locator('[data-route-b-stage-person-detail-trigger="true"]'));
+  push(Boolean(detailTrigger), `${viewportName} relationship stage graph exposes person detail popover trigger`);
+  if (detailTrigger) {
+    await detailTrigger.click();
+    const detailPopover = page.locator('[data-route-b-stage-person-detail-popover="true"]');
+    await detailPopover.waitFor({ state: "visible", timeout: 10000 });
+    const detailPopoverClass = (await detailPopover.getAttribute("class")) ?? "";
+    const detailPopoverText = await detailPopover.innerText({ timeout: 10000 });
+    push(
+      detailPopoverClass.includes("rounded-none") &&
+        detailPopoverClass.includes("shadow-none") &&
+        detailPopoverText.includes("State patch"),
+      `${viewportName} relationship stage graph person detail popover is card-free`,
+      detailPopoverClass,
+    );
+    await page.keyboard.press("Escape");
+    await detailPopover.waitFor({ state: "hidden", timeout: 10000 });
+  }
 }
 
 function includesMetricValue(text, label, value) {

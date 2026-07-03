@@ -1,6 +1,8 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { Info, MessageCircle, UserRound } from "lucide-react";
+
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 /**
@@ -78,68 +80,116 @@ function StageNode({
   isSelected: boolean;
   onSelect: (id: string) => void;
 }) {
+  const statusText = [
+    character.isLatestSpeaker ? "latestSpeaker" : null,
+    character.isLatestAddressee ? "latestAddressee" : null,
+    character.isFocus ? "focus" : "npc",
+  ]
+    .filter(Boolean)
+    .join(" / ");
+
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(character.id)}
-      aria-label={`與 ${character.displayName} 私聊`}
-      aria-pressed={isSelected}
+    <div
       data-route-b-stage-person={character.id}
-      data-route-b-private-chat-target={character.id}
+      data-route-b-stage-person-card-free="true"
       data-route-b-fact-count={character.knownCount}
       data-route-b-inference-count={character.inferenceCount}
       data-route-b-unknown-count={character.unknownCount}
       data-route-b-state-patch-count={character.statePatchCount}
       className={cn(
-        "w-full rounded-lg border border-hairline bg-paper p-3 text-left transition-colors hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "group flex w-full items-center gap-2 border-y border-hairline bg-background/95 px-2 py-2 text-left transition-colors",
         isSelected && "border-ink bg-background",
         character.isFocus && "ring-1 ring-ink/10",
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-ink">
-            {character.displayName}
-          </p>
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-            {character.roleLabel}
-          </p>
-        </div>
-        <Badge
-          variant={character.isFocus ? "default" : "outline"}
-          className="shrink-0 rounded-full text-[10px]"
+      <button
+        type="button"
+        onClick={() => onSelect(character.id)}
+        aria-label={`與 ${character.displayName} 私聊`}
+        aria-pressed={isSelected}
+        data-route-b-private-chat-target={character.id}
+        className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span
+          className={cn(
+            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground",
+            isSelected && "border-ink text-ink",
+          )}
+          aria-hidden="true"
         >
-          {character.isFocus ? "焦點" : "NPC"}
-        </Badge>
+          {isSelected ? <MessageCircle className="h-3.5 w-3.5" /> : <UserRound className="h-3.5 w-3.5" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-ink">
+            {character.displayName}
+          </span>
+          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+            {character.roleLabel}
+          </span>
+        </span>
+      </button>
+
+      <div
+        className="flex shrink-0 items-center gap-2 text-[10px] text-muted-foreground tabular-nums"
+        aria-label={`${character.displayName} Route B evidence counts`}
+      >
+        <span aria-label="known facts">
+          <strong className="font-mono text-ink">{character.knownCount}</strong>
+        </span>
+        <span aria-label="inferences">
+          <strong className="font-mono text-ink">{character.inferenceCount}</strong>
+        </span>
+        <span aria-label="unknowns">
+          <strong className="font-mono text-ink">{character.unknownCount}</strong>
+        </span>
       </div>
 
-      <div className="mt-2 flex items-center gap-2 text-[10px] text-muted-foreground">
-        <span>
-          已知 <strong className="font-mono text-ink">{character.knownCount}</strong>
-        </span>
-        <span>
-          推論 <strong className="font-mono text-ink">{character.inferenceCount}</strong>
-        </span>
-        <span>
-          未知 <strong className="font-mono text-ink">{character.unknownCount}</strong>
-        </span>
-      </div>
-
-      {(character.isLatestSpeaker || character.isLatestAddressee) && (
-        <div className="mt-2 flex flex-wrap gap-1">
-          {character.isLatestSpeaker && (
-            <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] text-paper">
-              發言中
-            </span>
-          )}
-          {character.isLatestAddressee && (
-            <span className="rounded-full border border-hairline bg-background px-2 py-0.5 text-[10px] text-ink">
-              被點名
-            </span>
-          )}
-        </div>
-      )}
-    </button>
+      <Popover>
+        <PopoverTrigger
+          type="button"
+          aria-label={`${character.displayName} 舞台資料`}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          data-route-b-stage-person-detail-trigger="true"
+        >
+          <Info className="h-3.5 w-3.5" />
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+          data-route-b-stage-person-detail-popover="true"
+        >
+          <div className="space-y-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Stage Person</p>
+              <h4 className="mt-1 text-sm font-semibold text-ink">{character.displayName}</h4>
+              <p className="mt-1 text-xs text-muted-foreground">{character.roleLabel}</p>
+            </div>
+            <dl className="grid gap-2 text-xs text-muted-foreground">
+              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
+                <dt>Known</dt>
+                <dd className="font-mono font-semibold text-ink">{character.knownCount}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
+                <dt>Inference</dt>
+                <dd className="font-mono font-semibold text-ink">{character.inferenceCount}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
+                <dt>Unknown</dt>
+                <dd className="font-mono font-semibold text-ink">{character.unknownCount}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
+                <dt>State patch</dt>
+                <dd className="font-mono font-semibold text-ink">{character.statePatchCount}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
+                <dt>Status</dt>
+                <dd className="text-right font-semibold text-ink">{statusText}</dd>
+              </div>
+            </dl>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }
 
@@ -154,7 +204,10 @@ export function RouteBStageGraph({
 }) {
   if (characters.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-hairline bg-background p-6 text-center text-sm leading-6 text-muted-foreground">
+      <div
+        className="border-y border-hairline bg-background py-6 text-center text-sm leading-6 text-muted-foreground"
+        data-route-b-stage-graph-card-free="true"
+      >
         交接包尚未包含可演練的人物；先完成劇場建場，焦點客戶與 NPC 會出現在舞台上。
       </div>
     );
@@ -168,16 +221,18 @@ export function RouteBStageGraph({
     <div
       className="space-y-3"
       data-route-b-stage-graph="relationship-map"
+      data-route-b-stage-graph-card-free="true"
       data-provider-call-attempted="false"
       data-ai-usage-log-written="false"
       data-writes-confirmed-crm-fact="false"
     >
       {/* Visual stage graph — desktop / tablet only, to guarantee no mobile overflow. */}
       <div
-        className="relative hidden aspect-[4/3] w-full overflow-hidden rounded-lg border border-hairline bg-background md:block"
+        className="relative hidden aspect-[4/3] w-full overflow-hidden border-y border-hairline bg-background md:block"
         role="group"
         aria-label="客戶關係舞台地圖"
         data-route-b-stage-map="desktop"
+        data-route-b-stage-map-card-free="true"
       >
         <svg
           className="pointer-events-none absolute inset-0 h-full w-full text-hairline"
@@ -202,7 +257,7 @@ export function RouteBStageGraph({
         {positioned.map((node) => (
           <div
             key={`stage-node-${node.id}`}
-            className="absolute w-[clamp(150px,22%,200px)] -translate-x-1/2 -translate-y-1/2"
+            className="absolute w-[clamp(180px,26%,240px)] -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${node.leftPct}%`, top: `${node.topPct}%` }}
           >
             <StageNode
@@ -216,8 +271,9 @@ export function RouteBStageGraph({
 
       {/* Stacked fallback — always available, primary layout on mobile. */}
       <div
-        className="grid gap-3 sm:grid-cols-2 md:hidden"
+        className="flex flex-col gap-2 border-y border-hairline bg-background py-2 md:hidden"
         data-route-b-stage-map="mobile-stack"
+        data-route-b-stage-map-card-free="true"
       >
         {characters.map((character) => (
           <StageNode
