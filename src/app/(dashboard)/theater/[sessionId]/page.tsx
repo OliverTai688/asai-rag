@@ -1873,6 +1873,70 @@ function routeBComplianceCandidateReviewStatusLabel(status: string): string {
   return "待審閱";
 }
 
+function routeBRedLineActionStateLabel(state: string): string {
+  if (state === "EVIDENCE_NEEDED") return "需要佐證";
+  if (state === "NOT_APPLICABLE") return "標示不適用";
+  if (state === "ESCALATE") return "升級審閱";
+  return "觀察中";
+}
+
+function routeBRedLineStatusLabel(status: string): string {
+  if (status === "WATCHLIST_ONLY") return "觀察清單";
+  if (status === "NEEDS_REVIEW") return "需要審閱";
+  if (status === "NOT_APPLICABLE") return "本輪不適用";
+  return "待判斷";
+}
+
+function routeBRedLineSeverityLabel(severity: string): string {
+  if (severity === "SEVERE") return "嚴重";
+  if (severity === "MEDIUM") return "中度";
+  if (severity === "LOW") return "低度";
+  return "待判斷";
+}
+
+function routeBRedLineDetectionLabel(mode: string): string {
+  if (mode === "IMMEDIATE") return "即時提示";
+  if (mode === "REVIEW") return "回顧審閱";
+  return "演練觀察";
+}
+
+function routeBRedLineEvidencePolicyLabel(policy: string): string {
+  if (policy === "requires-evidence-or-mark-not-applicable") return "需佐證或標示不適用";
+  if (policy === "advisor-review") return "顧問審閱";
+  return "依公司流程確認";
+}
+
+function routeBRedLineReasonCodeLabel(reasonCode: string): string {
+  if (reasonCode === "ESCALATION_REQUESTED") return "已要求升級審閱";
+  if (reasonCode === "EVIDENCE_PENDING") return "待補佐證";
+  if (reasonCode === "none" || !reasonCode) return "未填寫";
+  return "依公司流程確認";
+}
+
+function routeBComplianceRuleLabel(ruleId: string): string {
+  if (ruleId === "SIGNATURE_SUBSTITUTION") return "代簽風險";
+  if (ruleId === "PREMIUM_ADVANCE") return "保費代墊";
+  return "待確認規則";
+}
+
+function routeBComplianceSourceSurfaceLabel(sourceSurface: string): string {
+  if (sourceSurface === "theater-route-b-feedback-review") return "五視角回顧";
+  if (sourceSurface === "red-line-finding") return "紅線項目";
+  if (sourceSurface === "advisor-action-context") return "顧問處置";
+  if (sourceSurface === "safe-evidence-basis") return "安全佐證";
+  return "劇場來源";
+}
+
+function routeBComplianceCandidateSummary(candidate: RouteBComplianceReviewIntake["candidates"][number]): string {
+  if (candidate.ruleId === "SIGNATURE_SUBSTITUTION") {
+    return `代簽風險需要升級審閱；原因：${routeBRedLineReasonCodeLabel(candidate.advisorReasonCode)}。`;
+  }
+  if (candidate.ruleId === "PREMIUM_ADVANCE") {
+    return `保費代墊需要補充佐證；原因：${routeBRedLineReasonCodeLabel(candidate.advisorReasonCode)}。`;
+  }
+  return `候選需要顧問審閱；原因：${routeBRedLineReasonCodeLabel(candidate.advisorReasonCode)}。`;
+}
+
 function RouteBSevereRedLineWarningPanel({
   actionPersistence,
   actionStates,
@@ -1927,7 +1991,7 @@ function RouteBSevereRedLineWarningPanel({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Red-line Browser
+              紅線工作台
             </p>
             <h2 className="mt-1 text-sm font-semibold text-ink">守門紅線</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -1968,7 +2032,7 @@ function RouteBSevereRedLineWarningPanel({
             <Popover>
               <PopoverTrigger
                 type="button"
-                aria-label="Route B red-line workflow boundary proof"
+                aria-label="Route B 紅線工作流邊界證明"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-route-b-red-line-boundary-proof-trigger="true"
               >
@@ -1990,11 +2054,13 @@ function RouteBSevereRedLineWarningPanel({
                   <div
                     className="grid gap-2 text-xs text-muted-foreground"
                     data-route-b-red-line-boundary-proof="true"
+                    data-route-b-red-line-boundary-workflow-id={actionWorkflow.actionId}
+                    data-route-b-red-line-boundary-persistence={actionWorkflow.persistenceEnvelope.currentPersistence}
                   >
-                    <ContextLine label="工作流" value={actionWorkflow.actionId} />
-                    <ContextLine label="目前保存" value={actionWorkflow.persistenceEnvelope.currentPersistence} />
+                    <ContextLine label="工作流" value="紅線處置流程" />
+                    <ContextLine label="目前保存" value="舞台狀態保存" />
                     <ContextLine label="已保存筆數" value={String(actionPersistence?.recordCount ?? 0)} />
-                    <ContextLine label="最近更新" value={persistedAt ?? "not-loaded"} />
+                    <ContextLine label="最近更新" value={persistedAt ?? "未讀取"} />
                     <ContextLine label="AI 呼叫嘗試" value={String(warningPreview.providerBoundary.providerCallAttempted)} />
                     <ContextLine label="回覆紀錄" value={String(warningPreview.providerBoundary.aiUsageLogWritten)} />
                     <ContextLine label="自動阻擋" value={String(!warningPreview.displayRules.doNotBlockConversationAutomatically)} />
@@ -2153,16 +2219,21 @@ function RouteBSevereRedLineWarningPanel({
                               </div>
                             ))}
                           </div>
-                          <div
-                            className="grid gap-2 text-xs text-muted-foreground"
-                            data-route-b-red-line-selected-rule-boundary-proof="true"
-                          >
-                            <ContextLine label="規則狀態" value={selectedWarning.status} />
-                            <ContextLine label="嚴重度" value={selectedWarning.severity} />
-                            <ContextLine label="偵測方式" value={selectedWarning.detectionMode} />
-                            <ContextLine label="處置狀態" value={selectedState} />
+                            <div
+                              className="grid gap-2 text-xs text-muted-foreground"
+                              data-route-b-red-line-selected-rule-boundary-proof="true"
+                              data-route-b-red-line-selected-rule-status={selectedWarning.status}
+                              data-route-b-red-line-selected-rule-severity={selectedWarning.severity}
+                              data-route-b-red-line-selected-rule-detection-mode={selectedWarning.detectionMode}
+                              data-route-b-red-line-selected-rule-action-state={selectedState}
+                              data-route-b-red-line-selected-rule-evidence-policy={selectedWarning.evidencePolicy}
+                            >
+                            <ContextLine label="規則狀態" value={routeBRedLineStatusLabel(selectedWarning.status)} />
+                            <ContextLine label="嚴重度" value={routeBRedLineSeverityLabel(selectedWarning.severity)} />
+                            <ContextLine label="偵測方式" value={routeBRedLineDetectionLabel(selectedWarning.detectionMode)} />
+                            <ContextLine label="處置狀態" value={routeBRedLineActionStateLabel(selectedState)} />
                             <ContextLine label="處置標籤" value={selectedOption?.label ?? selectedState} />
-                            <ContextLine label="佐證要求" value={selectedWarning.evidencePolicy} />
+                            <ContextLine label="佐證要求" value={routeBRedLineEvidencePolicyLabel(selectedWarning.evidencePolicy)} />
                             <ContextLine label="原因代碼" value={String(Boolean(selectedOption?.requiresAdvisorReasonCode))} />
                             <ContextLine label="佐證參照" value={String(Boolean(selectedOption?.requiresEvidenceReference))} />
                             <ContextLine label="法律建議" value={String(selectedWarning.legalAdviceIncluded)} />
@@ -2192,7 +2263,7 @@ function RouteBSevereRedLineWarningPanel({
                             <div className="space-y-3">
                               <div>
                                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                                  Red-line action
+                                  紅線處置
                                 </p>
                                 <h4 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h4>
                               </div>
@@ -3560,7 +3631,7 @@ function RouteBReviewBrowser({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Review Browser
+              回顧工作台
             </p>
             <h3 className="mt-1 text-sm font-semibold text-ink">{selectedView.label}</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{selectedView.summary}</p>
@@ -3691,11 +3762,11 @@ function RouteBFeedbackReviewPanel({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Session Review
+              演練回顧
             </p>
             <h2 className="mt-1 text-sm font-semibold text-ink">五視角回顧</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              質化回顧、無總分排名；保存於劇場狀態，不寫 CRM confirmed fact。
+              質化回顧、無總分排名；保存於劇場狀態，不寫 CRM 確認事實。
             </p>
           </div>
           <BrainCircuit className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -3848,6 +3919,15 @@ function RouteBFeedbackReviewPanel({
                         <div
                           className="divide-y divide-hairline border-y border-hairline text-xs text-muted-foreground"
                           data-route-b-feedback-boundary-proof="true"
+                          data-route-b-feedback-red-line-action-source={
+                            review.redLineActionState.consumedByFeedbackReview ? "sceneState.redLineActionState" : "none"
+                          }
+                          data-route-b-feedback-edge-shadow-source={
+                            edgeShadowGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.relationshipEdgeShadow" : "none"
+                          }
+                          data-route-b-feedback-family-profile-source={
+                            familyProfileGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.familyProfiles" : "none"
+                          }
                         >
                           {[
                             { label: "AI 呼叫嘗試", value: String(review.providerBoundary.providerCallAttempted) },
@@ -3856,15 +3936,15 @@ function RouteBFeedbackReviewPanel({
                             { label: "總分", value: String(review.outputContract.totalScoreAllowed) },
                             {
                               label: "紅線處置來源",
-                              value: review.redLineActionState.consumedByFeedbackReview ? "sceneState.redLineActionState" : "none",
+                              value: review.redLineActionState.consumedByFeedbackReview ? "已採用" : "未採用",
                             },
                             {
                               label: "關係候選來源",
-                              value: edgeShadowGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.relationshipEdgeShadow" : "none",
+                              value: edgeShadowGrounding?.usedInFeedbackReview ? "已採用" : "未採用",
                             },
                             {
                               label: "人物脈絡來源",
-                              value: familyProfileGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.familyProfiles" : "none",
+                              value: familyProfileGrounding?.usedInFeedbackReview ? "已採用" : "未採用",
                             },
                           ].map((item) => (
                             <div key={item.label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3 py-2">
@@ -4040,7 +4120,7 @@ function RouteBFeedbackReviewPanel({
                           <div className="space-y-3">
                             <div>
                               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                                Perspective Proof
+                                視角佐證
                               </p>
                               <h4 className="mt-1 text-sm font-semibold text-ink">{selectedPerspective.label}</h4>
                             </div>
@@ -4063,8 +4143,8 @@ function RouteBFeedbackReviewPanel({
                     </div>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">{selectedPerspective.observation}</p>
                     <div className="mt-3 grid gap-2 text-xs leading-5 text-muted-foreground">
-                      <ContextLine label="move" value={selectedPerspective.advisorMove} />
-                      <ContextLine label="risk" value={selectedPerspective.riskOrUnknown} />
+                      <ContextLine label="顧問下一步" value={selectedPerspective.advisorMove} />
+                      <ContextLine label="風險與未知" value={selectedPerspective.riskOrUnknown} />
                     </div>
                   </article>
                 ) : (
@@ -4145,12 +4225,19 @@ function RouteBFeedbackReviewPanel({
                             <div
                               className="divide-y divide-hairline border-y border-hairline text-xs text-muted-foreground"
                               data-route-b-feedback-red-line-proof="true"
+                              data-route-b-feedback-red-line-status={selectedRedLine.status}
+                              data-route-b-feedback-red-line-severity={selectedRedLine.severity}
+                              data-route-b-feedback-red-line-action-state={selectedRedLine.actionContext?.state ?? "none"}
+                              data-route-b-feedback-red-line-reason-code={selectedRedLine.actionContext?.advisorReasonCode ?? "none"}
                             >
                               {[
-                                { label: "嚴重度", value: selectedRedLine.severity },
-                                { label: "狀態", value: selectedRedLine.status },
-                                { label: "顧問處置", value: selectedRedLine.actionContext?.state ?? "none" },
-                                { label: "原因代碼", value: selectedRedLine.actionContext?.advisorReasonCode ?? "none" },
+                                { label: "嚴重度", value: routeBRedLineSeverityLabel(selectedRedLine.severity) },
+                                { label: "狀態", value: routeBRedLineStatusLabel(selectedRedLine.status) },
+                                { label: "顧問處置", value: routeBRedLineActionStateLabel(selectedRedLine.actionContext?.state ?? "") },
+                                {
+                                  label: "原因代碼",
+                                  value: routeBRedLineReasonCodeLabel(selectedRedLine.actionContext?.advisorReasonCode ?? ""),
+                                },
                                 { label: "法律建議", value: "false" },
                                 { label: "正式法遵處置", value: "false" },
                                 { label: "寫入 CRM 事實", value: "false" },
@@ -4376,8 +4463,9 @@ function RouteBComplianceReviewIntakePanel({
                         <div
                           className="grid gap-2 text-xs text-muted-foreground"
                           data-route-b-compliance-overview-boundary-proof="true"
+                          data-route-b-compliance-overview-source-surface={intake.sourceSurface}
                         >
-                          <ContextLine label="來源" value={intake.sourceSurface} />
+                          <ContextLine label="來源" value={routeBComplianceSourceSurfaceLabel(intake.sourceSurface)} />
                           <ContextLine label="AI 呼叫嘗試" value={String(intake.providerBoundary.providerCallAttempted)} />
                           <ContextLine label="回覆紀錄" value={String(intake.providerBoundary.aiUsageLogWritten)} />
                         </div>
@@ -4460,12 +4548,17 @@ function RouteBComplianceReviewIntakePanel({
                               <div
                                 className="grid gap-2 text-xs text-muted-foreground"
                                 data-route-b-compliance-candidate-boundary-proof="true"
+                                data-route-b-compliance-candidate-review-status={selectedCandidate.reviewStatus}
+                                data-route-b-compliance-candidate-severity={selectedCandidate.severity}
+                                data-route-b-compliance-candidate-rule-id={selectedCandidate.ruleId}
+                                data-route-b-compliance-candidate-action-state={selectedCandidate.actionState}
+                                data-route-b-compliance-candidate-reason-code={selectedCandidate.advisorReasonCode}
                               >
-                                <ContextLine label="審閱狀態" value={selectedCandidate.reviewStatus} />
-                                <ContextLine label="嚴重度" value={selectedCandidate.severity} />
-                                <ContextLine label="規則" value={selectedCandidate.ruleId} />
-                                <ContextLine label="處置狀態" value={selectedCandidate.actionState} />
-                                <ContextLine label="原因" value={selectedCandidate.advisorReasonCode} />
+                                <ContextLine label="審閱狀態" value={routeBComplianceCandidateReviewStatusLabel(selectedCandidate.reviewStatus)} />
+                                <ContextLine label="嚴重度" value={routeBRedLineSeverityLabel(selectedCandidate.severity)} />
+                                <ContextLine label="規則" value={routeBComplianceRuleLabel(selectedCandidate.ruleId)} />
+                                <ContextLine label="處置狀態" value={routeBRedLineActionStateLabel(selectedCandidate.actionState)} />
+                                <ContextLine label="原因" value={routeBRedLineReasonCodeLabel(selectedCandidate.advisorReasonCode)} />
                                 <ContextLine label="更新時間" value={selectedCandidate.updatedAt} />
                                 <ContextLine label="法律建議" value={String(!selectedCandidate.proof.noLegalAdvice)} />
                                 <ContextLine label="正式法遵處置" value={String(!selectedCandidate.proof.noFormalFinding)} />
@@ -4484,14 +4577,18 @@ function RouteBComplianceReviewIntakePanel({
                                     key={evidence.id}
                                     className="grid gap-1 py-2 text-xs leading-5 text-muted-foreground"
                                     data-route-b-compliance-candidate-evidence-row="true"
+                                    data-route-b-compliance-candidate-evidence-source={evidence.sourceSurface}
+                                    data-route-b-compliance-candidate-evidence-kind={evidence.label}
                                   >
                                     <div className="flex min-w-0 items-center justify-between gap-3">
-                                      <span className="min-w-0 truncate font-semibold text-ink">{evidence.label}</span>
+                                      <span className="min-w-0 truncate font-semibold text-ink">
+                                        {routeBComplianceSourceSurfaceLabel(evidence.label)}
+                                      </span>
                                       <span className="shrink-0 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                                        {evidence.sourceSurface}
+                                        {routeBComplianceSourceSurfaceLabel(evidence.sourceSurface)}
                                       </span>
                                     </div>
-                                    <p className="min-w-0 break-words">{evidence.safeSummary}</p>
+                                    <p className="min-w-0 break-words">{routeBComplianceCandidateSummary(selectedCandidate)}</p>
                                   </div>
                                 ))}
                               </div>
@@ -4500,11 +4597,13 @@ function RouteBComplianceReviewIntakePanel({
                         </Popover>
                       </div>
                     </div>
-                    <p className="mt-2 text-xs leading-5 text-muted-foreground">{selectedCandidate.safeSummary}</p>
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                      {routeBComplianceCandidateSummary(selectedCandidate)}
+                    </p>
                   </article>
                 ) : (
                   <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
-                    目前沒有 `ESCALATE` 或 `EVIDENCE_NEEDED` 的候選；觀察中與不適用狀態不送入審閱候選。
+                    目前沒有升級審閱或需要佐證的候選；觀察中與不適用狀態不送入審閱候選。
                   </p>
                 )}
               </div>

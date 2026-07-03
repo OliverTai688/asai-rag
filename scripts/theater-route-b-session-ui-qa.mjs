@@ -1582,7 +1582,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const reviewBrowser = page.locator('[data-route-b-review-browser="true"]');
         await reviewBrowser.waitFor({ state: "visible", timeout: 10000 });
         const reviewBrowserClass = (await reviewBrowser.getAttribute("class")) ?? "";
+        const reviewBrowserText = await reviewBrowser.innerText({ timeout: 10000 });
         push(await reviewBrowser.isVisible(), `${viewportName} review tab renders single review browser`);
+        push(
+          reviewBrowserText.includes("回顧工作台") &&
+            reviewBrowserText.includes("演練回顧") &&
+            !/Review Browser|Session Review/i.test(reviewBrowserText),
+          `${viewportName} review browser uses advisor-facing labels`,
+          reviewBrowserText,
+        );
         push(
           (await reviewBrowser.getAttribute("data-route-b-review-browser-card-free")) === "true" &&
             reviewBrowserClass.includes("border-y") &&
@@ -1731,6 +1739,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
             );
             const feedbackBoundaryProof = feedbackBoundaryPopover.locator('[data-route-b-feedback-boundary-proof="true"]');
             const feedbackBoundaryText = await feedbackBoundaryProof.innerText({ timeout: 10000 });
+            const feedbackRedLineActionSource = await feedbackBoundaryProof.getAttribute(
+              "data-route-b-feedback-red-line-action-source",
+            );
+            const feedbackEdgeShadowSource = await feedbackBoundaryProof.getAttribute(
+              "data-route-b-feedback-edge-shadow-source",
+            );
+            const feedbackFamilyProfileSource = await feedbackBoundaryProof.getAttribute(
+              "data-route-b-feedback-family-profile-source",
+            );
             push(
               [
                 "AI 呼叫嘗試",
@@ -1742,6 +1759,17 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 "人物脈絡來源",
               ].every((label) => feedbackBoundaryText.includes(label)),
               `${viewportName} feedback boundary proof popover preserves boundary fields`,
+            );
+            push(
+              feedbackRedLineActionSource === "sceneState.redLineActionState" &&
+                feedbackEdgeShadowSource === "scene.sourceGrounding.relationshipEdgeShadow" &&
+                feedbackFamilyProfileSource === "scene.sourceGrounding.familyProfiles" &&
+                metricLineValue(feedbackBoundaryText, "紅線處置來源") === "已採用" &&
+                metricLineValue(feedbackBoundaryText, "關係候選來源") === "已採用" &&
+                metricLineValue(feedbackBoundaryText, "人物脈絡來源") === "已採用" &&
+                !/sceneState|sourceGrounding|\\bnone\\b|confirmed fact/i.test(feedbackBoundaryText),
+              `${viewportName} feedback boundary proof keeps source paths in data attributes only`,
+              feedbackBoundaryText,
             );
             push(
               (await feedbackBoundaryPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -1841,6 +1869,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const perspectiveProofPopover = page.locator('[data-route-b-feedback-perspective-proof-popover="true"]');
             await perspectiveProofPopover.waitFor({ state: "visible", timeout: 10000 });
             const perspectiveProofPopoverClass = (await perspectiveProofPopover.getAttribute("class")) ?? "";
+            const perspectiveProofPopoverText = await perspectiveProofPopover.innerText({ timeout: 10000 });
             push(
               (await perspectiveProofPopover.getAttribute("data-route-b-feedback-perspective-proof-popover-card-free")) === "true" &&
                 perspectiveProofPopoverClass.includes("rounded-none") &&
@@ -1848,6 +1877,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(perspectiveProofPopoverClass),
               `${viewportName} feedback perspective proof popover is card-free`,
               perspectiveProofPopoverClass,
+            );
+            push(
+              perspectiveProofPopoverText.includes("視角佐證") && !/Perspective Proof/i.test(perspectiveProofPopoverText),
+              `${viewportName} feedback perspective proof popover uses advisor-facing title`,
+              perspectiveProofPopoverText,
             );
             const perspectiveEvidenceRail = perspectiveProofPopover.locator(
               '[data-route-b-feedback-perspective-evidence-rail="true"]',
@@ -1873,6 +1907,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
             });
             await perspectiveProofTrigger.click();
             await perspectiveProofPopover.waitFor({ state: "hidden", timeout: 10000 });
+            const perspectiveDetailText = await perspectiveDetail.innerText({ timeout: 10000 });
+            push(
+              perspectiveDetailText.includes("顧問下一步") &&
+                perspectiveDetailText.includes("風險與未知") &&
+                !/\\bmove\\b|\\brisk\\b/i.test(perspectiveDetailText),
+              `${viewportName} feedback perspective detail localizes move and risk labels`,
+              perspectiveDetailText,
+            );
             push(
               !(await hasElementHorizontalOverflow(perspectiveDetail)),
               `${viewportName} feedback perspective detail has no internal horizontal overflow`,
@@ -1958,6 +2000,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
             );
             const redLineProof = redLineProofPopover.locator('[data-route-b-feedback-red-line-proof="true"]');
             const redLineProofText = await redLineProof.innerText({ timeout: 10000 });
+            const redLineProofStatus = await redLineProof.getAttribute("data-route-b-feedback-red-line-status");
+            const redLineProofSeverity = await redLineProof.getAttribute("data-route-b-feedback-red-line-severity");
+            const redLineProofActionState = await redLineProof.getAttribute("data-route-b-feedback-red-line-action-state");
+            const redLineProofReasonCode = await redLineProof.getAttribute("data-route-b-feedback-red-line-reason-code");
             push(
               [
                 "嚴重度",
@@ -1972,15 +2018,20 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} feedback red-line proof popover preserves action-context fields`,
             );
             push(
-              redLineProofText.includes((feedbackRedLineActiveRowStatus === "needs_review" ? "NEEDS_REVIEW" : "NOT_APPLICABLE")),
-              `${viewportName} feedback red-line proof popover preserves active row status`,
+              redLineProofStatus === (feedbackRedLineActiveRowStatus === "needs_review" ? "NEEDS_REVIEW" : "NOT_APPLICABLE") &&
+                !/NEEDS_REVIEW|NOT_APPLICABLE/.test(redLineProofText),
+              `${viewportName} feedback red-line proof keeps active row status in data attributes only`,
               redLineProofText,
             );
             push(
-              ["SEVERE", "NEEDS_REVIEW", "ESCALATE", "ESCALATION_REQUESTED", "false"].every((value) =>
+              ["嚴重", "需要審閱", "升級審閱", "已要求升級審閱", "false"].every((value) =>
                 redLineProofText.includes(value),
-              ),
-              `${viewportName} feedback red-line proof popover preserves seeded proof values`,
+              ) &&
+                redLineProofSeverity === "SEVERE" &&
+                redLineProofActionState === "ESCALATE" &&
+                redLineProofReasonCode === "ESCALATION_REQUESTED" &&
+                !/SEVERE|ESCALATE|ESCALATION_REQUESTED/.test(redLineProofText),
+              `${viewportName} feedback red-line proof keeps seeded enum values in data attributes only`,
             );
             push(
               (await redLineProofPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -2115,6 +2166,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const complianceOverviewProofText = await complianceOverviewProofPopover
               .locator('[data-route-b-compliance-overview-boundary-proof="true"]')
               .innerText({ timeout: 10000 });
+            const complianceOverviewSourceSurface = await complianceOverviewProofPopover
+              .locator('[data-route-b-compliance-overview-boundary-proof="true"]')
+              .getAttribute("data-route-b-compliance-overview-source-surface");
             push(
               (await complianceOverviewProofPopover.getAttribute(
                 "data-route-b-compliance-overview-boundary-proof-popover-card-free",
@@ -2129,8 +2183,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
               ["來源", "AI 呼叫嘗試", "回覆紀錄"].every((label) =>
                 complianceOverviewProofText.includes(label),
               ) &&
+                complianceOverviewSourceSurface === "theater-route-b-feedback-review" &&
+                metricLineValue(complianceOverviewProofText, "來源") === "五視角回顧" &&
                 metricLineValue(complianceOverviewProofText, "AI 呼叫嘗試") === "false" &&
-                metricLineValue(complianceOverviewProofText, "回覆紀錄") === "false",
+                metricLineValue(complianceOverviewProofText, "回覆紀錄") === "false" &&
+                !/theater-route-b-feedback-review/.test(complianceOverviewProofText),
               `${viewportName} compliance overview boundary proof popover preserves no-provider fields`,
               complianceOverviewProofText,
             );
@@ -2170,8 +2227,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               candidateDetailText.includes("代簽") &&
                 candidateDetailText.includes("升級審閱") &&
-                candidateDetailText.includes("ESCALATION_REQUESTED"),
+                candidateDetailText.includes("已要求升級審閱") &&
+                !/ESCALATION_REQUESTED|Reason:/i.test(candidateDetailText),
               `${viewportName} compliance candidate detail keeps candidate summary visible`,
+              candidateDetailText,
             );
             push(
               (await candidateDetail.locator('[data-route-b-compliance-candidate-proof-trigger="true"]').count()) === 1 &&
@@ -2204,6 +2263,21 @@ async function assertStageViewport(browser, viewportName, viewport) {
               '[data-route-b-compliance-candidate-boundary-proof="true"]',
             );
             const candidateBoundaryText = await candidateBoundaryProof.innerText({ timeout: 10000 });
+            const candidateReviewStatus = await candidateBoundaryProof.getAttribute(
+              "data-route-b-compliance-candidate-review-status",
+            );
+            const candidateSeverity = await candidateBoundaryProof.getAttribute(
+              "data-route-b-compliance-candidate-severity",
+            );
+            const candidateRuleId = await candidateBoundaryProof.getAttribute(
+              "data-route-b-compliance-candidate-rule-id",
+            );
+            const candidateActionState = await candidateBoundaryProof.getAttribute(
+              "data-route-b-compliance-candidate-action-state",
+            );
+            const candidateReasonCode = await candidateBoundaryProof.getAttribute(
+              "data-route-b-compliance-candidate-reason-code",
+            );
             push(
               [
                 "審閱狀態",
@@ -2223,15 +2297,19 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} compliance candidate proof popover preserves boundary fields`,
             );
             push(
-              [
-                "CANDIDATE_REVIEW_REQUIRED",
-                "SEVERE",
-                "SIGNATURE_SUBSTITUTION",
-                "ESCALATE",
-                "ESCALATION_REQUESTED",
-                "false",
-              ].every((value) => candidateBoundaryText.includes(value)),
-              `${viewportName} compliance candidate proof popover preserves seeded status values`,
+              ["需要審閱", "嚴重", "代簽風險", "升級審閱", "已要求升級審閱", "false"].every((value) =>
+                candidateBoundaryText.includes(value),
+              ) &&
+                candidateReviewStatus === "CANDIDATE_REVIEW_REQUIRED" &&
+                candidateSeverity === "SEVERE" &&
+                candidateRuleId === "SIGNATURE_SUBSTITUTION" &&
+                candidateActionState === "ESCALATE" &&
+                candidateReasonCode === "ESCALATION_REQUESTED" &&
+                !/CANDIDATE_REVIEW_REQUIRED|SEVERE|SIGNATURE_SUBSTITUTION|ESCALATE|ESCALATION_REQUESTED/.test(
+                  candidateBoundaryText,
+                ),
+              `${viewportName} compliance candidate proof keeps seeded raw values in data attributes only`,
+              candidateBoundaryText,
             );
             const candidateEvidenceList = candidateProofPopover.locator(
               '[data-route-b-compliance-candidate-evidence-row-list="true"]',
@@ -2242,6 +2320,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
             );
             const candidateEvidenceRowCount = await candidateEvidenceRows.count();
             const candidateEvidenceText = await candidateEvidenceList.innerText({ timeout: 10000 });
+            const candidateEvidenceSources = await candidateEvidenceRows.evaluateAll((nodes) =>
+              nodes.map((node) => node.getAttribute("data-route-b-compliance-candidate-evidence-source") ?? ""),
+            );
+            const candidateEvidenceKinds = await candidateEvidenceRows.evaluateAll((nodes) =>
+              nodes.map((node) => node.getAttribute("data-route-b-compliance-candidate-evidence-kind") ?? ""),
+            );
             push(
               (await candidateEvidenceList.getAttribute("data-route-b-compliance-detail-evidence-card-free")) === "true" &&
                 (await candidateEvidenceList.getAttribute("data-route-b-compliance-candidate-evidence-surface")) === "popover-row-list" &&
@@ -2253,10 +2337,18 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${candidateEvidenceRowCount} ${candidateEvidenceListClass}`,
             );
             push(
-              ["red-line-finding", "advisor-action-context", "safe-evidence-basis"].every((label) =>
+              ["紅線項目", "顧問處置", "安全佐證", "已要求升級審閱"].every((label) =>
                 candidateEvidenceText.includes(label),
-              ),
-              `${viewportName} compliance candidate proof popover preserves evidence refs`,
+              ) &&
+                candidateEvidenceSources.every((source) => source === "theater-route-b-feedback-review") &&
+                ["red-line-finding", "advisor-action-context", "safe-evidence-basis"].every((kind) =>
+                  candidateEvidenceKinds.includes(kind),
+                ) &&
+                !/red-line-finding|advisor-action-context|safe-evidence-basis|ESCALATION_REQUESTED|Reason:/i.test(
+                  candidateEvidenceText,
+                ),
+              `${viewportName} compliance candidate proof keeps evidence sources in data attributes only`,
+              candidateEvidenceText,
             );
             push(
               (await candidateProofPopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -2299,28 +2391,53 @@ async function assertStageViewport(browser, viewportName, viewport) {
               await secondCandidateProofTrigger.click();
               const secondCandidateProofPopover = page.locator('[data-route-b-compliance-candidate-proof-popover="true"]');
               await secondCandidateProofPopover.waitFor({ state: "visible", timeout: 10000 });
-              const secondCandidateBoundaryText = await secondCandidateProofPopover
-                .locator('[data-route-b-compliance-candidate-boundary-proof="true"]')
-                .innerText({ timeout: 10000 });
+              const secondCandidateBoundaryProof = secondCandidateProofPopover.locator(
+                '[data-route-b-compliance-candidate-boundary-proof="true"]',
+              );
+              const secondCandidateBoundaryText = await secondCandidateBoundaryProof.innerText({ timeout: 10000 });
               push(
-                [
-                  "NEEDS_EVIDENCE",
-                  "SEVERE",
-                  "PREMIUM_ADVANCE",
-                  "EVIDENCE_NEEDED",
-                  "EVIDENCE_PENDING",
-                  "false",
-                ].every((value) => secondCandidateBoundaryText.includes(value)),
-                `${viewportName} compliance second candidate proof preserves seeded status values`,
+                ["需要佐證", "嚴重", "保費代墊", "需要佐證", "待補佐證", "false"].every((value) =>
+                  secondCandidateBoundaryText.includes(value),
+                ) &&
+                  (await secondCandidateBoundaryProof.getAttribute("data-route-b-compliance-candidate-review-status")) ===
+                    "NEEDS_EVIDENCE" &&
+                  (await secondCandidateBoundaryProof.getAttribute("data-route-b-compliance-candidate-severity")) ===
+                    "SEVERE" &&
+                  (await secondCandidateBoundaryProof.getAttribute("data-route-b-compliance-candidate-rule-id")) ===
+                    "PREMIUM_ADVANCE" &&
+                  (await secondCandidateBoundaryProof.getAttribute("data-route-b-compliance-candidate-action-state")) ===
+                    "EVIDENCE_NEEDED" &&
+                  (await secondCandidateBoundaryProof.getAttribute("data-route-b-compliance-candidate-reason-code")) ===
+                    "EVIDENCE_PENDING" &&
+                  !/NEEDS_EVIDENCE|SEVERE|PREMIUM_ADVANCE|EVIDENCE_PENDING/.test(secondCandidateBoundaryText),
+                `${viewportName} compliance second candidate proof keeps seeded raw values in data attributes only`,
+                secondCandidateBoundaryText,
+              );
+              const secondCandidateEvidenceRows = secondCandidateProofPopover.locator(
+                '[data-route-b-compliance-candidate-evidence-row="true"]',
               );
               const secondCandidateEvidenceText = await secondCandidateProofPopover
                 .locator('[data-route-b-compliance-candidate-evidence-row-list="true"]')
                 .innerText({ timeout: 10000 });
+              const secondCandidateEvidenceSources = await secondCandidateEvidenceRows.evaluateAll((nodes) =>
+                nodes.map((node) => node.getAttribute("data-route-b-compliance-candidate-evidence-source") ?? ""),
+              );
+              const secondCandidateEvidenceKinds = await secondCandidateEvidenceRows.evaluateAll((nodes) =>
+                nodes.map((node) => node.getAttribute("data-route-b-compliance-candidate-evidence-kind") ?? ""),
+              );
               push(
-                ["red-line-finding", "advisor-action-context", "safe-evidence-basis"].every((label) =>
+                ["紅線項目", "顧問處置", "安全佐證", "待補佐證"].every((label) =>
                   secondCandidateEvidenceText.includes(label),
-                ),
-                `${viewportName} compliance second candidate proof preserves evidence refs`,
+                ) &&
+                  secondCandidateEvidenceSources.every((source) => source === "theater-route-b-feedback-review") &&
+                  ["red-line-finding", "advisor-action-context", "safe-evidence-basis"].every((kind) =>
+                    secondCandidateEvidenceKinds.includes(kind),
+                  ) &&
+                  !/red-line-finding|advisor-action-context|safe-evidence-basis|EVIDENCE_PENDING|Reason:/i.test(
+                    secondCandidateEvidenceText,
+                  ),
+                `${viewportName} compliance second candidate proof keeps evidence sources in data attributes only`,
+                secondCandidateEvidenceText,
               );
               push(
                 (await secondCandidateProofPopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -2423,7 +2540,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
       if (tabLabel === "合規紅線") {
         const redLineBrowser = page.locator('[data-route-b-red-line-browser="true"]');
         await redLineBrowser.waitFor({ state: "visible", timeout: 10000 });
+        const redLineBrowserText = await redLineBrowser.innerText({ timeout: 10000 });
         push(await redLineBrowser.isVisible(), `${viewportName} risk tab renders single red-line browser`);
+        push(
+          redLineBrowserText.includes("紅線工作台") && !/Red-line Browser|Red-line action/i.test(redLineBrowserText),
+          `${viewportName} red-line browser uses advisor-facing labels`,
+          redLineBrowserText,
+        );
         push(
           (await redLineBrowser.getAttribute("data-route-b-red-line-browser-card-free")) === "true",
           `${viewportName} red-line browser declares card-free surface`,
@@ -2473,6 +2596,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
         );
         const redLineBoundaryProof = redLineBoundaryPopover.locator('[data-route-b-red-line-boundary-proof="true"]');
         const redLineBoundaryText = await redLineBoundaryProof.innerText({ timeout: 10000 });
+        const redLineWorkflowId = await redLineBoundaryProof.getAttribute("data-route-b-red-line-boundary-workflow-id");
+        const redLinePersistence = await redLineBoundaryProof.getAttribute("data-route-b-red-line-boundary-persistence");
         const redLineRecordCount = Number(metricLineValue(redLineBoundaryText, "已保存筆數"));
         const redLineLatestUpdated = metricLineValue(redLineBoundaryText, "最近更新");
         push(
@@ -2489,8 +2614,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} red-line boundary proof popover preserves workflow fields`,
         );
         push(
-          metricLineValue(redLineBoundaryText, "工作流") === "route-b-severe-red-line-action-workflow" &&
-            metricLineValue(redLineBoundaryText, "目前保存") === "owner-scoped-scene-state" &&
+          redLineWorkflowId === "route-b-severe-red-line-action-workflow" &&
+            redLinePersistence === "owner-scoped-scene-state" &&
+            metricLineValue(redLineBoundaryText, "工作流") === "紅線處置流程" &&
+            metricLineValue(redLineBoundaryText, "目前保存") === "舞台狀態保存" &&
             Number.isFinite(redLineRecordCount) &&
             redLineRecordCount >= 2 &&
             redLineLatestUpdated !== "not-loaded" &&
@@ -2498,8 +2625,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
             metricLineValue(redLineBoundaryText, "AI 呼叫嘗試") === "false" &&
             metricLineValue(redLineBoundaryText, "回覆紀錄") === "false" &&
             metricLineValue(redLineBoundaryText, "自動阻擋") === "false" &&
-            metricLineValue(redLineBoundaryText, "正式法遵處置") === "false",
-          `${viewportName} red-line boundary proof popover preserves seeded persistence and no-provider values`,
+            metricLineValue(redLineBoundaryText, "正式法遵處置") === "false" &&
+            !/route-b-severe-red-line-action-workflow|owner-scoped-scene-state|not-loaded/.test(redLineBoundaryText),
+          `${viewportName} red-line boundary proof keeps raw workflow in data attributes only`,
           redLineBoundaryText,
         );
         push(
@@ -2714,10 +2842,24 @@ async function assertStageViewport(browser, viewportName, viewport) {
             `${viewportName} red-line selected rule proof popover preserves boundary fields`,
           );
           push(
-            ["WATCHLIST_ONLY", "SEVERE", "IMMEDIATE", "ESCALATE", "升級審閱", "requires-evidence-or-mark-not-applicable", "false"].every(
-              (value) => selectedRuleBoundaryText.includes(value),
-            ),
-            `${viewportName} red-line selected rule proof popover preserves seeded proof values`,
+            ["觀察清單", "嚴重", "即時提示", "升級審閱", "需佐證或標示不適用", "false"].every((value) =>
+              selectedRuleBoundaryText.includes(value),
+            ) &&
+              !/WATCHLIST_ONLY|SEVERE|IMMEDIATE|ESCALATE|requires-evidence-or-mark-not-applicable/.test(
+                selectedRuleBoundaryText,
+              ) &&
+              (await selectedRuleBoundaryProof.getAttribute("data-route-b-red-line-selected-rule-status")) ===
+                "WATCHLIST_ONLY" &&
+              (await selectedRuleBoundaryProof.getAttribute("data-route-b-red-line-selected-rule-severity")) ===
+                "SEVERE" &&
+              (await selectedRuleBoundaryProof.getAttribute("data-route-b-red-line-selected-rule-detection-mode")) ===
+                "IMMEDIATE" &&
+              (await selectedRuleBoundaryProof.getAttribute("data-route-b-red-line-selected-rule-action-state")) ===
+                "ESCALATE" &&
+              (await selectedRuleBoundaryProof.getAttribute("data-route-b-red-line-selected-rule-evidence-policy")) ===
+                "requires-evidence-or-mark-not-applicable",
+            `${viewportName} red-line selected rule proof keeps raw enum values in data attributes only`,
+            selectedRuleBoundaryText,
           );
           push(
             (await selectedRuleProofPopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -2736,7 +2878,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           push(await actionPopover.isVisible(), `${viewportName} red-line action controls stay in one icon popover trigger`);
           const actionPopoverText = await actionPopover.innerText({ timeout: 10000 });
           push(
-            !["Action State", "WATCHING", "EVIDENCE_NEEDED", "NOT_APPLICABLE", "ESCALATE", "升級審閱"].some((value) =>
+            !["Action State", "Red-line action", "WATCHING", "EVIDENCE_NEEDED", "NOT_APPLICABLE", "ESCALATE", "升級審閱"].some((value) =>
               actionPopoverText.includes(value),
             ),
             `${viewportName} red-line action rail hides state proof until popover opens`,
