@@ -2781,6 +2781,7 @@ function RouteBGameChatHud({
       data-route-b-game-chat-hud="true"
       data-route-b-game-chat-hud-card-free="true"
       data-route-b-stage-mode={stageMode}
+      data-route-b-game-chat-hud-proof-fields="popover"
       data-provider-call-attempted="false"
       data-ai-usage-log-written="false"
       data-writes-confirmed-crm-fact="false"
@@ -2793,26 +2794,50 @@ function RouteBGameChatHud({
           <p className="min-w-0 truncate text-xs text-muted-foreground">
             <span className="font-semibold text-ink">{modeLabel}</span>・聚焦 {focusName}・最新 {latestActor}
           </p>
-          <Tooltip>
-            <TooltipTrigger
+          <Popover>
+            <PopoverTrigger
               type="button"
-              aria-label="演練回合台說明"
+              aria-label="Route B game chat HUD boundary proof"
               className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-route-b-game-chat-hud-info-trigger="true"
+              data-route-b-game-chat-hud-boundary-proof-trigger="true"
             >
               <Info className="h-3.5 w-3.5" />
-            </TooltipTrigger>
-            <TooltipContent className="max-w-64 text-xs leading-5">
-              Comment 只標記情境與待確認狀態，不觸發 provider、不寫 CRM confirmed fact。角色 AI 回覆目前鎖定，由工具列的範圍證明確認 provider guard、可見範圍與寫入邊界。
-            </TooltipContent>
-          </Tooltip>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+              data-route-b-game-chat-hud-boundary-proof-popover="true"
+              data-route-b-game-chat-hud-boundary-proof-popover-card-free="true"
+            >
+              <div className="space-y-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Chat Boundary
+                  </p>
+                  <h4 className="mt-1 text-sm font-semibold text-ink">演練回合台邊界</h4>
+                </div>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Comment 只標記情境與待確認狀態；角色 AI 回覆需等 provider usage-log proof。
+                </p>
+                <div
+                  className="grid gap-2 text-xs text-muted-foreground"
+                  data-route-b-game-chat-hud-boundary-proof="true"
+                >
+                  <ContextLine label="AI reply" value={snapshot.session.provider.callsEnabled ? "on" : "locked"} />
+                  <ContextLine label="Provider call" value={String(snapshot.session.provider.callAttempted)} />
+                  <ContextLine label="AiUsageLog" value={String(snapshot.session.provider.usageLogWritten)} />
+                  <ContextLine label="Writes CRM fact" value="false" />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
         <RouteBInlineMetricRail
           metrics={[
             { label: "回合", value: snapshot.turns.length },
             { label: "角色", value: snapshot.characters.length },
             { label: "狀態提案", value: snapshot.scene.statePatchCount },
-            { label: "AI 回覆", value: snapshot.session.provider.callsEnabled ? "on" : "locked" },
           ]}
         />
       </div>

@@ -313,7 +313,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     push(
       (await gameChatHud.locator('[data-route-b-game-chat-hud-summary-rail="true"]').count()) === 1 &&
-        (await gameChatHud.locator('[data-route-b-game-chat-hud-info-trigger="true"]').count()) === 1,
+        (await gameChatHud.getAttribute("data-route-b-game-chat-hud-proof-fields")) === "popover" &&
+        (await gameChatHud.locator('[data-route-b-game-chat-hud-info-trigger="true"]').count()) === 1 &&
+        (await gameChatHud.locator('[data-route-b-game-chat-hud-boundary-proof-trigger="true"]').count()) === 1,
       `${viewportName} game chat HUD keeps summary and boundary as one icon rail`,
     );
     push(
@@ -327,14 +329,70 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     const gameChatHudMetricsText = await gameChatHudMetricRail.innerText({ timeout: 10000 });
     push(
-      ["回合", "角色", "狀態提案", "AI 回覆"].every((label) => gameChatHudMetricsText.includes(label)) &&
-        /locked|on/.test(gameChatHudMetricsText),
+      ["回合", "角色", "狀態提案"].every((label) => gameChatHudMetricsText.includes(label)) &&
+        !["AI 回覆", "locked", "on", "Provider call", "AiUsageLog", "Writes CRM fact"].some((label) =>
+          gameChatHudMetricsText.includes(label),
+        ),
       `${viewportName} game chat HUD metric rail has expected labels`,
+      gameChatHudMetricsText,
     );
     push(
       !(await hasElementHorizontalOverflow(gameChatHudMetricRail)),
       `${viewportName} game chat HUD metric rail has no internal horizontal overflow`,
     );
+    const gameChatHudTextBeforeProof = await gameChatHud.innerText({ timeout: 10000 });
+    push(
+      (await gameChatHud.locator('[data-route-b-game-chat-hud-boundary-proof="true"]').count()) === 0 &&
+        !["AI reply", "Provider call", "AiUsageLog", "Writes CRM fact"].some((label) =>
+          gameChatHudTextBeforeProof.includes(label),
+        ),
+      `${viewportName} game chat HUD hides boundary proof until popover opens`,
+      gameChatHudTextBeforeProof,
+    );
+    await gameChatHud
+      .getByRole("button", { name: "Route B game chat HUD boundary proof" })
+      .click();
+    const gameChatHudProofPopover = page.locator('[data-route-b-game-chat-hud-boundary-proof-popover="true"]');
+    await gameChatHudProofPopover.waitFor({ state: "visible", timeout: 10000 });
+    const gameChatHudProofPopoverClass = (await gameChatHudProofPopover.getAttribute("class")) ?? "";
+    const gameChatHudProofText = await gameChatHudProofPopover
+      .locator('[data-route-b-game-chat-hud-boundary-proof="true"]')
+      .innerText({ timeout: 10000 });
+    push(
+      (await gameChatHudProofPopover.getAttribute("data-route-b-game-chat-hud-boundary-proof-popover-card-free")) ===
+        "true" &&
+        gameChatHudProofPopoverClass.includes("rounded-none") &&
+        gameChatHudProofPopoverClass.includes("shadow-none") &&
+        !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(gameChatHudProofPopoverClass),
+      `${viewportName} game chat HUD boundary proof popover is card-free`,
+      gameChatHudProofPopoverClass,
+    );
+    push(
+      ["AI reply", "Provider call", "AiUsageLog", "Writes CRM fact"].every((label) =>
+        gameChatHudProofText.includes(label),
+      ) &&
+        metricLineValue(gameChatHudProofText, "AI reply") === "locked" &&
+        metricLineValue(gameChatHudProofText, "Provider call") === "false" &&
+        metricLineValue(gameChatHudProofText, "AiUsageLog") === "false" &&
+        metricLineValue(gameChatHudProofText, "Writes CRM fact") === "false",
+      `${viewportName} game chat HUD boundary proof popover preserves no-provider fields`,
+      gameChatHudProofText,
+    );
+    push(
+      (await gameChatHudProofPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) ===
+        0 &&
+        !(await hasElementHorizontalOverflow(gameChatHudProofPopover)),
+      `${viewportName} game chat HUD boundary proof popover avoids card chrome and overflow`,
+    );
+    await clearPointerState(page);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-game-chat-hud-boundary-proof-popover-${viewportName}.png`),
+      fullPage: true,
+    });
+    await gameChatHud
+      .getByRole("button", { name: "Route B game chat HUD boundary proof" })
+      .click();
+    await gameChatHudProofPopover.waitFor({ state: "hidden", timeout: 10000 });
     const stageLaneBrowser = page.locator('[data-route-b-stage-lane-browser="true"]');
     await stageLaneBrowser.waitFor({ state: "visible", timeout: 10000 });
     const stageLaneHeaderRail = stageLaneBrowser.locator('[data-route-b-stage-lane-header-rail="true"]');
