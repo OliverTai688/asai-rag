@@ -58,7 +58,14 @@ check(
   "next-turn preview renders safe family profile runtime grounding marker",
 );
 check(source.includes("onAdvisorTurnCommitted={fetchNextTurnDraft}"), "advisor turn write triggers next-turn preview refresh");
-check(source.includes("generatedTextAllowed={String(draft.nextTurn.generatedTextAllowed)}"), "UI exposes generatedTextAllowed guard");
+check(
+  source.includes('data-route-b-next-turn-preview-status-rail="true"') &&
+    source.includes('data-route-b-next-turn-preview-status-rail-card-free="true"') &&
+    source.includes('label="Text allowed"') &&
+    source.includes("String(draft.nextTurn.generatedTextAllowed)"),
+  "UI exposes generatedTextAllowed guard in flat preview status rail",
+);
+check(!source.includes("generatedTextAllowed="), "next-turn preview no longer renders generatedTextAllowed as a pill label");
 check(source.includes("draft.providerBoundary.providerCallAttempted"), "UI exposes providerCallAttempted boundary");
 check(source.includes("draft.providerBoundary.aiUsageLogWritten"), "UI exposes aiUsageLogWritten boundary");
 check(source.includes("draft.providerBoundary.storesRawProviderPayload"), "UI exposes raw provider payload boundary");

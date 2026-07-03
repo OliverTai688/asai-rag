@@ -748,7 +748,33 @@ async function assertStageViewport(browser, viewportName, viewport) {
       }),
       nextTurnRefresh.click(),
     ]);
-    await nextTurnBrowser.getByText("generatedTextAllowed=", { exact: false }).waitFor({ state: "visible", timeout: 10000 });
+    const nextTurnPreviewView = nextTurnBrowser.locator('[data-route-b-next-turn-view="preview"]');
+    await nextTurnPreviewView.waitFor({ state: "visible", timeout: 10000 });
+    const nextTurnPreviewStatusRail = nextTurnPreviewView.locator('[data-route-b-next-turn-preview-status-rail="true"]');
+    await nextTurnPreviewStatusRail.waitFor({ state: "visible", timeout: 10000 });
+    const nextTurnPreviewStatusRailClass = (await nextTurnPreviewStatusRail.getAttribute("class")) ?? "";
+    const nextTurnPreviewStatusRailText = await nextTurnPreviewStatusRail.innerText({ timeout: 10000 });
+    push(
+      (await nextTurnPreviewStatusRail.getAttribute("data-route-b-next-turn-preview-status-rail-card-free")) === "true" &&
+        nextTurnPreviewStatusRailClass.includes("border-y") &&
+        nextTurnPreviewStatusRailClass.includes("bg-background") &&
+        nextTurnPreviewStatusRailText.includes("Status") &&
+        nextTurnPreviewStatusRailText.includes("Scope") &&
+        nextTurnPreviewStatusRailText.includes("Text allowed") &&
+        (await nextTurnPreviewStatusRail.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"]').count()) === 0 &&
+        !/shadow-|bg-paper|bg-card/.test(nextTurnPreviewStatusRailClass),
+      `${viewportName} next-turn preview status metadata uses flat rail`,
+      nextTurnPreviewStatusRailClass,
+    );
+    push(
+      !(await hasElementHorizontalOverflow(nextTurnPreviewStatusRail)),
+      `${viewportName} next-turn preview status rail has no internal horizontal overflow`,
+    );
+    await clearPointerState(page);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-next-turn-preview-${viewportName}.png`),
+      fullPage: true,
+    });
     let nextTurnTabCount = 0;
     for (const nextTurnLabel of ["預覽", "來源", "Provider", "Guard"]) {
       const nextTurnTab = nextTurnBrowser.getByRole("tab", { name: nextTurnLabel });

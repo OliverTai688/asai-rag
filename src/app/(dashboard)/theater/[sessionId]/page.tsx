@@ -4253,16 +4253,17 @@ function RouteBNextTurnPreviewPanel({
           <>
             {selectedView.id === "preview" ? (
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={draft.status === "READY" ? "default" : "outline"} className="rounded-full">
-                    {nextTurnStatusLabel(draft.status)}
-                  </Badge>
-                  <Badge variant="outline" className="rounded-full">
-                    {draft.nextTurn.visibilityScope ? ROUTE_B_SCOPE_LABEL[draft.nextTurn.visibilityScope] : "旁白"}
-                  </Badge>
-                  <Badge variant="outline" className="rounded-full">
-                    generatedTextAllowed={String(draft.nextTurn.generatedTextAllowed)}
-                  </Badge>
+                <div
+                  className="grid gap-2 border-y border-hairline bg-background py-2 text-xs leading-5 text-muted-foreground sm:grid-cols-3"
+                  data-route-b-next-turn-preview-status-rail="true"
+                  data-route-b-next-turn-preview-status-rail-card-free="true"
+                >
+                  <ContextLine label="Status" value={nextTurnStatusLabel(draft.status)} />
+                  <ContextLine
+                    label="Scope"
+                    value={draft.nextTurn.visibilityScope ? ROUTE_B_SCOPE_LABEL[draft.nextTurn.visibilityScope] : "旁白"}
+                  />
+                  <ContextLine label="Text allowed" value={String(draft.nextTurn.generatedTextAllowed)} />
                 </div>
                 <div className="grid gap-2 border-y border-hairline py-3 text-sm text-muted-foreground sm:grid-cols-2">
                   <ContextLine label="下一位" value={speakerName} />
