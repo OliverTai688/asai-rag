@@ -1340,6 +1340,59 @@ async function assertStageViewport(browser, viewportName, viewport) {
               (await feedbackInnerBrowser.locator('[data-route-b-inline-metrics="true"]').count()) === 1,
               `${viewportName} feedback overview uses one inline metric rail`,
             );
+            const feedbackBoundaryRail = feedbackInnerBrowser.locator('[data-route-b-feedback-boundary-proof-rail="true"]');
+            await feedbackBoundaryRail.waitFor({ state: "visible", timeout: 10000 });
+            const feedbackBoundaryRailClass = (await feedbackBoundaryRail.getAttribute("class")) ?? "";
+            push(
+              (await feedbackBoundaryRail.getAttribute("data-route-b-feedback-boundary-proof-rail-card-free")) === "true" &&
+                feedbackBoundaryRailClass.includes("border-y") &&
+                (await feedbackBoundaryRail.locator('[data-route-b-feedback-boundary-proof-trigger="true"]').count()) === 1 &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(feedbackBoundaryRailClass),
+              `${viewportName} feedback overview collapses boundary proof into one icon rail`,
+              feedbackBoundaryRailClass,
+            );
+            push(
+              (await feedbackInnerBrowser.locator('[data-route-b-feedback-boundary-proof="true"]').count()) === 0,
+              `${viewportName} feedback overview hides boundary proof until popover opens`,
+            );
+            await feedbackBoundaryRail.locator('[data-route-b-feedback-boundary-proof-trigger="true"]').click();
+            const feedbackBoundaryPopover = page.locator('[data-route-b-feedback-boundary-proof-popover="true"]');
+            await feedbackBoundaryPopover.waitFor({ state: "visible", timeout: 10000 });
+            const feedbackBoundaryPopoverClass = (await feedbackBoundaryPopover.getAttribute("class")) ?? "";
+            push(
+              (await feedbackBoundaryPopover.getAttribute("data-route-b-feedback-boundary-proof-popover-card-free")) === "true" &&
+                feedbackBoundaryPopoverClass.includes("rounded-none") &&
+                feedbackBoundaryPopoverClass.includes("shadow-none") &&
+                !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(feedbackBoundaryPopoverClass),
+              `${viewportName} feedback boundary proof popover is card-free`,
+              feedbackBoundaryPopoverClass,
+            );
+            const feedbackBoundaryProof = feedbackBoundaryPopover.locator('[data-route-b-feedback-boundary-proof="true"]');
+            const feedbackBoundaryText = await feedbackBoundaryProof.innerText({ timeout: 10000 });
+            push(
+              [
+                "Provider call",
+                "AiUsageLog",
+                "Writes CRM fact",
+                "Total score",
+                "Red-line action source",
+                "Edge shadow source",
+                "Family profile source",
+              ].every((label) => feedbackBoundaryText.includes(label)),
+              `${viewportName} feedback boundary proof popover preserves boundary fields`,
+            );
+            push(
+              (await feedbackBoundaryPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
+                !(await hasElementHorizontalOverflow(feedbackBoundaryPopover)),
+              `${viewportName} feedback boundary proof popover avoids card chrome and overflow`,
+            );
+            await clearPointerState(page);
+            await page.screenshot({
+              path: resolve(screenshotDir, `route-b-session-stage-feedback-boundary-proof-popover-${viewportName}.png`),
+              fullPage: true,
+            });
+            await feedbackBoundaryRail.locator('[data-route-b-feedback-boundary-proof-trigger="true"]').click();
+            await feedbackBoundaryPopover.waitFor({ state: "hidden", timeout: 10000 });
             const feedbackSourceRail = feedbackInnerBrowser.locator('[data-route-b-feedback-source-proof-rail="true"]');
             await feedbackSourceRail.waitFor({ state: "visible", timeout: 10000 });
             const feedbackSourceRailClass = (await feedbackSourceRail.getAttribute("class")) ?? "";

@@ -3635,23 +3635,73 @@ function RouteBFeedbackReviewPanel({
           <div className="space-y-3" data-route-b-feedback-view={selectedFeedbackView.id}>
             {selectedFeedbackView.id === "overview" ? (
               <>
-                <div className="grid gap-2 border-y border-hairline py-3 text-sm text-muted-foreground">
-                  <ContextLine label="Provider call" value={String(review.providerBoundary.providerCallAttempted)} />
-                  <ContextLine label="AiUsageLog" value={String(review.providerBoundary.aiUsageLogWritten)} />
-                  <ContextLine label="Writes CRM fact" value={String(review.persistenceEnvelope.writesConfirmedCrmFact)} />
-                  <ContextLine label="Total score" value={String(review.outputContract.totalScoreAllowed)} />
-                  <ContextLine
-                    label="Red-line action source"
-                    value={review.redLineActionState.consumedByFeedbackReview ? "sceneState.redLineActionState" : "none"}
-                  />
-                  <ContextLine
-                    label="Edge shadow source"
-                    value={edgeShadowGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.relationshipEdgeShadow" : "none"}
-                  />
-                  <ContextLine
-                    label="Family profile source"
-                    value={familyProfileGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.familyProfiles" : "none"}
-                  />
+                <div
+                  className="flex items-center justify-between gap-3 border-y border-hairline py-2"
+                  data-route-b-feedback-boundary-proof-rail="true"
+                  data-route-b-feedback-boundary-proof-rail-card-free="true"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Review Boundary
+                    </p>
+                    <p className="mt-1 truncate text-xs leading-5 text-muted-foreground">
+                      provider {String(review.providerBoundary.providerCallAttempted)} / CRM{" "}
+                      {String(review.persistenceEnvelope.writesConfirmedCrmFact)}
+                    </p>
+                  </div>
+                  <Popover>
+                    <PopoverTrigger
+                      type="button"
+                      aria-label="Route B feedback boundary proof"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      data-route-b-feedback-boundary-proof-trigger="true"
+                    >
+                      <Info className="h-4 w-4" />
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                      data-route-b-feedback-boundary-proof-popover="true"
+                      data-route-b-feedback-boundary-proof-popover-card-free="true"
+                    >
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                            Review Boundary
+                          </p>
+                          <h4 className="mt-1 text-sm font-semibold text-ink">回顧邊界</h4>
+                        </div>
+                        <div
+                          className="divide-y divide-hairline border-y border-hairline text-xs text-muted-foreground"
+                          data-route-b-feedback-boundary-proof="true"
+                        >
+                          {[
+                            { label: "Provider call", value: String(review.providerBoundary.providerCallAttempted) },
+                            { label: "AiUsageLog", value: String(review.providerBoundary.aiUsageLogWritten) },
+                            { label: "Writes CRM fact", value: String(review.persistenceEnvelope.writesConfirmedCrmFact) },
+                            { label: "Total score", value: String(review.outputContract.totalScoreAllowed) },
+                            {
+                              label: "Red-line action source",
+                              value: review.redLineActionState.consumedByFeedbackReview ? "sceneState.redLineActionState" : "none",
+                            },
+                            {
+                              label: "Edge shadow source",
+                              value: edgeShadowGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.relationshipEdgeShadow" : "none",
+                            },
+                            {
+                              label: "Family profile source",
+                              value: familyProfileGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.familyProfiles" : "none",
+                            },
+                          ].map((item) => (
+                            <div key={item.label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3 py-2">
+                              <span className="min-w-0 break-words text-muted-foreground">{item.label}</span>
+                              <span className="min-w-0 break-all text-right font-semibold text-ink">{item.value}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
                 {edgeShadowGrounding || familyProfileGrounding ? (
                   <div
