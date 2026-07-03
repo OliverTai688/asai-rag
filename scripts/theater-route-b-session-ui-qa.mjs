@@ -1204,6 +1204,29 @@ async function assertStageViewport(browser, viewportName, viewport) {
               '[data-route-b-feedback-perspective-row-active="true"]',
               `${viewportName} feedback perspective selector`,
             );
+            const perspectiveDetail = feedbackInnerBrowser.locator(
+              '[data-route-b-feedback-perspective-detail-card-free="true"]',
+            );
+            await perspectiveDetail.waitFor({ state: "visible", timeout: 10000 });
+            const perspectiveEvidenceRail = perspectiveDetail.locator(
+              '[data-route-b-feedback-perspective-evidence-rail="true"]',
+            );
+            const perspectiveEvidenceRailClass = (await perspectiveEvidenceRail.getAttribute("class")) ?? "";
+            push(
+              (await perspectiveEvidenceRail.getAttribute("data-route-b-feedback-detail-evidence-card-free")) === "true" &&
+                (await perspectiveEvidenceRail.locator('[data-route-b-inline-metrics="true"]').count()) === 1 &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(perspectiveEvidenceRailClass),
+              `${viewportName} feedback perspective detail evidence uses inline metric rail`,
+              perspectiveEvidenceRailClass,
+            );
+            push(
+              (await perspectiveDetail.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"]').count()) === 0,
+              `${viewportName} feedback perspective detail avoids badge clusters`,
+            );
+            push(
+              !(await hasElementHorizontalOverflow(perspectiveDetail)),
+              `${viewportName} feedback perspective detail has no internal horizontal overflow`,
+            );
           }
           if (reviewState === "redLines") {
             await assertRouteBFlatSelectorRowList(
@@ -1211,6 +1234,30 @@ async function assertStageViewport(browser, viewportName, viewport) {
               '[data-route-b-feedback-red-line-row="true"]',
               '[data-route-b-feedback-red-line-row-active="true"]',
               `${viewportName} feedback red-line selector`,
+            );
+            const redLineDetail = feedbackInnerBrowser.locator(
+              '[data-route-b-feedback-red-line-detail-card-free="true"]',
+            );
+            await redLineDetail.waitFor({ state: "visible", timeout: 10000 });
+            const redLineStatusRail = redLineDetail.locator(
+              '[data-route-b-feedback-red-line-detail-status-rail="true"]',
+            );
+            const redLineStatusRailClass = (await redLineStatusRail.getAttribute("class")) ?? "";
+            push(
+              (await redLineStatusRail.getAttribute("data-route-b-feedback-detail-status-card-free")) === "true" &&
+                redLineStatusRailClass.includes("border-y") &&
+                redLineStatusRailClass.includes("bg-background") &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(redLineStatusRailClass),
+              `${viewportName} feedback red-line detail status uses flat rail`,
+              redLineStatusRailClass,
+            );
+            push(
+              (await redLineDetail.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"]').count()) === 0,
+              `${viewportName} feedback red-line detail avoids badge clusters`,
+            );
+            push(
+              !(await hasElementHorizontalOverflow(redLineDetail)),
+              `${viewportName} feedback red-line detail has no internal horizontal overflow`,
             );
           }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} review browser ${reviewLabel} view has no horizontal overflow`);
@@ -1302,6 +1349,49 @@ async function assertStageViewport(browser, viewportName, viewport) {
               '[data-route-b-compliance-candidate-row="true"]',
               '[data-route-b-compliance-candidate-row-active="true"]',
               `${viewportName} compliance candidate selector`,
+            );
+            const candidateDetail = complianceInnerBrowser.locator(
+              '[data-route-b-compliance-candidate-detail-card-free="true"]',
+            );
+            await candidateDetail.waitFor({ state: "visible", timeout: 10000 });
+            const candidateStatusRail = candidateDetail.locator(
+              '[data-route-b-compliance-candidate-status-rail="true"]',
+            );
+            const candidateStatusRailClass = (await candidateStatusRail.getAttribute("class")) ?? "";
+            push(
+              (await candidateStatusRail.getAttribute("data-route-b-compliance-detail-status-card-free")) === "true" &&
+                candidateStatusRailClass.includes("border-y") &&
+                candidateStatusRailClass.includes("bg-background") &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(candidateStatusRailClass),
+              `${viewportName} compliance candidate detail status uses flat rail`,
+              candidateStatusRailClass,
+            );
+            const candidateEvidenceList = candidateDetail.locator(
+              '[data-route-b-compliance-candidate-evidence-row-list="true"]',
+            );
+            const candidateEvidenceListClass = (await candidateEvidenceList.getAttribute("class")) ?? "";
+            const candidateEvidenceRows = candidateEvidenceList.locator(
+              '[data-route-b-compliance-candidate-evidence-row="true"]',
+            );
+            const candidateEvidenceRowCount = await candidateEvidenceRows.count();
+            push(
+              (await candidateEvidenceList.getAttribute("data-route-b-compliance-detail-evidence-card-free")) === "true" &&
+                candidateEvidenceRowCount >= 1 &&
+                candidateEvidenceListClass.includes("divide-y") &&
+                candidateEvidenceListClass.includes("border-y") &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(candidateEvidenceListClass),
+              `${viewportName} compliance candidate evidence uses flat row list`,
+              `${candidateEvidenceRowCount} ${candidateEvidenceListClass}`,
+            );
+            push(
+              (await candidateDetail.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [class*="rounded-lg"][class*="border"]').count()) ===
+                0,
+              `${viewportName} compliance candidate detail avoids badge clusters`,
+            );
+            push(
+              !(await hasElementHorizontalOverflow(candidateDetail)) &&
+                !(await hasElementHorizontalOverflow(candidateEvidenceList)),
+              `${viewportName} compliance candidate detail has no internal horizontal overflow`,
             );
           }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} compliance browser ${complianceLabel} view has no horizontal overflow`);
