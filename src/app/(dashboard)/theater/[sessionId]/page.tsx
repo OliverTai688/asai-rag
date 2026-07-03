@@ -620,7 +620,7 @@ function RouteBSessionStage({
       const payload = (await response.json().catch(() => null)) as TheaterRouteBNextTurnDraft | { error?: string; message?: string } | null;
 
       if (!response.ok || !payload || !("agentId" in payload)) {
-        const message = payload && "message" in payload && payload.message ? payload.message : "Route B next-turn preview failed.";
+        const message = payload && "message" in payload && payload.message ? payload.message : "Route B 下一回合預覽失敗。";
         throw new Error(message);
       }
 
@@ -629,7 +629,7 @@ function RouteBSessionStage({
     } catch (error) {
       setNextTurnDraft(null);
       setNextTurnStatus("error");
-      setNextTurnError(error instanceof Error ? error.message : "Route B next-turn preview failed.");
+      setNextTurnError(error instanceof Error ? error.message : "Route B 下一回合預覽失敗。");
     }
   };
 
@@ -1443,7 +1443,7 @@ function RouteBSourceEvidenceBrowser({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Source Browser
+              來源瀏覽
             </p>
             <h3 className="mt-1 text-sm font-semibold text-ink">{selectedSource.label}</h3>
             <p
@@ -1604,7 +1604,7 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
 
         {renderModel.narratorQuestions.length ? (
           <div className="border-t border-hairline pt-3">
-            <p className="text-xs font-semibold text-ink">補問 preview</p>
+            <p className="text-xs font-semibold text-ink">補問預覽</p>
             <ul className="mt-1 space-y-1">
               {renderModel.narratorQuestions.slice(0, 2).map((question, index) => (
                 <li key={`${question}-${index}`} className="line-clamp-2 text-xs leading-5 text-muted-foreground">
@@ -2351,7 +2351,7 @@ function RouteBRelationshipEvidencePopover({ relationships }: { relationships: A
         <div className="space-y-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Relationship Evidence
+              關係佐證
             </p>
             <h3 className="mt-1 text-sm font-semibold text-ink">關係證據</h3>
           </div>
@@ -2371,15 +2371,15 @@ function RouteBRelationshipEvidencePopover({ relationships }: { relationships: A
                     className="mt-2"
                     metrics={[
                       {
-                        label: "factStatus",
-                        value: routeBRecordField(relationship, "factStatus", "UNKNOWN"),
+                        label: "確認狀態",
+                        value: routeBFactStatusLabel(routeBRecordField(relationship, "factStatus", "UNKNOWN")),
                       },
                       {
-                        label: "visibilityScope",
-                        value: routeBRecordField(relationship, "visibilityScope", "SCENE"),
+                        label: "可見範圍",
+                        value: routeBVisibilityScopeLabel(routeBRecordField(relationship, "visibilityScope", "SCENE")),
                       },
-                      { label: "sources", value: routeBSourceCount(relationship) },
-                      { label: "mode", value: "stage" },
+                      { label: "來源", value: routeBSourceCount(relationship) },
+                      { label: "模式", value: "舞台" },
                     ]}
                   />
                 </div>
@@ -2555,7 +2555,7 @@ function RouteBContextBrowser({
       icon: <Eye className="h-4 w-4" />,
       items: visibilityItems,
       label: "可見性規則",
-      summary: `${visibilityItems.length} 條 scope rule`,
+      summary: `${visibilityItems.length} 條可見性規則`,
     },
   ];
   const [activeContext, setActiveContext] = useState<RouteBContextMode>("guard");
@@ -2573,7 +2573,7 @@ function RouteBContextBrowser({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Context Browser
+              脈絡瀏覽
             </p>
             <h3 className="mt-1 truncate text-sm font-semibold text-ink">{selectedContext.label}</h3>
             <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
@@ -3200,8 +3200,8 @@ function RouteBAdvisorComposerSettingsPopover({
           />
 
           <div className="grid gap-2 text-[11px] text-muted-foreground">
-            <ContextLine label="requiresConfirmation" value="true" />
-            <ContextLine label="writesConfirmedCrmFact" value="false" />
+            <ContextLine label="需顧問確認" value="true" />
+            <ContextLine label="寫入 CRM 事實" value="false" />
           </div>
         </div>
       </PopoverContent>
@@ -3262,7 +3262,7 @@ function RouteBCommentComposer({
       const payload = (await response.json().catch(() => null)) as RouteBSessionSnapshot | { error?: string; message?: string } | null;
 
       if (!response.ok || !payload || !("session" in payload)) {
-        const message = payload && "message" in payload && payload.message ? payload.message : "Route B comment write failed.";
+        const message = payload && "message" in payload && payload.message ? payload.message : "Route B 情境注記保存失敗。";
         throw new Error(message);
       }
 
@@ -3270,7 +3270,7 @@ function RouteBCommentComposer({
       setComment("");
       toast.success("已保存情境注記");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Route B comment write failed.");
+      toast.error(error instanceof Error ? error.message : "Route B 情境注記保存失敗。");
     } finally {
       setIsSubmitting(false);
     }
@@ -3391,7 +3391,7 @@ function RouteBCommentComposerSettingsPopover({
       <PopoverTrigger
         type="button"
         className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label="Route B comment 設定"
+        aria-label="Route B 注記設定"
         data-route-b-composer-settings-trigger="comment"
       >
         <SlidersHorizontal className="h-4 w-4" />
@@ -3406,10 +3406,10 @@ function RouteBCommentComposerSettingsPopover({
       >
         <div className="space-y-3" data-route-b-comment-settings-row-list="true">
           <div className="border-b border-hairline pb-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Comment Settings</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">注記設定</p>
             <h3 className="mt-1 text-sm font-semibold text-ink">注記設定</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Comment mode 只保存情境與待確認狀態，不觸發外部 AI、不寫 CRM 確認事實。
+              注記模式只保存情境與待確認狀態，不觸發外部 AI、不寫 CRM 確認事實。
             </p>
           </div>
 
@@ -3418,7 +3418,7 @@ function RouteBCommentComposerSettingsPopover({
             <div
               className="inline-grid grid-cols-2 border-y border-hairline bg-background px-1 py-0.5"
               role="group"
-              aria-label="選擇 Route B comment 注記範圍"
+              aria-label="選擇 Route B 注記範圍"
               data-route-b-comment-scope-tabs="true"
               data-route-b-comment-scope-tabs-card-free="true"
               data-route-b-comment-scope-tabs-surface="icon-rail"
@@ -3449,7 +3449,7 @@ function RouteBCommentComposerSettingsPopover({
           <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
             <span>{visibilityScope === "PRIVATE" ? "指定人物" : "注記對象"}</span>
             <RouteBCharacterSelectorRows
-              ariaLabel={visibilityScope === "PRIVATE" ? "選擇 Route B comment 指定人物" : "選擇 Route B comment 注記對象"}
+              ariaLabel={visibilityScope === "PRIVATE" ? "選擇 Route B 注記指定人物" : "選擇 Route B 注記對象"}
               characters={snapshot.characters}
               icon="user"
               idDataAttribute="data-route-b-comment-target-id"
@@ -3462,8 +3462,8 @@ function RouteBCommentComposerSettingsPopover({
           </div>
 
           <div className="grid gap-2 text-[11px] text-muted-foreground" data-route-b-comment-settings-boundary="true">
-            <ContextLine label="requiresConfirmation" value="true" />
-            <ContextLine label="writesConfirmedCrmFact" value="false" />
+            <ContextLine label="需顧問確認" value="true" />
+            <ContextLine label="寫入 CRM 事實" value="false" />
           </div>
         </div>
       </PopoverContent>
@@ -4668,7 +4668,7 @@ function RouteBNextTurnPreviewPanel({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Next-turn Browser
+              下一回合瀏覽
             </p>
             <h3 className="mt-1 text-sm font-semibold text-ink">下一回合預覽</h3>
             <p className="mt-1 max-w-xl text-xs leading-5 text-muted-foreground">
@@ -4717,7 +4717,7 @@ function RouteBNextTurnPreviewPanel({
 
       {status === "error" ? (
         <p className="m-3 border-y border-hairline py-2 text-sm leading-6 text-muted-foreground">
-          {error ?? "Route B next-turn preview failed."}
+          {error ?? "Route B 下一回合預覽失敗。"}
         </p>
       ) : null}
 
@@ -4737,9 +4737,9 @@ function RouteBNextTurnPreviewPanel({
                     className="grid min-w-0 gap-2 sm:grid-cols-4"
                     data-route-b-next-turn-preview-visible-summary="true"
                   >
-                    <ContextLine label="Status" value={nextTurnStatusLabel(draft.status)} />
+                    <ContextLine label="狀態" value={nextTurnStatusLabel(draft.status)} />
                     <ContextLine
-                      label="Scope"
+                      label="範圍"
                       value={draft.nextTurn.visibilityScope ? ROUTE_B_SCOPE_LABEL[draft.nextTurn.visibilityScope] : "旁白"}
                     />
                     <ContextLine label="下一位" value={speakerName} />
@@ -4752,7 +4752,7 @@ function RouteBNextTurnPreviewPanel({
                     <Popover>
                       <PopoverTrigger
                         type="button"
-                        aria-label="Route B next-turn preview boundary proof"
+                        aria-label="Route B 下一回合預覽邊界證明"
                         className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         data-route-b-next-turn-preview-proof-trigger="true"
                       >
@@ -4767,7 +4767,7 @@ function RouteBNextTurnPreviewPanel({
                         <div className="space-y-3">
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                              Preview Boundary
+                              預覽邊界
                             </p>
                             <h4 className="mt-1 text-sm font-semibold text-ink">下一回合預覽證明</h4>
                           </div>
@@ -4922,7 +4922,7 @@ function RouteBNextTurnPreviewPanel({
                       ariaLabel="Route B 候選寫入證明"
                       className="mt-2"
                       metrics={[
-                        { label: "回覆紀錄", value: "present" },
+                        { label: "回覆紀錄", value: "已記錄" },
                         { label: "需確認", value: String(appendCandidate.requiresAdvisorConfirmation) },
                         { label: "原始內容", value: String(appendCandidate.storesRawProviderPayload) },
                         { label: "CRM 事實", value: String(appendCandidate.writesConfirmedCrmFact) },
@@ -5184,8 +5184,8 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
 }: {
   grounding: RouteBRelationshipEdgeShadowRuntimeGrounding;
 }) {
-  const edgeTypeText = routeBCountMapText(grounding.edgeTypeCounts, "none", routeBEdgeTypeLabels);
-  const statusText = routeBCountMapText(grounding.factStatusCounts, "none", routeBFactStatusLabels);
+  const edgeTypeText = routeBCountMapText(grounding.edgeTypeCounts, "無", routeBEdgeTypeLabels);
+  const statusText = routeBCountMapText(grounding.factStatusCounts, "無", routeBFactStatusLabels);
   const warningText = routeBWarningSummaryText(grounding.warningCodes);
 
   return (
@@ -5234,7 +5234,7 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
 }: {
   grounding: RouteBFamilyProfileRuntimeGrounding;
 }) {
-  const statusText = routeBCountMapText(grounding.factStatusCounts, "none", routeBFactStatusLabels);
+  const statusText = routeBCountMapText(grounding.factStatusCounts, "無", routeBFactStatusLabels);
 
   return (
     <div
@@ -5449,10 +5449,10 @@ function RouteBTurnBubble({ snapshot, turn }: { snapshot: RouteBSessionSnapshot;
                   style={{ backgroundColor: "var(--popover)", opacity: 1 }}
                 >
                   <div className="grid gap-2 text-[11px] text-muted-foreground">
-                    <ContextLine label="providerCallAttempted" value="false" />
-                    <ContextLine label="usageLogWritten" value="false" />
-                    <ContextLine label="requiresConfirmation" value="true" />
-                    <ContextLine label="writesConfirmedCrmFact" value="false" />
+                    <ContextLine label="AI 呼叫嘗試" value="false" />
+                    <ContextLine label="回覆紀錄" value="false" />
+                    <ContextLine label="需顧問確認" value="true" />
+                    <ContextLine label="寫入 CRM 事實" value="false" />
                   </div>
                 </PopoverContent>
               </Popover>
@@ -5530,10 +5530,10 @@ function RouteBEmptyLane({ body, title }: { body: string; title: string }) {
             style={{ backgroundColor: "var(--popover)", opacity: 1 }}
           >
             <div className="grid gap-2 text-[11px] text-muted-foreground">
-              <ContextLine label="providerCallAttempted" value="false" />
-              <ContextLine label="usageLogWritten" value="false" />
-              <ContextLine label="requiresConfirmation" value="true" />
-              <ContextLine label="writesConfirmedCrmFact" value="false" />
+              <ContextLine label="AI 呼叫嘗試" value="false" />
+              <ContextLine label="回覆紀錄" value="false" />
+              <ContextLine label="需顧問確認" value="true" />
+              <ContextLine label="寫入 CRM 事實" value="false" />
             </div>
           </PopoverContent>
         </Popover>
@@ -5566,6 +5566,18 @@ function routeBRecordField(record: Record<string, unknown>, key: string, fallbac
 function routeBSourceCount(record: Record<string, unknown>): string {
   const sourceRefs = record.sourceRefs;
   return Array.isArray(sourceRefs) ? String(sourceRefs.length) : "0";
+}
+
+function routeBFactStatusLabel(status: string): string {
+  if (status === "FACT" || status === "CONFIRMED") return "確認事實";
+  if (status === "INFERENCE") return "推論";
+  return "待確認";
+}
+
+function routeBVisibilityScopeLabel(scope: string): string {
+  if (scope === "GROUP") return "群聊";
+  if (scope === "PRIVATE") return "私聊";
+  return "舞台";
 }
 
 function latestRouteBTurn(turns: RouteBSessionSnapshot["turns"]) {

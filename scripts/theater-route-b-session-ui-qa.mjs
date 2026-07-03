@@ -237,9 +237,10 @@ async function assertEmptyStageViewport(browser, viewportName, viewport) {
     await emptyBoundary.waitFor({ state: "visible", timeout: 10000 });
     const emptyBoundaryText = await emptyBoundary.innerText({ timeout: 10000 });
     push(
-      /providerCallAttempted\s+false/.test(emptyBoundaryText) &&
-        /usageLogWritten\s+false/.test(emptyBoundaryText) &&
-        /writesConfirmedCrmFact\s+false/.test(emptyBoundaryText),
+      /AI 呼叫嘗試\s+false/.test(emptyBoundaryText) &&
+        /回覆紀錄\s+false/.test(emptyBoundaryText) &&
+        /寫入 CRM 事實\s+false/.test(emptyBoundaryText) &&
+        !/providerCallAttempted|usageLogWritten|writesConfirmedCrmFact/.test(emptyBoundaryText),
       `${viewportName} empty group lane boundary proves no provider and no confirmed CRM write`,
     );
     await page.keyboard.press("Escape");
@@ -716,8 +717,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const hasRelationshipEvidence =
       relationshipEvidenceText.includes("關係證據") &&
       relationshipEvidenceText.includes("林先生與林太太是共同決策關係。") &&
-      relationshipEvidenceText.includes("factStatus") &&
-      relationshipEvidenceText.includes("visibilityScope");
+      relationshipEvidenceText.includes("確認狀態") &&
+      relationshipEvidenceText.includes("可見範圍") &&
+      relationshipEvidenceText.includes("模式") &&
+      !/factStatus|visibilityScope|UNKNOWN|mode/i.test(relationshipEvidenceText);
     push(hasRelationshipEvidence, `${viewportName} stage renders relationship evidence in icon popover`);
     const relationshipEvidenceRowList = relationshipEvidencePopover.locator(
       '[data-route-b-relationship-evidence-row-list="true"]',
@@ -803,6 +806,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const nextTurnBrowser = page.locator('[data-route-b-next-turn-browser="true"]');
     await nextTurnBrowser.waitFor({ state: "visible", timeout: 10000 });
     push(await nextTurnBrowser.isVisible(), `${viewportName} next-turn preview renders single browser`);
+    const nextTurnBrowserText = await nextTurnBrowser.innerText({ timeout: 10000 });
     const nextTurnBrowserClass = (await nextTurnBrowser.getAttribute("class")) ?? "";
     push(
       (await nextTurnBrowser.getAttribute("data-route-b-next-turn-browser-card-free")) === "true" &&
@@ -810,6 +814,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
         !/rounded-(lg|xl|2xl)|shadow-/.test(nextTurnBrowserClass),
       `${viewportName} next-turn browser shell is a card-free band`,
       nextTurnBrowserClass,
+    );
+    push(
+      nextTurnBrowserText.includes("下一回合瀏覽") &&
+        !/Next-turn Browser|Status|Scope|Preview Boundary|present/i.test(nextTurnBrowserText),
+      `${viewportName} next-turn browser uses advisor-facing labels`,
+      nextTurnBrowserText,
     );
     const nextTurnRefresh = nextTurnBrowser.getByRole("button", { name: "讀取 Route B 下一回合預覽" });
     await Promise.all([
@@ -832,7 +842,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
         (await nextTurnPreviewSummaryRail.getAttribute("data-route-b-next-turn-preview-summary-rail-surface")) === "single-rail" &&
         nextTurnPreviewSummaryRailClass.includes("border-y") &&
         nextTurnPreviewSummaryRailClass.includes("bg-background") &&
-        ["Status", "Scope", "下一位", "對象"].every((label) =>
+        ["狀態", "範圍", "下一位", "對象"].every((label) =>
           nextTurnPreviewSummaryRailText.includes(label),
         ) &&
         !["可產生台詞", "狀態提案", "寫入 CRM 事實", "AI 呼叫嘗試", "回覆紀錄", "私聊內容"].some((label) =>
@@ -865,13 +875,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const nextTurnPreviewProofText = await nextTurnPreviewProofPopover
       .locator('[data-route-b-next-turn-preview-proof="true"]')
       .innerText({ timeout: 10000 });
+    const nextTurnPreviewProofPopoverText = await nextTurnPreviewProofPopover.innerText({ timeout: 10000 });
     push(
       ["可產生台詞", "狀態提案", "寫入 CRM 事實", "AI 呼叫嘗試", "回覆紀錄", "私聊內容"].every((label) =>
         nextTurnPreviewProofText.includes(label),
       ) &&
         metricLineValue(nextTurnPreviewProofText, "寫入 CRM 事實") === "false" &&
         metricLineValue(nextTurnPreviewProofText, "AI 呼叫嘗試") === "false" &&
-        metricLineValue(nextTurnPreviewProofText, "回覆紀錄") === "false",
+        metricLineValue(nextTurnPreviewProofText, "回覆紀錄") === "false" &&
+        !/Preview Boundary|Status|Scope/i.test(nextTurnPreviewProofPopoverText),
       `${viewportName} next-turn preview boundary proof popover preserves no-provider fields`,
       nextTurnPreviewProofText,
     );
@@ -1226,6 +1238,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const sourceBrowser = page.locator('[data-route-b-source-browser="true"]');
         await sourceBrowser.waitFor({ state: "visible", timeout: 10000 });
         const sourceBrowserClass = (await sourceBrowser.getAttribute("class")) ?? "";
+        const sourceBrowserText = await sourceBrowser.innerText({ timeout: 10000 });
         push(await sourceBrowser.isVisible(), `${viewportName} source evidence tab renders single source browser`);
         push(
           (await sourceBrowser.getAttribute("data-route-b-source-browser-card-free")) === "true" &&
@@ -1233,6 +1246,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
             !/rounded-(lg|xl|2xl)|shadow-/.test(sourceBrowserClass),
           `${viewportName} source browser shell is a card-free band`,
           sourceBrowserClass,
+        );
+        push(
+          sourceBrowserText.includes("來源瀏覽") &&
+            !/Source Browser|補問 preview|scope rule/i.test(sourceBrowserText),
+          `${viewportName} source browser uses advisor-facing labels`,
+          sourceBrowserText,
         );
         let visibleSourceTabCount = 0;
         const expectedSourceLabels = ["會議訊號", "人物脈絡", "關係線索"];
@@ -2753,6 +2772,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const contextBrowser = page.locator('[data-route-b-context-browser="true"]');
         await contextBrowser.waitFor({ state: "visible", timeout: 10000 });
         const contextBrowserClass = (await contextBrowser.getAttribute("class")) ?? "";
+        const contextBrowserText = await contextBrowser.innerText({ timeout: 10000 });
         push(await contextBrowser.isVisible(), `${viewportName} context tab renders single context browser`);
         push(
           (await contextBrowser.getAttribute("data-route-b-context-browser-card-free")) === "true" &&
@@ -2760,6 +2780,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
             !/rounded-(lg|xl|2xl)|shadow-/.test(contextBrowserClass),
           `${viewportName} context browser shell is a card-free band`,
           contextBrowserClass,
+        );
+        push(
+          contextBrowserText.includes("脈絡瀏覽") &&
+            !/Context Browser|scope rule/i.test(contextBrowserText),
+          `${viewportName} context browser uses advisor-facing labels`,
+          contextBrowserText,
         );
         let visibleContextTabCount = 0;
         for (const contextLabel of ["AI 回覆邊界", "導演開場", "關係脈絡", "旁白補問", "可見性規則"]) {
@@ -3007,11 +3033,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: "Route B comment 設定" }).click();
+    await page.getByRole("button", { name: "Route B 注記設定" }).click();
     const commentSettings = page.locator('[data-route-b-composer-settings="comment"]');
     await commentSettings.waitFor({ state: "visible", timeout: 10000 });
     const commentSettingsClass = (await commentSettings.getAttribute("class")) ?? "";
-    const commentScopeTabs = commentSettings.getByRole("group", { name: "選擇 Route B comment 注記範圍" });
+    const commentSettingsText = await commentSettings.innerText({ timeout: 10000 });
+    const commentScopeTabs = commentSettings.getByRole("group", { name: "選擇 Route B 注記範圍" });
     await commentScopeTabs.waitFor({ state: "visible", timeout: 10000 });
     const commentScopeTabsClass = (await commentScopeTabs.getAttribute("class")) ?? "";
     const commentTargetRows = commentSettings.locator('[data-route-b-comment-target-row-list="true"]');
@@ -3019,6 +3046,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const selectedCommentTargetRow = commentTargetRows.locator('[data-route-b-comment-target-row="true"][aria-pressed="true"]');
     await selectedCommentTargetRow.waitFor({ state: "visible", timeout: 10000 });
     push(await commentSettings.isVisible(), `${viewportName} comment settings opens scoped controls popover`);
+    push(
+      commentSettingsText.includes("注記設定") &&
+        commentSettingsText.includes("注記模式") &&
+        !/Comment Settings|Comment mode|Route B comment/i.test(commentSettingsText),
+      `${viewportName} comment settings uses advisor-facing labels`,
+      commentSettingsText,
+    );
     push(
       (await commentSettings.getAttribute("data-route-b-composer-settings-card-free")) === "true" &&
         (await commentSettings.getAttribute("data-route-b-comment-settings-card-free")) === "true" &&
@@ -3029,7 +3063,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       commentSettingsClass,
     );
     push(
-      (await commentSettings.getByLabel("選擇 Route B comment 注記範圍").count()) === 1 &&
+      (await commentSettings.getByLabel("選擇 Route B 注記範圍").count()) === 1 &&
         (await commentSettings.locator('[data-route-b-comment-scope-tabs="true"]').count()) === 1 &&
         (await commentTargetRows.count()) === 1 &&
         (await commentTargetRows.locator('[data-route-b-comment-target-row="true"]').count()) >= 2 &&
@@ -3058,13 +3092,22 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} comment target selector is a shared flat row list`,
     );
     push(
-      (await commentSettings.getByLabel("選擇 Route B comment 私聊可見對象").count()) === 0,
+      (await commentSettings.getByLabel("選擇 Route B 注記私聊可見對象").count()) === 0,
       `${viewportName} comment settings removes duplicate private target selector`,
     );
     push(
-      (await commentSettings.locator('select[aria-label="選擇 Route B comment 指定人物"]').count()) === 0 &&
-        (await commentSettings.locator('select[aria-label="選擇 Route B comment 注記對象"]').count()) === 0,
+      (await commentSettings.locator('select[aria-label="選擇 Route B 注記指定人物"]').count()) === 0 &&
+        (await commentSettings.locator('select[aria-label="選擇 Route B 注記對象"]').count()) === 0,
       `${viewportName} comment settings removes target select chrome`,
+    );
+    const commentSettingsBoundaryText = await commentSettings
+      .locator('[data-route-b-comment-settings-boundary="true"]')
+      .innerText({ timeout: 10000 });
+    push(
+      /需顧問確認\s+true/.test(commentSettingsBoundaryText) &&
+        /寫入 CRM 事實\s+false/.test(commentSettingsBoundaryText) &&
+        !/requiresConfirmation|writesConfirmedCrmFact/.test(commentSettingsBoundaryText),
+      `${viewportName} comment settings boundary uses advisor-facing labels`,
     );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} comment settings popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
@@ -3097,9 +3140,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await savedBoundaryContent.waitFor({ state: "visible", timeout: 10000 });
     const savedBoundaryText = await savedBoundaryContent.innerText({ timeout: 10000 });
     push(
-      /providerCallAttempted\s+false/.test(savedBoundaryText) &&
-        /usageLogWritten\s+false/.test(savedBoundaryText) &&
-        /writesConfirmedCrmFact\s+false/.test(savedBoundaryText),
+      /AI 呼叫嘗試\s+false/.test(savedBoundaryText) &&
+        /回覆紀錄\s+false/.test(savedBoundaryText) &&
+        /寫入 CRM 事實\s+false/.test(savedBoundaryText) &&
+        !/providerCallAttempted|usageLogWritten|writesConfirmedCrmFact/.test(savedBoundaryText),
       `${viewportName} saved comment boundary popover keeps provider and write proof`,
     );
     push(!(await hasElementHorizontalOverflow(savedCommentRow)), `${viewportName} saved comment annotation row has no internal overflow`);
