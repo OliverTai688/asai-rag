@@ -10,6 +10,7 @@ import {
   AssistantStreamEvent,
   AssistantRunStep,
   AssistantArtifact,
+  Conversation,
 } from "@/domains/assistant/types";
 import { StepTrail, VisitPackageCard } from "./assistant-artifacts";
 import {
@@ -196,10 +197,10 @@ export function GlobalAssistant() {
   }, [pathname, setSuggestions]);
 
   useEffect(() => {
-    if (scrollRef.current && !showHistory) {
+    if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, isTyping, showHistory]);
+  }, [messages, isTyping]);
 
   const handleSend = async (overrideInput?: string) => {
     const text = overrideInput || input;
@@ -324,9 +325,9 @@ export function GlobalAssistant() {
     setShowHistory(false);
   };
 
-  const handleHistoryToggle = () => {
-    setActiveTab("chat");
-    setShowHistory(h => !h);
+  const handleHistoryOpenChange = (open: boolean) => {
+    setShowHistory(open);
+    if (open) setActiveTab("chat");
   };
 
   // Show the bouncing dots only while waiting for the very first stream event;
@@ -385,15 +386,34 @@ export function GlobalAssistant() {
             </div>
           </div>
           <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleHistoryToggle}
-              aria-label={showHistory ? "關閉對話歷史" : "開啟對話歷史"}
-              className={cn("h-8 w-8 rounded-full text-muted-foreground hover:text-ink", showHistory && "bg-paper-2 text-ink")}
-            >
-              <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
-            </Button>
+            <Popover open={showHistory} onOpenChange={handleHistoryOpenChange}>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <PopoverTrigger
+                      aria-label={showHistory ? "關閉對話歷史" : "開啟對話歷史"}
+                      className={cn(
+                        "inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        showHistory && "bg-paper-2 text-ink"
+                      )}
+                      data-global-assistant-history-trigger="true"
+                    />
+                  }
+                >
+                  <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </TooltipTrigger>
+                <TooltipContent side="bottom">對話歷史</TooltipContent>
+              </Tooltip>
+              <AssistantHistoryPopoverContent
+                activeConversationId={activeConversationId}
+                conversations={conversations}
+                onDelete={deleteConversation}
+                onSwitch={(conversationId) => {
+                  switchConversation(conversationId);
+                  setShowHistory(false);
+                }}
+              />
+            </Popover>
             <Button
               variant="ghost"
               size="icon"
@@ -443,154 +463,92 @@ export function GlobalAssistant() {
               className="mt-0 space-y-4 animate-in fade-in slide-in-from-right-4 duration-300"
               data-global-assistant-chat="true"
             >
-              {showHistory ? (
-                /* History List */
-                <div className="space-y-2.5" data-global-assistant-history="true">
-                  <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">對話歷史</p>
-                    <span className="text-[10px] tabular-nums text-muted-foreground">{conversations.length} 則對話</span>
+              {messages.length === 0 && (
+                <div
+                  className="border-y border-hairline py-10 text-center"
+                  data-global-assistant-empty-state="true"
+                  data-global-assistant-chat-empty="true"
+                  data-global-assistant-empty-state-card-free="true"
+                >
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-hairline bg-background text-ink">
+                    <Sparkles className="h-5 w-5" strokeWidth={1.5} />
                   </div>
-                  {conversations.length === 0 ? (
-                    <div className="py-10 text-center">
-                      <MessageSquare className="mx-auto mb-3 h-7 w-7 text-muted-foreground" strokeWidth={1.5} />
-                      <p className="text-sm text-muted-foreground">尚無歷史對話</p>
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-hairline border-y border-hairline" data-global-assistant-history-rail="true">
-                      {conversations.map(conv => (
-                        <div
-                          key={conv.id}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={`切換到對話：${conv.title}`}
-                          onClick={() => { switchConversation(conv.id); setShowHistory(false); }}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              switchConversation(conv.id);
-                              setShowHistory(false);
-                            }
-                          }}
-                          className={cn(
-                            "group w-full cursor-pointer py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                            conv.id === activeConversationId ? "bg-paper px-2" : "hover:bg-paper px-2"
-                          )}
-                          data-global-assistant-history-row="true"
-                          data-global-assistant-history-item="true"
-                          data-global-assistant-history-row-card-free="true"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="min-w-0 flex-1 truncate text-sm font-semibold leading-snug text-ink">
-                              {conv.title}
-                            </p>
-                            <button
-                              type="button"
-                              aria-label={`刪除對話：${conv.title}`}
-                              onClick={(e) => { e.stopPropagation(); deleteConversation(conv.id); }}
-                              className="mt-0.5 shrink-0 text-muted-foreground opacity-100 transition-opacity hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                            </button>
-                          </div>
-                          <p className="mt-1 text-[10px] text-muted-foreground">
-                            {conv.messages.length} 則訊息 · <FormattedTime isoString={conv.updatedAt} />
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <div className="mt-4">
+                    <h4 className="text-[15px] font-semibold text-ink">有什麼我可以幫您的？</h4>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                      可詢問此頁重點，或請我帶你到下一個工作區。
+                    </p>
+                  </div>
                 </div>
-              ) : (
-                /* Chat Messages */
-                <>
-                  {messages.length === 0 && (
-                    <div
-                      className="border-y border-hairline py-10 text-center"
-                      data-global-assistant-empty-state="true"
-                      data-global-assistant-chat-empty="true"
-                      data-global-assistant-empty-state-card-free="true"
-                    >
-                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-hairline bg-background text-ink">
-                        <Sparkles className="h-5 w-5" strokeWidth={1.5} />
+              )}
+
+              {messages.map((m) => {
+                const isAssistant = m.role === 'assistant';
+                const hasContent = m.content.length > 0;
+                const steps = m.steps ?? [];
+                const artifacts = m.artifacts ?? [];
+
+                // A blank assistant message with no steps / artifacts is the
+                // placeholder awaiting a reply — the dots represent it.
+                if (isAssistant && !hasContent && steps.length === 0 && artifacts.length === 0) {
+                  return null;
+                }
+
+                const caret =
+                  m.id === streamingId
+                    ? '<span class="inline-block w-[2px] h-[1em] -mb-[2px] ml-0.5 align-baseline bg-current animate-pulse rounded-full"></span>'
+                    : '';
+
+                return (
+                  <div
+                    key={m.id}
+                    className={cn("flex flex-col", m.role === 'user' ? "items-end" : "items-start")}
+                    data-global-assistant-message-row="true"
+                    data-global-assistant-message-role={m.role}
+                  >
+                    {isAssistant && steps.length > 0 && <StepTrail steps={steps} />}
+
+                    {hasContent && (
+                      <div className={cn(
+                        "max-w-[90%] border-y border-hairline px-3 py-2 text-sm leading-relaxed shadow-none whitespace-pre-wrap",
+                        m.role === 'user'
+                          ? "bg-paper text-ink font-medium"
+                          : "bg-ink text-paper"
+                      )}
+                        data-global-assistant-message="true"
+                        data-global-assistant-message-card-free="true"
+                        dangerouslySetInnerHTML={{
+                          __html: m.content
+                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                            .replace(/\n/g, '<br/>') + caret
+                        }}
+                      />
+                    )}
+
+                    {isAssistant && artifacts.map((a) => (
+                      <div key={a.id} className="mt-2 w-full max-w-full">
+                        {a.kind === 'visit_package' && <VisitPackageCard artifact={a} />}
                       </div>
-                      <div className="mt-4">
-                        <h4 className="text-[15px] font-semibold text-ink">有什麼我可以幫您的？</h4>
-                        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                          可詢問此頁重點，或請我帶你到下一個工作區。
-                        </p>
-                      </div>
-                    </div>
-                  )}
+                    ))}
 
-                  {messages.map((m) => {
-                    const isAssistant = m.role === 'assistant';
-                    const hasContent = m.content.length > 0;
-                    const steps = m.steps ?? [];
-                    const artifacts = m.artifacts ?? [];
+                    <span className="mt-1 text-[9px] font-semibold uppercase tracking-tighter text-muted-foreground">
+                      {m.role} · <FormattedTime isoString={m.createdAt} />
+                    </span>
+                  </div>
+                );
+              })}
 
-                    // A blank assistant message with no steps / artifacts is the
-                    // placeholder awaiting a reply — the dots represent it.
-                    if (isAssistant && !hasContent && steps.length === 0 && artifacts.length === 0) {
-                      return null;
-                    }
-
-                    const caret =
-                      m.id === streamingId
-                        ? '<span class="inline-block w-[2px] h-[1em] -mb-[2px] ml-0.5 align-baseline bg-current animate-pulse rounded-full"></span>'
-                        : '';
-
-                    return (
-                      <div
-                        key={m.id}
-                        className={cn("flex flex-col", m.role === 'user' ? "items-end" : "items-start")}
-                        data-global-assistant-message-row="true"
-                        data-global-assistant-message-role={m.role}
-                      >
-                        {isAssistant && steps.length > 0 && <StepTrail steps={steps} />}
-
-                        {hasContent && (
-                          <div className={cn(
-                            "max-w-[90%] border-y border-hairline px-3 py-2 text-sm leading-relaxed shadow-none whitespace-pre-wrap",
-                            m.role === 'user'
-                              ? "bg-paper text-ink font-medium"
-                              : "bg-ink text-paper"
-                          )}
-                            data-global-assistant-message="true"
-                            data-global-assistant-message-card-free="true"
-                            dangerouslySetInnerHTML={{
-                              __html: m.content
-                                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                                .replace(/\n/g, '<br/>') + caret
-                            }}
-                          />
-                        )}
-
-                        {isAssistant && artifacts.map((a) => (
-                          <div key={a.id} className="mt-2 w-full max-w-full">
-                            {a.kind === 'visit_package' && <VisitPackageCard artifact={a} />}
-                          </div>
-                        ))}
-
-                        <span className="mt-1 text-[9px] font-semibold uppercase tracking-tighter text-muted-foreground">
-                          {m.role} · <FormattedTime isoString={m.createdAt} />
-                        </span>
-                      </div>
-                    );
-                  })}
-
-                  {awaitingFirstEvent && (
-                    <div
-                      className="flex items-center gap-1.5 border-y border-hairline py-2 pl-1"
-                      aria-label="誠問 AI 正在整理回覆"
-                      data-global-assistant-typing="true"
-                      data-global-assistant-typing-card-free="true"
-                    >
-                      <div className="h-1.5 w-1.5 rounded-full bg-ink animate-bounce [animation-delay:-0.3s]" />
-                      <div className="h-1.5 w-1.5 rounded-full bg-ink animate-bounce [animation-delay:-0.15s]" />
-                      <div className="h-1.5 w-1.5 rounded-full bg-ink animate-bounce" />
-                    </div>
-                  )}
-                </>
+              {awaitingFirstEvent && (
+                <div
+                  className="flex items-center gap-1.5 border-y border-hairline py-2 pl-1"
+                  aria-label="誠問 AI 正在整理回覆"
+                  data-global-assistant-typing="true"
+                  data-global-assistant-typing-card-free="true"
+                >
+                  <div className="h-1.5 w-1.5 rounded-full bg-ink animate-bounce [animation-delay:-0.3s]" />
+                  <div className="h-1.5 w-1.5 rounded-full bg-ink animate-bounce [animation-delay:-0.15s]" />
+                  <div className="h-1.5 w-1.5 rounded-full bg-ink animate-bounce" />
+                </div>
               )}
             </TabsContent>
           </Tabs>
@@ -603,16 +561,17 @@ export function GlobalAssistant() {
           data-global-assistant-composer-card-free="true"
         >
           <div
-            className="flex items-end gap-2 border-y border-hairline bg-paper py-2"
+            className="flex items-end gap-2 border-y border-hairline bg-background py-2"
             data-global-assistant-command-dock="true"
             data-global-assistant-command-dock-card-free="true"
+            data-global-assistant-command-dock-surface="rail"
           >
             {!showHistory && suggestions.length > 0 ? (
               <AssistantSuggestionPopover suggestions={suggestions} onSelect={handleSend} />
             ) : null}
             <Textarea
               placeholder="輸入指令或問題"
-              className="min-h-11 max-h-[120px] flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-2 text-sm font-medium text-ink shadow-none placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-0 disabled:bg-transparent"
+              className="min-h-11 max-h-[120px] flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-2 text-sm font-medium text-ink shadow-none placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -649,6 +608,84 @@ export function GlobalAssistant() {
         </div>
       </div>
     </div>
+  );
+}
+
+function AssistantHistoryPopoverContent({
+  activeConversationId,
+  conversations,
+  onDelete,
+  onSwitch,
+}: {
+  activeConversationId: string | null;
+  conversations: Conversation[];
+  onDelete: (conversationId: string) => void;
+  onSwitch: (conversationId: string) => void;
+}) {
+  return (
+    <PopoverContent
+      align="end"
+      side="bottom"
+      className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+      data-global-assistant-history="true"
+      data-global-assistant-history-popover-card-free="true"
+    >
+      <div className="flex items-center justify-between">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">對話歷史</p>
+        <span className="text-[10px] tabular-nums text-muted-foreground">{conversations.length} 則對話</span>
+      </div>
+      {conversations.length === 0 ? (
+        <div className="border-y border-hairline py-8 text-center" data-global-assistant-history-empty="true">
+          <MessageSquare className="mx-auto mb-3 h-7 w-7 text-muted-foreground" strokeWidth={1.5} />
+          <p className="text-sm text-muted-foreground">尚無歷史對話</p>
+        </div>
+      ) : (
+        <div className="divide-y divide-hairline border-y border-hairline" data-global-assistant-history-rail="true">
+          {conversations.map((conversation) => (
+            <div
+              key={conversation.id}
+              role="button"
+              tabIndex={0}
+              aria-label={`切換到對話：${conversation.title}`}
+              onClick={() => onSwitch(conversation.id)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSwitch(conversation.id);
+                }
+              }}
+              className={cn(
+                "group w-full cursor-pointer px-2 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                conversation.id === activeConversationId ? "bg-paper" : "hover:bg-paper"
+              )}
+              data-global-assistant-history-row="true"
+              data-global-assistant-history-item="true"
+              data-global-assistant-history-row-card-free="true"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 flex-1 truncate text-sm font-semibold leading-snug text-ink">
+                  {conversation.title}
+                </p>
+                <button
+                  type="button"
+                  aria-label={`刪除對話：${conversation.title}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onDelete(conversation.id);
+                  }}
+                  className="mt-0.5 shrink-0 text-muted-foreground opacity-100 transition-opacity hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                >
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </button>
+              </div>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                {conversation.messages.length} 則訊息 · <FormattedTime isoString={conversation.updatedAt} />
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </PopoverContent>
   );
 }
 

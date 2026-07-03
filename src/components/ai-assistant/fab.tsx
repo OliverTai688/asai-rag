@@ -15,21 +15,18 @@ export function AssistantFAB() {
           <button
             type="button"
             aria-label="開啟誠問 AI 助手"
-            className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-xl transition-all duration-200 hover:scale-110 active:scale-95 animate-voice-pulse group"
-            style={{
-              background: "linear-gradient(135deg, #B8860B 0%, #D4A017 50%, #C9A227 100%)",
-              boxShadow: "0 8px 24px rgba(201,162,39,0.35)",
-            }}
+            className="group flex h-12 w-12 items-center justify-center rounded-full border border-hairline bg-background text-ink shadow-none transition-colors hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-muted motion-reduce:transition-none"
+            data-ai-assistant-fab-card-free="true"
           >
             <Sparkles
-              className="w-6 h-6 text-[#0A2342] group-hover:rotate-12 transition-transform duration-180"
+              className="h-5 w-5 transition-transform duration-180 group-hover:rotate-12 motion-reduce:transition-none"
               strokeWidth={2}
             />
           </button>
         </TooltipTrigger>
         <TooltipContent
           side="left"
-          className="mb-2 bg-[#0A2342] border-[#1A3A6B] text-white text-[12px] font-semibold"
+          className="mb-2 border-hairline bg-popover text-[12px] font-semibold text-popover-foreground"
         >
           誠問 AI 助手 (⌘K)
         </TooltipContent>

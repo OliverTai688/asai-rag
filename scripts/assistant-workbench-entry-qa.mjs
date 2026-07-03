@@ -195,9 +195,24 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     await page.getByLabel("開啟對話歷史").click();
     const history = page.locator('[data-global-assistant-history="true"]');
     await history.waitFor({ state: "visible", timeout: 10000 });
+    const historyClass = (await history.getAttribute("class")) ?? "";
+    const historyShadow = await history.evaluate((node) => getComputedStyle(node).boxShadow);
     const historyRows = page.locator('[data-global-assistant-history-row="true"]');
     const historyRowCount = await historyRows.count();
-    push(await history.isVisible(), `${viewportName} assistant history view renders safely`);
+    push(
+      (await history.getAttribute("data-global-assistant-history-popover-card-free")) === "true" &&
+        historyClass.includes("rounded-none") &&
+        historyClass.includes("shadow-none") &&
+        historyClass.includes("ring-0") &&
+        hasOnlyZeroBoxShadow(historyShadow),
+      `${viewportName} assistant history opens as a card-free popover`,
+      `${historyClass} shadow=${historyShadow}`,
+    );
+    push(
+      (await history.locator('[data-slot="card"]').count()) === 0,
+      `${viewportName} assistant history popover avoids nested card surfaces`,
+    );
+    push(await emptyState.isVisible(), `${viewportName} assistant chat body stays stable behind history popover`);
     if (historyRowCount > 0) {
       const firstHistoryRowClass = (await historyRows.first().getAttribute("class")) ?? "";
       push(
@@ -211,7 +226,8 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       !(await hasForbiddenClassFragment(history, forbiddenAssistantClassFragments)),
       `${viewportName} assistant history avoids old card/color class fragments`,
     );
-    await page.getByLabel("關閉對話歷史").click();
+    await page.keyboard.press("Escape");
+    await history.waitFor({ state: "hidden", timeout: 10000 });
 
     const composer = page.locator('[data-global-assistant-composer="true"]');
     await composer.waitFor({ state: "visible", timeout: 10000 });
@@ -223,7 +239,10 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     const commandDockClass = (await commandDock.getAttribute("class")) ?? "";
     push(
       (await commandDock.getAttribute("data-global-assistant-command-dock-card-free")) === "true" &&
+        (await commandDock.getAttribute("data-global-assistant-command-dock-surface")) === "rail" &&
         commandDockClass.includes("border-y") &&
+        commandDockClass.includes("bg-background") &&
+        !commandDockClass.includes("bg-paper") &&
         !commandDockClass.includes("rounded-"),
       `${viewportName} assistant command dock is a flat command strip`,
     );
@@ -251,6 +270,7 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       `${viewportName} assistant suggestions popover avoids nested card surfaces`,
     );
     await page.keyboard.press("Escape");
+    await suggestionsPopover.waitFor({ state: "hidden", timeout: 10000 });
 
     const input = page.locator('[data-global-assistant-input="true"]');
     const inputClass = (await input.getAttribute("class")) ?? "";
@@ -267,6 +287,9 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     await input.fill("");
     push(assistantChatRequests === 0, `${viewportName} assistant entry proof does not call /api/ai/chat`);
     push(!(await hasHorizontalOverflow(page)), `${viewportName} assistant workbench entry has no horizontal overflow`);
+    await page.keyboard.press("Escape");
+    await page.mouse.move(Math.max(1, viewport.width - 2), Math.max(1, viewport.height - 2));
+    await page.waitForTimeout(150);
 
     await page.screenshot({
       path: resolve(screenshotDir, `assistant-workbench-entry-${viewportName}.png`),
@@ -342,6 +365,7 @@ function assertAssistantSourceGuards() {
     "src/components/assistant/global-assistant.tsx",
     "src/components/assistant/assistant-insights.tsx",
     "src/components/assistant/assistant-artifacts.tsx",
+    "src/components/ai-assistant/fab.tsx",
   ];
 
   for (const file of guardedFiles) {
@@ -353,6 +377,7 @@ function assertAssistantSourceGuards() {
   const globalAssistantSource = readFileSync("src/components/assistant/global-assistant.tsx", "utf8");
   push(
     globalAssistantSource.includes('data-global-assistant-info-popover-card-free="true"') &&
+      globalAssistantSource.includes('data-global-assistant-history-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-suggestions-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-tab-rail-card-free="true"'),
     "global assistant keeps card-free popover and tab rail markers",
@@ -367,6 +392,14 @@ function assertAssistantSourceGuards() {
     artifactsSource.includes('data-global-assistant-visit-package-card-free="true"') &&
       artifactsSource.includes("aria-label={`拜訪準備包草稿：${artifact.clientName}`}"),
     "assistant artifacts keep card-free visit package marker and aria label",
+  );
+
+  const fabSource = readFileSync("src/components/ai-assistant/fab.tsx", "utf8");
+  push(
+    fabSource.includes('data-ai-assistant-fab-card-free="true"') &&
+      !fabSource.includes("linear-gradient") &&
+      !fabSource.includes("shadow-xl"),
+    "assistant fallback FAB keeps flat card-free icon style",
   );
 }
 
