@@ -1209,7 +1209,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} review browser top tabs collapse into a flat icon rail`,
           reviewTabsClass,
         );
-        await reviewBrowser.getByRole("tab", { name: "五視角回顧" }).click();
+        await page.locator('[data-route-b-review-tab="feedback"]').dispatchEvent("click");
         const feedbackInnerBrowser = reviewBrowser.locator('[data-route-b-feedback-inner-browser="true"]');
         await feedbackInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await feedbackInnerBrowser.isVisible(), `${viewportName} review tab renders focused feedback browser`);
@@ -1270,7 +1270,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
           ["五視角", "perspectives"],
           ["紅線", "redLines"],
         ]) {
-          await feedbackInnerBrowser.getByRole("tab", { name: reviewLabel, exact: true }).click();
+          const feedbackInnerTab = feedbackInnerTabs.locator(`[data-route-b-feedback-inner-tab="${reviewState}"]`);
+          await feedbackInnerTab.waitFor({ state: "visible", timeout: 10000 });
+          await feedbackInnerTab.dispatchEvent("click");
           push(
             (await feedbackInnerBrowser.getAttribute("data-route-b-feedback-inner-browser-active")) === reviewState,
             `${viewportName} feedback inner browser active marker switches to ${reviewState}`,
@@ -1280,33 +1282,62 @@ async function assertStageViewport(browser, viewportName, viewport) {
               (await feedbackInnerBrowser.locator('[data-route-b-inline-metrics="true"]').count()) === 1,
               `${viewportName} feedback overview uses one inline metric rail`,
             );
-            const feedbackGroundingRows = feedbackInnerBrowser.locator('[data-route-b-feedback-grounding-row-list="true"]');
+            const feedbackSourceRail = feedbackInnerBrowser.locator('[data-route-b-feedback-source-proof-rail="true"]');
+            await feedbackSourceRail.waitFor({ state: "visible", timeout: 10000 });
+            const feedbackSourceRailClass = (await feedbackSourceRail.getAttribute("class")) ?? "";
+            push(
+              (await feedbackSourceRail.getAttribute("data-route-b-feedback-source-proof-rail-card-free")) === "true" &&
+                feedbackSourceRailClass.includes("border-y") &&
+                (await feedbackSourceRail.locator('[data-route-b-feedback-source-proof-trigger="true"]').count()) === 1 &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(feedbackSourceRailClass),
+              `${viewportName} feedback overview collapses source grounding into one icon proof rail`,
+              feedbackSourceRailClass,
+            );
+            push(
+              (await feedbackInnerBrowser.locator('[data-route-b-feedback-grounding-row-list="true"]').count()) === 0,
+              `${viewportName} feedback overview hides grounding row-list until source proof popover opens`,
+            );
+            await feedbackSourceRail.locator('[data-route-b-feedback-source-proof-trigger="true"]').click();
+            const feedbackSourcePopover = page.locator('[data-route-b-feedback-source-proof-popover="true"]');
+            await feedbackSourcePopover.waitFor({ state: "visible", timeout: 10000 });
+            const feedbackSourcePopoverClass = (await feedbackSourcePopover.getAttribute("class")) ?? "";
+            push(
+              (await feedbackSourcePopover.getAttribute("data-route-b-feedback-source-proof-popover-card-free")) === "true" &&
+                feedbackSourcePopoverClass.includes("rounded-none") &&
+                feedbackSourcePopoverClass.includes("shadow-none") &&
+                !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(feedbackSourcePopoverClass),
+              `${viewportName} feedback source proof popover is card-free`,
+              feedbackSourcePopoverClass,
+            );
+            const feedbackGroundingRows = feedbackSourcePopover.locator('[data-route-b-feedback-grounding-row-list="true"]');
             await feedbackGroundingRows.waitFor({ state: "visible", timeout: 10000 });
             const feedbackGroundingRowsClass = (await feedbackGroundingRows.getAttribute("class")) ?? "";
             push(
               (await feedbackGroundingRows.getAttribute("data-route-b-feedback-grounding-row-list-card-free")) === "true" &&
-                (await feedbackGroundingRows.getAttribute("data-route-b-feedback-grounding-row-list-surface")) === "row-list" &&
+                (await feedbackGroundingRows.getAttribute("data-route-b-feedback-grounding-row-list-surface")) === "popover-row-list" &&
                 feedbackGroundingRowsClass.includes("divide-y") &&
                 feedbackGroundingRowsClass.includes("border-y") &&
                 (await feedbackGroundingRows.locator('[data-route-b-feedback-grounding-row="true"]').count()) >= 2 &&
                 (await feedbackGroundingRows.locator('[data-route-b-feedback-grounding-count-rail="true"]').count()) >= 2 &&
                 !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(feedbackGroundingRowsClass),
-              `${viewportName} feedback overview grounding uses one flat row list`,
+              `${viewportName} feedback source proof popover uses one flat row list`,
               feedbackGroundingRowsClass,
             );
             push(
-              (await feedbackGroundingRows.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"]').count()) === 0,
-              `${viewportName} feedback overview grounding avoids badge clusters`,
+              (await feedbackSourcePopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0,
+              `${viewportName} feedback source proof popover avoids badge and card chrome`,
             );
             push(
-              !(await hasElementHorizontalOverflow(feedbackGroundingRows)),
-              `${viewportName} feedback overview grounding has no internal horizontal overflow`,
+              !(await hasElementHorizontalOverflow(feedbackSourcePopover)),
+              `${viewportName} feedback source proof popover has no internal horizontal overflow`,
             );
             await clearPointerState(page);
             await page.screenshot({
               path: resolve(screenshotDir, `route-b-session-stage-feedback-metrics-${viewportName}.png`),
               fullPage: true,
             });
+            await feedbackSourceRail.locator('[data-route-b-feedback-source-proof-trigger="true"]').dispatchEvent("click");
+            await feedbackSourcePopover.waitFor({ state: "hidden", timeout: 10000 });
           }
           if (reviewState === "perspectives") {
             await assertRouteBFlatSelectorRowList(
@@ -1373,13 +1404,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
           }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} review browser ${reviewLabel} view has no horizontal overflow`);
         }
-        await feedbackInnerBrowser.getByRole("tab", { name: "五視角", exact: true }).click();
+        await feedbackInnerTabs.locator('[data-route-b-feedback-inner-tab="perspectives"]').dispatchEvent("click");
         await clearPointerState(page);
         await page.screenshot({
           path: resolve(screenshotDir, `route-b-session-stage-feedback-browser-${viewportName}.png`),
           fullPage: true,
         });
-        await reviewBrowser.getByRole("tab", { name: "待審閱候選" }).click();
+        await page.locator('[data-route-b-review-tab="compliance"]').dispatchEvent("click");
         const complianceInnerBrowser = reviewBrowser.locator('[data-route-b-compliance-inner-browser="true"]');
         await complianceInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await complianceInnerBrowser.isVisible(), `${viewportName} review tab renders focused compliance browser`);

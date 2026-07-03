@@ -3625,57 +3625,98 @@ function RouteBFeedbackReviewPanel({
                 </div>
                 {edgeShadowGrounding || familyProfileGrounding ? (
                   <div
-                    className="divide-y divide-hairline border-y border-hairline"
-                    data-route-b-feedback-grounding-row-list="true"
-                    data-route-b-feedback-grounding-row-list-card-free="true"
-                    data-route-b-feedback-grounding-row-list-surface="row-list"
+                    className="flex items-center justify-between gap-3 border-y border-hairline py-2"
+                    data-route-b-feedback-source-proof-rail="true"
+                    data-route-b-feedback-source-proof-rail-card-free="true"
                   >
-                    {edgeShadowGrounding ? (
-                      <div
-                        className="py-3"
-                        data-route-b-feedback-grounding-row="true"
-                        data-route-b-feedback-edge-shadow-grounding="true"
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        Source Proof
+                      </p>
+                      <p className="mt-1 truncate text-xs leading-5 text-muted-foreground">
+                        {[edgeShadowGrounding ? `${edgeShadowGrounding.candidateEdgeCount} edges` : null, familyProfileGrounding ? `${familyProfileGrounding.fieldCount} fields` : null]
+                          .filter(Boolean)
+                          .join(" / ")}
+                      </p>
+                    </div>
+                    <Popover>
+                      <PopoverTrigger
+                        type="button"
+                        aria-label="Route B feedback source proof"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        data-route-b-feedback-source-proof-trigger="true"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <p className="min-w-0 text-xs font-semibold text-ink">關係邊候選回顧</p>
-                          <span
-                            className="shrink-0 border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5 text-muted-foreground"
-                            data-route-b-feedback-grounding-count-rail="true"
-                          >
-                            {edgeShadowGrounding.candidateEdgeCount} edges
-                          </span>
-                        </div>
-                        <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
-                          <ContextLine label="Formal schema" value={String(edgeShadowGrounding.boundary.formalSchemaApproved)} />
-                          <ContextLine label="Raw draft edges" value={String(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)} />
-                          <ContextLine label="Graph write" value={String(edgeShadowGrounding.boundary.writesRelationshipGraph)} />
-                          <ContextLine label="DB write" value={String(edgeShadowGrounding.boundary.databaseWriteAttempted)} />
-                        </div>
-                      </div>
-                    ) : null}
-                    {familyProfileGrounding ? (
-                      <div
-                        className="py-3"
-                        data-route-b-feedback-grounding-row="true"
-                        data-route-b-feedback-family-profile-grounding="true"
+                        <Info className="h-4 w-4" />
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                        data-route-b-feedback-source-proof-popover="true"
+                        data-route-b-feedback-source-proof-popover-card-free="true"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <p className="min-w-0 text-xs font-semibold text-ink">人物資料回顧脈絡</p>
-                          <span
-                            className="shrink-0 border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5 text-muted-foreground"
-                            data-route-b-feedback-grounding-count-rail="true"
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                              Feedback Sources
+                            </p>
+                            <h4 className="mt-1 text-sm font-semibold text-ink">回顧來源邊界</h4>
+                          </div>
+                          <div
+                            className="divide-y divide-hairline border-y border-hairline"
+                            data-route-b-feedback-grounding-row-list="true"
+                            data-route-b-feedback-grounding-row-list-card-free="true"
+                            data-route-b-feedback-grounding-row-list-surface="popover-row-list"
                           >
-                            {familyProfileGrounding.fieldCount} fields
-                          </span>
+                            {edgeShadowGrounding ? (
+                              <div
+                                className="py-3"
+                                data-route-b-feedback-grounding-row="true"
+                                data-route-b-feedback-edge-shadow-grounding="true"
+                              >
+                                <div className="flex items-start justify-between gap-3">
+                                  <p className="min-w-0 text-xs font-semibold text-ink">關係邊候選回顧</p>
+                                  <span
+                                    className="shrink-0 border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5 text-muted-foreground"
+                                    data-route-b-feedback-grounding-count-rail="true"
+                                  >
+                                    {edgeShadowGrounding.candidateEdgeCount} edges
+                                  </span>
+                                </div>
+                                <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
+                                  <ContextLine label="Formal schema" value={String(edgeShadowGrounding.boundary.formalSchemaApproved)} />
+                                  <ContextLine label="Raw draft edges" value={String(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)} />
+                                  <ContextLine label="Graph write" value={String(edgeShadowGrounding.boundary.writesRelationshipGraph)} />
+                                  <ContextLine label="DB write" value={String(edgeShadowGrounding.boundary.databaseWriteAttempted)} />
+                                </div>
+                              </div>
+                            ) : null}
+                            {familyProfileGrounding ? (
+                              <div
+                                className="py-3"
+                                data-route-b-feedback-grounding-row="true"
+                                data-route-b-feedback-family-profile-grounding="true"
+                              >
+                                <div className="flex items-start justify-between gap-3">
+                                  <p className="min-w-0 text-xs font-semibold text-ink">人物資料回顧脈絡</p>
+                                  <span
+                                    className="shrink-0 border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5 text-muted-foreground"
+                                    data-route-b-feedback-grounding-count-rail="true"
+                                  >
+                                    {familyProfileGrounding.fieldCount} fields
+                                  </span>
+                                </div>
+                                <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
+                                  <ContextLine label="Raw metadata" value={String(familyProfileGrounding.boundary.rawMetadataIncluded)} />
+                                  <ContextLine label="Source refs" value={String(familyProfileGrounding.boundary.sourceReferenceIdsIncluded)} />
+                                  <ContextLine label="Provider call" value={String(familyProfileGrounding.boundary.providerCallAttempted)} />
+                                  <ContextLine label="CRM fact write" value={String(familyProfileGrounding.boundary.writesConfirmedCrmFact)} />
+                                </div>
+                              </div>
+                            ) : null}
+                          </div>
                         </div>
-                        <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
-                          <ContextLine label="Raw metadata" value={String(familyProfileGrounding.boundary.rawMetadataIncluded)} />
-                          <ContextLine label="Source refs" value={String(familyProfileGrounding.boundary.sourceReferenceIdsIncluded)} />
-                          <ContextLine label="Provider call" value={String(familyProfileGrounding.boundary.providerCallAttempted)} />
-                          <ContextLine label="CRM fact write" value={String(familyProfileGrounding.boundary.writesConfirmedCrmFact)} />
-                        </div>
-                      </div>
-                    ) : null}
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 ) : null}
                 <p className="border-y border-hairline py-3 text-xs leading-5 text-muted-foreground">
