@@ -4804,14 +4804,60 @@ function RouteBNextTurnPreviewPanel({
                 data-route-b-next-turn-guard-view="true"
                 data-route-b-next-turn-guard-view-card-free="true"
               >
-                <RouteBInlineMetricRail
-                  ariaLabel="Route B next-turn guard summary"
-                  metrics={[
-                    { label: "Guard", value: guardLines.length },
-                    { label: "Rationale", value: draft.nextTurn.rationale.length },
-                    { label: "Auto append", value: "blocked" },
-                  ]}
-                />
+                <div
+                  className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                  data-route-b-next-turn-guard-summary-rail="true"
+                  data-route-b-next-turn-guard-proof-fields="popover"
+                >
+                  <RouteBInlineMetricRail
+                    ariaLabel="Route B next-turn guard summary"
+                    className="min-w-0 flex-1"
+                    metrics={[
+                      { label: "Guard", value: guardLines.length },
+                      { label: "Rationale", value: draft.nextTurn.rationale.length },
+                    ]}
+                  />
+                  <div
+                    className="flex shrink-0 items-center self-start border-y border-hairline bg-background sm:self-auto"
+                    data-route-b-next-turn-guard-proof-rail="true"
+                  >
+                    <Popover>
+                      <PopoverTrigger
+                        type="button"
+                        aria-label="Route B next-turn guard proof"
+                        className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        data-route-b-next-turn-guard-proof-trigger="true"
+                      >
+                        <Info className="h-4 w-4" />
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        className="max-h-[min(70vh,520px)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                        data-route-b-next-turn-guard-proof-popover="true"
+                        data-route-b-next-turn-guard-proof-popover-card-free="true"
+                      >
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                              Guard Boundary
+                            </p>
+                            <h4 className="mt-1 text-sm font-semibold text-ink">下一回合 guard 證明</h4>
+                          </div>
+                          <div
+                            className="grid gap-2 text-xs text-muted-foreground"
+                            data-route-b-next-turn-guard-proof="true"
+                          >
+                            <ContextLine label="Auto append" value="blocked" />
+                            <ContextLine label="Provider call" value={String(draft.providerBoundary.providerCallAttempted)} />
+                            <ContextLine label="AiUsageLog" value={String(draft.providerBoundary.aiUsageLogWritten)} />
+                            <ContextLine label="Writes CRM fact" value={String(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
+                            <ContextLine label="Private dialog" value={String(draft.privacyProof.directPrivateDialogReturned)} />
+                          </div>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
                 <div
                   className="divide-y divide-hairline border-y border-hairline"
                   data-route-b-next-turn-guard-row-list="true"

@@ -1031,19 +1031,68 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const nextTurnGuardView = nextTurnBrowser.locator('[data-route-b-next-turn-guard-view="true"]');
         await nextTurnGuardView.waitFor({ state: "visible", timeout: 10000 });
         const nextTurnGuardText = await nextTurnGuardView.innerText({ timeout: 10000 });
+        const nextTurnGuardProofRail = nextTurnGuardView.locator('[data-route-b-next-turn-guard-proof-rail="true"]');
         const nextTurnGuardRowList = nextTurnGuardView.locator('[data-route-b-next-turn-guard-row-list="true"]');
         const nextTurnGuardRowListClass = (await nextTurnGuardRowList.getAttribute("class")) ?? "";
         const nextTurnGuardRowCount = await nextTurnGuardView.locator('[data-route-b-next-turn-guard-row]').count();
         const nextTurnGuardEmptyCount = await nextTurnGuardView.getByText("目前沒有 guard 或 rationale。").count();
         push(
           (await nextTurnGuardView.getAttribute("data-route-b-next-turn-guard-view-card-free")) === "true" &&
+            (await nextTurnGuardView.locator('[data-route-b-next-turn-guard-summary-rail="true"]').count()) === 1 &&
+            (await nextTurnGuardView.locator('[data-route-b-next-turn-guard-summary-rail="true"]').getAttribute("data-route-b-next-turn-guard-proof-fields")) === "popover" &&
             (await nextTurnGuardView.locator('[data-route-b-inline-metrics="true"]').count()) === 1 &&
             nextTurnGuardText.includes("Guard") &&
             nextTurnGuardText.includes("Rationale") &&
-            nextTurnGuardText.includes("Auto append"),
+            !["Auto append", "Provider call", "AiUsageLog", "Writes CRM fact", "Private dialog"].some((label) =>
+              nextTurnGuardText.includes(label),
+            ),
           `${viewportName} next-turn guard view uses one summary rail`,
           nextTurnGuardText,
         );
+        push(
+          (await nextTurnGuardProofRail.count()) === 1 &&
+            (await nextTurnGuardProofRail.locator('[data-route-b-next-turn-guard-proof-trigger="true"]').count()) === 1 &&
+            (await nextTurnGuardView.locator('[data-route-b-next-turn-guard-proof="true"]').count()) === 0,
+          `${viewportName} next-turn guard view hides boundary proof until popover opens`,
+        );
+        await nextTurnGuardProofRail.locator('[data-route-b-next-turn-guard-proof-trigger="true"]').click();
+        const nextTurnGuardProofPopover = page.locator('[data-route-b-next-turn-guard-proof-popover="true"]');
+        await nextTurnGuardProofPopover.waitFor({ state: "visible", timeout: 10000 });
+        const nextTurnGuardProofPopoverClass = (await nextTurnGuardProofPopover.getAttribute("class")) ?? "";
+        push(
+          (await nextTurnGuardProofPopover.getAttribute("data-route-b-next-turn-guard-proof-popover-card-free")) === "true" &&
+            nextTurnGuardProofPopoverClass.includes("rounded-none") &&
+            nextTurnGuardProofPopoverClass.includes("shadow-none") &&
+            !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(nextTurnGuardProofPopoverClass),
+          `${viewportName} next-turn guard proof popover is card-free`,
+          nextTurnGuardProofPopoverClass,
+        );
+        const nextTurnGuardProofText = await nextTurnGuardProofPopover
+          .locator('[data-route-b-next-turn-guard-proof="true"]')
+          .innerText({ timeout: 10000 });
+        push(
+          ["Auto append", "Provider call", "AiUsageLog", "Writes CRM fact", "Private dialog"].every((label) =>
+            nextTurnGuardProofText.includes(label),
+          ) &&
+            metricLineValue(nextTurnGuardProofText, "Auto append") === "blocked" &&
+            metricLineValue(nextTurnGuardProofText, "Provider call") === "false" &&
+            metricLineValue(nextTurnGuardProofText, "AiUsageLog") === "false" &&
+            metricLineValue(nextTurnGuardProofText, "Writes CRM fact") === "false",
+          `${viewportName} next-turn guard proof popover preserves no-provider fields`,
+          nextTurnGuardProofText,
+        );
+        push(
+          (await nextTurnGuardProofPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
+            !(await hasElementHorizontalOverflow(nextTurnGuardProofPopover)),
+          `${viewportName} next-turn guard proof popover avoids card chrome and overflow`,
+        );
+        await clearPointerState(page);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-next-turn-guard-proof-popover-${viewportName}.png`),
+          fullPage: true,
+        });
+        await nextTurnGuardProofRail.locator('[data-route-b-next-turn-guard-proof-trigger="true"]').click();
+        await nextTurnGuardProofPopover.waitFor({ state: "hidden", timeout: 10000 });
         push(
           (await nextTurnGuardRowList.getAttribute("data-route-b-next-turn-guard-row-list-card-free")) === "true" &&
             (await nextTurnGuardRowList.getAttribute("data-route-b-next-turn-guard-row-list-surface")) === "row-list" &&

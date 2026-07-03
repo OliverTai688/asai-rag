@@ -59,11 +59,14 @@ check(
 );
 check(source.includes("onAdvisorTurnCommitted={fetchNextTurnDraft}"), "advisor turn write triggers next-turn preview refresh");
 check(
-  source.includes('data-route-b-next-turn-preview-status-rail="true"') &&
-    source.includes('data-route-b-next-turn-preview-status-rail-card-free="true"') &&
+  source.includes('data-route-b-next-turn-preview-proof-fields="popover"') &&
+    source.includes('data-route-b-next-turn-preview-proof-trigger="true"') &&
+    source.includes('data-route-b-next-turn-preview-proof-popover="true"') &&
+    source.includes('data-route-b-next-turn-preview-proof-popover-card-free="true"') &&
+    source.includes('data-route-b-next-turn-preview-proof="true"') &&
     source.includes('label="Text allowed"') &&
     source.includes("String(draft.nextTurn.generatedTextAllowed)"),
-  "UI exposes generatedTextAllowed guard in flat preview status rail",
+  "UI exposes generatedTextAllowed guard in preview proof popover",
 );
 check(!source.includes("generatedTextAllowed="), "next-turn preview no longer renders generatedTextAllowed as a pill label");
 check(source.includes("draft.providerBoundary.providerCallAttempted"), "UI exposes providerCallAttempted boundary");
@@ -149,6 +152,8 @@ check(Boolean(nextTurnGuardSlice), "next-turn guard view slice is inspectable");
 check(
   nextTurnGuardSlice.includes('data-route-b-next-turn-guard-view="true"') &&
     nextTurnGuardSlice.includes('data-route-b-next-turn-guard-view-card-free="true"') &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-summary-rail="true"') &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-proof-fields="popover"') &&
     nextTurnGuardSlice.includes("RouteBInlineMetricRail") &&
     nextTurnGuardSlice.includes('data-route-b-next-turn-guard-row-list="true"') &&
     nextTurnGuardSlice.includes('data-route-b-next-turn-guard-row-list-card-free="true"') &&
@@ -159,12 +164,23 @@ check(
   "next-turn guard view uses summary rail and card-free row list",
 );
 check(
+  nextTurnGuardSlice.includes('data-route-b-next-turn-guard-proof-rail="true"') &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-proof-trigger="true"') &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-proof-popover="true"') &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-proof-popover-card-free="true"') &&
+    nextTurnGuardSlice.includes('data-route-b-next-turn-guard-proof="true"') &&
+    nextTurnGuardSlice.includes('label="Auto append" value="blocked"') &&
+    nextTurnGuardSlice.includes('label="Provider call" value={String(draft.providerBoundary.providerCallAttempted)}') &&
+    nextTurnGuardSlice.includes('label="AiUsageLog" value={String(draft.providerBoundary.aiUsageLogWritten)}') &&
+    nextTurnGuardSlice.includes('label="Writes CRM fact" value={String(draft.persistenceEnvelope.writesConfirmedCrmFact)}'),
+  "next-turn guard view collapses boundary proof into icon popover",
+);
+check(
   !nextTurnGuardSlice.includes("<Badge") &&
-    !nextTurnGuardSlice.includes("<ContextLine") &&
     !nextTurnGuardSlice.includes("[...guardLines.map") &&
     !nextTurnGuardSlice.includes("guard: ${line}") &&
     !nextTurnGuardSlice.includes("rationale: ${line}") &&
-    !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(nextTurnGuardSlice),
+    !/rounded-(md|lg|xl|2xl)|shadow-(sm|md|lg|xl|2xl)|bg-paper|bg-card/.test(nextTurnGuardSlice),
   "next-turn guard view removes old loose text and badge chrome",
 );
 check(
