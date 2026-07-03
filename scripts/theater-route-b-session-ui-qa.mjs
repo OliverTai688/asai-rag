@@ -263,6 +263,29 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     const stageLaneBrowser = page.locator('[data-route-b-stage-lane-browser="true"]');
     await stageLaneBrowser.waitFor({ state: "visible", timeout: 10000 });
+    const stageLaneHeaderRail = stageLaneBrowser.locator('[data-route-b-stage-lane-header-rail="true"]');
+    const stageLaneTabs = stageLaneBrowser.locator('[data-route-b-stage-lane-tabs="true"]');
+    await stageLaneHeaderRail.waitFor({ state: "visible", timeout: 10000 });
+    const stageLaneHeaderClass = (await stageLaneHeaderRail.getAttribute("class")) ?? "";
+    const stageLaneTabsClass = (await stageLaneTabs.getAttribute("class")) ?? "";
+    push(
+      (await stageLaneHeaderRail.getAttribute("data-route-b-stage-lane-header-card-free")) === "true" &&
+        stageLaneHeaderClass.includes("border-b") &&
+        stageLaneHeaderClass.includes("bg-background") &&
+        !/rounded-(lg|xl|2xl)|shadow-/.test(stageLaneHeaderClass),
+      `${viewportName} stage lane header is a flat control rail`,
+      stageLaneHeaderClass,
+    );
+    push(
+      (await stageLaneTabs.getAttribute("data-route-b-stage-lane-tabs-card-free")) === "true" &&
+        (await stageLaneTabs.getAttribute("data-route-b-stage-lane-tabs-surface")) === "icon-rail" &&
+        stageLaneTabsClass.includes("border-y") &&
+        stageLaneTabsClass.includes("bg-background") &&
+        !stageLaneTabsClass.includes("rounded-full") &&
+        (await stageLaneTabs.getByRole("button").count()) === 2,
+      `${viewportName} stage lane switcher is an icon rail, not a pill card`,
+      stageLaneTabsClass,
+    );
     push(
       (await stageLaneBrowser.getAttribute("data-route-b-stage-lane")) === "group",
       `${viewportName} stage lane browser starts in group lane`,
@@ -924,8 +947,38 @@ async function assertStageViewport(browser, viewportName, viewport) {
         await redLineBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await redLineBrowser.isVisible(), `${viewportName} risk tab renders single red-line browser`);
         push(
+          (await redLineBrowser.getAttribute("data-route-b-red-line-browser-card-free")) === "true",
+          `${viewportName} red-line browser declares card-free surface`,
+        );
+        push(
           (await redLineBrowser.locator('[data-route-b-inline-metrics="true"]').count()) === 1,
           `${viewportName} red-line browser uses one inline metric rail`,
+        );
+        const redLineToolbar = redLineBrowser.locator('[data-route-b-red-line-toolbar="icon-rail"]');
+        const redLineToolbarClass = (await redLineToolbar.getAttribute("class")) ?? "";
+        push(
+          (await redLineToolbar.getAttribute("data-route-b-red-line-toolbar-card-free")) === "true" &&
+            redLineToolbarClass.includes("border-y") &&
+            redLineToolbarClass.includes("bg-background") &&
+            (await redLineToolbar.locator('[data-route-b-red-line-toolbar-action]').count()) === 2 &&
+            !/rounded-(lg|xl|2xl)|shadow-/.test(redLineToolbarClass),
+          `${viewportName} red-line read/save controls collapse into icon rail`,
+          redLineToolbarClass,
+        );
+        const redLineRuleTabs = redLineBrowser.locator('[data-route-b-red-line-rule-tabs-card-free="true"]');
+        const redLineRuleTabsClass = (await redLineRuleTabs.getAttribute("class")) ?? "";
+        const redLineRuleTabCount = await redLineRuleTabs.locator('[data-route-b-red-line-rule-tab="true"]').count();
+        push(
+          redLineRuleTabsClass.includes("border-y") &&
+            redLineRuleTabsClass.includes("bg-background") &&
+            redLineRuleTabCount >= 1 &&
+            (await redLineRuleTabs.locator('[class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0,
+          `${viewportName} red-line rule tabs are compact icon tabs, not cards`,
+          redLineRuleTabsClass,
+        );
+        push(
+          (await redLineBrowser.locator('[data-route-b-red-line-selected-rule="true"]').count()) === 1,
+          `${viewportName} red-line browser expands only the selected rule detail`,
         );
         const ruleTabCount = await redLineBrowser.getByRole("tab").count();
         push(ruleTabCount > 0, `${viewportName} red-line browser exposes rule tabs`);

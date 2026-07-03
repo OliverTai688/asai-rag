@@ -969,7 +969,11 @@ function RouteBSessionStage({
                 snapshot={snapshot}
                 stageMode={stageMode}
               />
-              <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+              <div
+                className="flex items-center justify-between gap-3 border-b border-hairline bg-background px-4 py-2"
+                data-route-b-stage-lane-header-rail="true"
+                data-route-b-stage-lane-header-card-free="true"
+              >
                 <div>
                   <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
                     {stageLane === "GROUP" ? <MessageSquare className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
@@ -980,10 +984,12 @@ function RouteBSessionStage({
                   </p>
                 </div>
                 <div
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-hairline bg-background p-1"
+                  className="inline-flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
                   role="group"
                   aria-label="切換群聊／私聊"
                   data-route-b-stage-lane-tabs="true"
+                  data-route-b-stage-lane-tabs-card-free="true"
+                  data-route-b-stage-lane-tabs-surface="icon-rail"
                 >
                   <RouteBModeIconButton
                     active={stageLane === "GROUP"}
@@ -1728,12 +1734,13 @@ function RouteBSevereRedLineWarningPanel({
 
   return (
     <div
-      className="space-y-4"
+      className="space-y-3"
       data-route-b-red-line-browser="true"
+      data-route-b-red-line-browser-card-free="true"
       data-route-b-red-line-browser-active={selectedWarning?.id ?? "empty"}
     >
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Red-line Browser
             </p>
@@ -1742,7 +1749,38 @@ function RouteBSevereRedLineWarningPanel({
               從 provider prompt context 同源顯示嚴重即時項；一次聚焦一條規則，可標示觀察、佐證、不適用或升級審閱。
             </p>
           </div>
-          <CircleAlert className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
+          <div
+            className="flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+            data-route-b-red-line-toolbar="icon-rail"
+            data-route-b-red-line-toolbar-card-free="true"
+          >
+            <Tooltip>
+              <TooltipTrigger
+                type="button"
+                disabled={isBusy}
+                onClick={() => void onRefresh()}
+                aria-label="讀取已保存的 Route B 紅線處置狀態"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                data-route-b-red-line-toolbar-action="read"
+              >
+                {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+              </TooltipTrigger>
+              <TooltipContent>讀取狀態</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                type="button"
+                disabled={isBusy}
+                onClick={() => void onSave()}
+                aria-label="保存 Route B 紅線處置狀態"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                data-route-b-red-line-toolbar-action="save"
+              >
+                {status === "saving" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              </TooltipTrigger>
+              <TooltipContent>保存狀態</TooltipContent>
+            </Tooltip>
+          </div>
         </div>
 
         <RouteBInlineMetricRail
@@ -1753,70 +1791,52 @@ function RouteBSevereRedLineWarningPanel({
           ]}
         />
 
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10 rounded-full"
-            disabled={isBusy}
-            onClick={() => void onRefresh()}
-            aria-label="讀取已保存的 Route B 紅線處置狀態"
-          >
-            {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-            讀取狀態
-          </Button>
-          <Button
-            type="button"
-            variant="mono"
-            className="h-10 rounded-full"
-            disabled={isBusy}
-            onClick={() => void onSave()}
-            aria-label="保存 Route B 紅線處置狀態"
-          >
-            {status === "saving" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            保存狀態
-          </Button>
-        </div>
-
         {status === "error" ? (
-          <p className="rounded-lg border border-hairline bg-paper px-3 py-2 text-sm leading-6 text-muted-foreground">
+          <p className="border-y border-hairline bg-background py-2 text-sm leading-6 text-muted-foreground">
             {error ?? "Route B red-line action state failed."}
           </p>
         ) : null}
 
         {warningPreview.warnings.length ? (
           <div className="grid gap-3">
-            <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Route B 紅線規則">
-              {warningPreview.warnings.map((warning) => {
+            <div
+              className="flex gap-1 overflow-x-auto border-y border-hairline bg-background px-1 py-1"
+              role="tablist"
+              aria-label="Route B 紅線規則"
+              data-route-b-red-line-rule-tabs-card-free="true"
+            >
+              {warningPreview.warnings.map((warning, index) => {
                 const state = actionStates[warning.id] ?? actionWorkflow.cards.find((card) => card.ruleId === warning.id)?.defaultState ?? "WATCHING";
 
                 return (
-                  <button
-                    key={warning.id}
-                    type="button"
-                    role="tab"
-                    aria-label={warning.label}
-                    aria-selected={selectedWarning?.id === warning.id}
-                    onClick={() => setActiveRuleId(warning.id)}
-                    className={cn(
-                      "flex min-w-44 shrink-0 items-start gap-2 rounded-lg border border-hairline px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      selectedWarning?.id === warning.id
-                        ? "bg-ink text-paper"
-                        : "bg-paper text-muted-foreground hover:text-ink",
-                    )}
-                  >
-                    <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span className="min-w-0">
-                      <span className="block truncate text-xs font-semibold">{warning.label}</span>
-                      <span className="mt-1 block text-[11px] opacity-75">{state}</span>
-                    </span>
-                  </button>
+                  <Tooltip key={warning.id}>
+                    <TooltipTrigger
+                      type="button"
+                      role="tab"
+                      aria-label={warning.label}
+                      aria-selected={selectedWarning?.id === warning.id}
+                      onClick={() => setActiveRuleId(warning.id)}
+                      className={cn(
+                        "inline-flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        selectedWarning?.id === warning.id
+                          ? "bg-ink text-paper"
+                          : "text-muted-foreground hover:text-ink",
+                      )}
+                      data-route-b-red-line-rule-tab="true"
+                      data-route-b-red-line-rule-tab-state={state.toLowerCase()}
+                    >
+                      {index + 1}
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-60 text-xs leading-5">
+                      {warning.label}・{state}
+                    </TooltipContent>
+                  </Tooltip>
                 );
               })}
             </div>
 
             {selectedWarning ? (
-              <article className="border-y border-hairline py-3">
+              <article className="border-y border-hairline py-3" data-route-b-red-line-selected-rule="true">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -1914,7 +1934,7 @@ function RouteBSevereRedLineWarningPanel({
             ) : null}
           </div>
         ) : (
-          <p className="rounded-lg border border-dashed border-hairline bg-paper px-3 py-3 text-sm leading-6 text-muted-foreground">
+          <p className="border-y border-dashed border-hairline bg-background py-3 text-sm leading-6 text-muted-foreground">
             目前沒有嚴重即時紅線。
           </p>
         )}
