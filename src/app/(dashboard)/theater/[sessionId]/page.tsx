@@ -660,11 +660,11 @@ function RouteBSessionStage({
         | null;
 
       if (!response.ok || !payload || !payload.candidate || !payload.usageLogId || payload.result?.status !== "SUCCESS") {
-        throw new Error(payload?.error ?? "Route B provider candidate generation failed.");
+        throw new Error(payload?.error ?? "Route B 角色候選產生失敗。");
       }
 
       if (!isSafeRouteBProviderCandidate(payload.candidate)) {
-        throw new Error("Route B provider candidate is missing required safety flags.");
+        throw new Error("Route B 角色候選缺少必要安全證明。");
       }
 
       setPendingAppendCandidate(payload.candidate);
@@ -673,8 +673,8 @@ function RouteBSessionStage({
       toast.success("已產生候選角色回覆，請確認後寫入舞台");
     } catch (error) {
       setProviderCandidateStatus("error");
-      setProviderCandidateError(error instanceof Error ? error.message : "Route B provider candidate generation failed.");
-      toast.error(error instanceof Error ? error.message : "Route B provider candidate generation failed.");
+      setProviderCandidateError(error instanceof Error ? error.message : "Route B 角色候選產生失敗。");
+      toast.error(error instanceof Error ? error.message : "Route B 角色候選產生失敗。");
     }
   };
 
@@ -925,7 +925,7 @@ function RouteBSessionStage({
                 data-route-b-stage-header-provider="guarded-disabled"
                 data-route-b-stage-header-provider-copy="advisor"
               >
-                provider 保護中
+                AI 回覆保護中
               </span>
               <span className="tabular-nums">{snapshot.characters.length} 角色</span>
               <Popover>
@@ -950,7 +950,7 @@ function RouteBSessionStage({
                         className="mt-1 text-sm font-semibold text-ink"
                         data-route-b-stage-header-summary-title-copy="advisor"
                       >
-                        Route B provider 保護中
+                        Route B AI 回覆保護中
                       </h2>
                     </div>
                     <div
@@ -970,7 +970,7 @@ function RouteBSessionStage({
                       />
                     </div>
                     <p className="border-y border-hairline py-2 text-[11px] leading-5 text-muted-foreground">
-                      不呼叫 provider、不寫 CRM 既成事實；舞台資訊只來自交接包與已保存 Route B 狀態。
+                      不呼叫外部 AI、不寫 CRM 既成事實；舞台資訊只來自交接包與已保存 Route B 狀態。
                     </p>
                   </div>
                 </PopoverContent>
@@ -1069,7 +1069,7 @@ function RouteBSessionStage({
                       {groupTurns.map((turn) => <RouteBTurnBubble key={turn.id} snapshot={snapshot} turn={turn} />)}
                     </div>
                   ) : (
-                    <RouteBEmptyLane title="群聊尚未開場" body="已建立舞台與角色，provider proof 完成後才會允許角色回覆。" />
+                    <RouteBEmptyLane title="群聊尚未開場" body="已建立舞台與角色，完成回覆證明後才會允許角色回覆。" />
                   )}
                 </div>
               ) : (
@@ -1266,7 +1266,7 @@ function RouteBSessionStage({
                         variant="mono"
                         className="h-10 w-10 rounded-full p-0"
                         disabled
-                        aria-label="待 provider proof"
+                        aria-label="待 AI 回覆證明"
                         data-route-b-composer-action="provider-proof-locked"
                       >
                         <Sparkles className="h-4 w-4" />
@@ -1288,7 +1288,7 @@ function RouteBSessionStage({
           <SheetHeader>
             <SheetTitle>進階面板</SheetTitle>
             <SheetDescription>
-              來源證據、五視角回饋、合規紅線與 provider 保護狀態都收在這裡，需要時再展開。
+              來源證據、五視角回饋、合規紅線與 AI 回覆邊界都收在這裡，需要時再展開。
             </SheetDescription>
           </SheetHeader>
           <Tabs defaultValue="sources" className="mt-4 gap-4" data-route-b-advanced-tabs="true">
@@ -2400,10 +2400,10 @@ function RouteBProviderProofPopover({
   return (
     <Popover>
       <PopoverTrigger
-        aria-label="Provider guard"
+        aria-label="AI 回覆邊界"
         className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         data-route-b-provider-proof-trigger="true"
-        title="Provider guard"
+        title="AI 回覆邊界"
       >
         <ShieldCheck className="h-4 w-4" />
       </PopoverTrigger>
@@ -2415,17 +2415,17 @@ function RouteBProviderProofPopover({
       >
         <div className="space-y-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Provider guard</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI 回覆邊界</p>
             <h3 className="mt-1 text-sm font-semibold text-ink">範圍證明</h3>
           </div>
           <div className="grid gap-2 text-xs text-muted-foreground">
-            <ContextLine label="providerCallAttempted" value={String(provider.callAttempted)} />
-            <ContextLine label="usageLogWritten" value={String(provider.usageLogWritten)} />
-            <ContextLine label="requiresConfirmation" value="true" />
-            <ContextLine label="writesConfirmedCrmFact" value="false" />
-            <ContextLine label="Owner read" value={String(snapshot.visibilityProof.ownerOnlyRead)} />
-            <ContextLine label="Scoped turn columns" value={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
-            <ContextLine label="Raw provider payload" value={String(provider.storesProviderBody)} />
+            <ContextLine label="AI 呼叫嘗試" value={String(provider.callAttempted)} />
+            <ContextLine label="回覆紀錄" value={String(provider.usageLogWritten)} />
+            <ContextLine label="需顧問確認" value="true" />
+            <ContextLine label="寫入 CRM 事實" value="false" />
+            <ContextLine label="使用者可讀" value={String(snapshot.visibilityProof.ownerOnlyRead)} />
+            <ContextLine label="回合欄位隔離" value={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
+            <ContextLine label="保留原始 AI 內容" value={String(provider.storesProviderBody)} />
           </div>
         </div>
       </PopoverContent>
@@ -2520,8 +2520,8 @@ function RouteBContextBrowser({
     {
       id: "guard",
       icon: <ShieldCheck className="h-4 w-4" />,
-      label: "Provider guard",
-      summary: "Provider proof 保持鎖定，需由 icon 開啟邊界細節。",
+      label: "AI 回覆邊界",
+      summary: "AI 回覆證明保持鎖定，需由圖示開啟邊界細節。",
     },
     {
       id: "director",
@@ -2652,10 +2652,10 @@ function RouteBProviderGuardStrip({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0" data-route-b-advanced-provider-summary="true">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Provider guard</p>
-          <p className="mt-1 text-sm font-semibold text-ink">舞台 provider 邊界</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI 回覆邊界</p>
+          <p className="mt-1 text-sm font-semibold text-ink">舞台 AI 回覆邊界</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Provider 仍在保護模式；角色回覆必須先完成 usage log proof。
+            AI 回覆仍在保護模式；角色回覆必須先完成回覆紀錄證明。
           </p>
         </div>
         <div
@@ -2665,7 +2665,7 @@ function RouteBProviderGuardStrip({
           <Popover>
             <PopoverTrigger
               type="button"
-              aria-label="Route B advanced provider proof"
+              aria-label="Route B 進階 AI 回覆證明"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-route-b-advanced-provider-proof-trigger="true"
             >
@@ -2680,7 +2680,7 @@ function RouteBProviderGuardStrip({
               <div className="space-y-3">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Provider Proof
+                    AI 回覆證明
                   </p>
                   <h4 className="mt-1 text-sm font-semibold text-ink">進階面板邊界</h4>
                 </div>
@@ -2688,13 +2688,13 @@ function RouteBProviderGuardStrip({
                   className="grid gap-2 text-xs text-muted-foreground"
                   data-route-b-advanced-provider-proof="true"
                 >
-                  <ContextLine label="callsEnabled" value={String(provider.callsEnabled)} />
-                  <ContextLine label="callAttempted" value={String(provider.callAttempted)} />
-                  <ContextLine label="usageLogWritten" value={String(provider.usageLogWritten)} />
-                  <ContextLine label="Owner read" value={String(snapshot.visibilityProof.ownerOnlyRead)} />
-                  <ContextLine label="Scoped turn columns" value={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
-                  <ContextLine label="Raw provider payload" value={String(provider.storesProviderBody)} />
-                  <ContextLine label="Usage log required" value={provider.usageLogRequiredFor.join(", ")} />
+                  <ContextLine label="角色回覆" value={provider.callsEnabled ? "已開啟" : "保護中"} />
+                  <ContextLine label="AI 呼叫嘗試" value={String(provider.callAttempted)} />
+                  <ContextLine label="回覆紀錄" value={String(provider.usageLogWritten)} />
+                  <ContextLine label="使用者可讀" value={String(snapshot.visibilityProof.ownerOnlyRead)} />
+                  <ContextLine label="回合欄位隔離" value={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
+                  <ContextLine label="保留原始 AI 內容" value={String(provider.storesProviderBody)} />
+                  <ContextLine label="需回覆紀錄角色" value={provider.usageLogRequiredFor.join(", ")} />
                 </div>
               </div>
             </PopoverContent>
@@ -2728,7 +2728,12 @@ function RouteBObserveModeStrip({ provider }: { provider: RouteBSessionSnapshot[
           >
             <span className="font-medium text-ink">觀察回合</span>
             <span>導演預覽</span>
-            <span>{provider.callsEnabled ? "provider on" : "provider locked"}</span>
+            <span
+              data-route-b-observe-provider-copy="advisor"
+              data-route-b-observe-provider-enabled={String(provider.callsEnabled)}
+            >
+              {provider.callsEnabled ? "AI 回覆已開啟" : "AI 回覆保護中"}
+            </span>
           </div>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
             旁觀角色互動，下一步由預覽 popover 管理。
@@ -2752,11 +2757,11 @@ function RouteBObserveModeStrip({ provider }: { provider: RouteBSessionSnapshot[
             <div className="grid gap-2 text-[11px] text-muted-foreground" data-route-b-observe-boundary-rail="true">
               <p className="text-sm font-semibold text-ink">觀察模式</p>
               <p className="text-xs leading-5">
-                由導演挑選下一位發言者，顧問只旁觀舞台節奏；啟用 provider proof 前不生成角色台詞。
+                由導演挑選下一位發言者，顧問只旁觀舞台節奏；完成 AI 回覆證明前不生成角色台詞。
               </p>
-              <ContextLine label="providerCallAttempted" value={String(provider.callAttempted)} />
-              <ContextLine label="usageLogWritten" value={String(provider.usageLogWritten)} />
-              <ContextLine label="writesConfirmedCrmFact" value="false" />
+              <ContextLine label="AI 呼叫嘗試" value={String(provider.callAttempted)} />
+              <ContextLine label="回覆紀錄" value={String(provider.usageLogWritten)} />
+              <ContextLine label="寫入 CRM 事實" value="false" />
             </div>
           </PopoverContent>
         </Popover>
@@ -2836,16 +2841,16 @@ function RouteBGameChatHud({
                   <h4 className="mt-1 text-sm font-semibold text-ink">演練回合台邊界</h4>
                 </div>
                 <p className="text-xs leading-5 text-muted-foreground">
-                  Comment 只標記情境與待確認狀態；角色 AI 回覆需等 provider usage-log proof。
+                  注記只標記情境與待確認狀態；角色 AI 回覆需等回覆紀錄證明。
                 </p>
                 <div
                   className="grid gap-2 text-xs text-muted-foreground"
                   data-route-b-game-chat-hud-boundary-proof="true"
                 >
-                  <ContextLine label="AI reply" value={snapshot.session.provider.callsEnabled ? "on" : "locked"} />
-                  <ContextLine label="Provider call" value={String(snapshot.session.provider.callAttempted)} />
-                  <ContextLine label="AiUsageLog" value={String(snapshot.session.provider.usageLogWritten)} />
-                  <ContextLine label="Writes CRM fact" value="false" />
+                  <ContextLine label="角色回覆" value={snapshot.session.provider.callsEnabled ? "已開啟" : "保護中"} />
+                  <ContextLine label="AI 呼叫嘗試" value={String(snapshot.session.provider.callAttempted)} />
+                  <ContextLine label="回覆紀錄" value={String(snapshot.session.provider.usageLogWritten)} />
+                  <ContextLine label="寫入 CRM 事實" value="false" />
                 </div>
               </div>
             </PopoverContent>
@@ -3398,7 +3403,7 @@ function RouteBCommentComposerSettingsPopover({
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Comment Settings</p>
             <h3 className="mt-1 text-sm font-semibold text-ink">注記設定</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Comment mode 只保存情境與待確認狀態，不觸發 provider、不寫 CRM confirmed fact。
+              Comment mode 只保存情境與待確認狀態，不觸發外部 AI、不寫 CRM 確認事實。
             </p>
           </div>
 
@@ -3466,7 +3471,7 @@ function RouteBCommentModeBoundaryPopover() {
       <div className="flex items-center gap-2" data-route-b-comment-mode-actions="boundary-only">
         <PopoverTrigger
           type="button"
-          aria-label="注記 provider 邊界"
+          aria-label="注記 AI 回覆邊界"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-route-b-comment-provider-guard="true"
           data-route-b-composer-action="comment-boundary"
@@ -3484,11 +3489,11 @@ function RouteBCommentModeBoundaryPopover() {
         style={{ backgroundColor: "var(--popover)", opacity: 1 }}
       >
         <div className="grid gap-2 text-[11px] text-muted-foreground">
-          <p className="text-sm font-semibold text-ink">Comment mode boundary</p>
-          <ContextLine label="providerCallAttempted" value="false" />
-          <ContextLine label="usageLogWritten" value="false" />
-          <ContextLine label="requiresConfirmation" value="true" />
-          <ContextLine label="writesConfirmedCrmFact" value="false" />
+          <p className="text-sm font-semibold text-ink">注記邊界</p>
+          <ContextLine label="AI 呼叫嘗試" value="false" />
+          <ContextLine label="回覆紀錄" value="false" />
+          <ContextLine label="需顧問確認" value="true" />
+          <ContextLine label="寫入 CRM 事實" value="false" />
         </div>
       </PopoverContent>
     </Popover>
@@ -4335,7 +4340,7 @@ function RouteBComplianceReviewIntakePanel({
                       Intake boundary
                     </p>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      候選來源與 no-provider 邊界已鎖定於 proof。
+                      候選來源與不呼叫 AI 邊界已鎖定於證明。
                     </p>
                   </div>
                   <Popover>
@@ -4620,25 +4625,25 @@ function RouteBNextTurnPreviewPanel({
       id: "preview",
       icon: <MessageSquare className="h-4 w-4" />,
       label: "預覽",
-      summary: draft ? `${speakerName}・${nextTurnStatusLabel(draft.status)}` : "尚未讀取 draft",
+      summary: draft ? `${speakerName}・${nextTurnStatusLabel(draft.status)}` : "尚未讀取預覽",
     },
     {
       id: "sources",
       icon: <BrainCircuit className="h-4 w-4" />,
       label: "來源",
-      summary: draft ? `${runtimeSourceCount} 組 runtime source` : "等待 draft",
+      summary: draft ? `${runtimeSourceCount} 組來源證據` : "等待預覽",
     },
     {
       id: "provider",
       icon: <Sparkles className="h-4 w-4" />,
-      label: "Provider",
-      summary: draft ? "Provider proof 保持鎖定" : "provider locked",
+      label: "候選",
+      summary: draft ? "角色候選仍需證明" : "等待候選證明",
     },
     {
       id: "guard",
       icon: <ShieldCheck className="h-4 w-4" />,
-      label: "Guard",
-      summary: draft ? `${guardCount} 條 guard / rationale` : "等待 proof",
+      label: "防護",
+      summary: draft ? `${guardCount} 條防護理由` : "等待防護證明",
     },
   ];
   const [activeView, setActiveView] = useState<RouteBNextTurnBrowserMode>("preview");
@@ -4659,7 +4664,7 @@ function RouteBNextTurnPreviewPanel({
             </p>
             <h3 className="mt-1 text-sm font-semibold text-ink">下一回合預覽</h3>
             <p className="mt-1 max-w-xl text-xs leading-5 text-muted-foreground">
-              只讀取 no-provider draft；角色台詞與自動 append 仍等 provider success/error `AiUsageLog` proof。
+              只讀取不呼叫外部 AI 的預覽；角色台詞與自動寫入仍需先完成回覆紀錄證明。
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -4762,12 +4767,12 @@ function RouteBNextTurnPreviewPanel({
                             className="grid gap-2 text-xs text-muted-foreground"
                             data-route-b-next-turn-preview-proof="true"
                           >
-                            <ContextLine label="Text allowed" value={String(draft.nextTurn.generatedTextAllowed)} />
-                            <ContextLine label="State proposals" value={String(draft.persistenceEnvelope.statePatchCount)} />
-                            <ContextLine label="Writes CRM fact" value={String(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
-                            <ContextLine label="Provider call" value={String(draft.providerBoundary.providerCallAttempted)} />
-                            <ContextLine label="AiUsageLog" value={String(draft.providerBoundary.aiUsageLogWritten)} />
-                            <ContextLine label="Private dialog" value={String(draft.privacyProof.directPrivateDialogReturned)} />
+                            <ContextLine label="可產生台詞" value={String(draft.nextTurn.generatedTextAllowed)} />
+                            <ContextLine label="狀態提案" value={String(draft.persistenceEnvelope.statePatchCount)} />
+                            <ContextLine label="寫入 CRM 事實" value={String(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
+                            <ContextLine label="AI 呼叫嘗試" value={String(draft.providerBoundary.providerCallAttempted)} />
+                            <ContextLine label="回覆紀錄" value={String(draft.providerBoundary.aiUsageLogWritten)} />
+                            <ContextLine label="私聊內容" value={String(draft.privacyProof.directPrivateDialogReturned)} />
                           </div>
                         </div>
                       </PopoverContent>
@@ -4793,7 +4798,7 @@ function RouteBNextTurnPreviewPanel({
                     className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground"
                     data-route-b-next-turn-runtime-grounding-empty-card-free="true"
                   >
-                    此 draft 尚未帶入 runtime source grounding。
+                    此預覽尚未帶入來源證據。
                   </p>
                 ) : null}
               </div>
@@ -4814,10 +4819,10 @@ function RouteBNextTurnPreviewPanel({
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Provider Candidate
+                      角色候選
                     </p>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      success `AiUsageLog` 後才可寫入舞台，append 本身不呼叫 provider。
+                      完成回覆紀錄證明後才可寫入舞台；寫入本身不呼叫外部 AI。
                     </p>
                   </div>
                   <div
@@ -4858,7 +4863,7 @@ function RouteBNextTurnPreviewPanel({
                     <Popover>
                       <PopoverTrigger
                         type="button"
-                        aria-label="Route B provider proof"
+                        aria-label="Route B 候選證明"
                         className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         data-route-b-next-turn-provider-proof-trigger="true"
                       >
@@ -4873,23 +4878,23 @@ function RouteBNextTurnPreviewPanel({
                         <div className="space-y-3">
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                              Provider Proof
+                              候選證明
                             </p>
                             <h4 className="mt-1 text-sm font-semibold text-ink">候選寫入邊界</h4>
                           </div>
                           <div className="grid gap-2 text-xs text-muted-foreground">
-                            <ContextLine label="Call attempted" value={String(draft.providerBoundary.providerCallAttempted)} />
-                            <ContextLine label="AiUsageLog" value={String(draft.providerBoundary.aiUsageLogWritten)} />
-                            <ContextLine label="requiresAdvisorConfirmation" value={String(appendCandidate?.requiresAdvisorConfirmation ?? true)} />
+                            <ContextLine label="AI 呼叫嘗試" value={String(draft.providerBoundary.providerCallAttempted)} />
+                            <ContextLine label="回覆紀錄" value={String(draft.providerBoundary.aiUsageLogWritten)} />
+                            <ContextLine label="需顧問確認" value={String(appendCandidate?.requiresAdvisorConfirmation ?? true)} />
                             <ContextLine
-                              label="storesRawProviderPayload"
+                              label="保留原始 AI 內容"
                               value={String(appendCandidate?.storesRawProviderPayload ?? draft.providerBoundary.storesRawProviderPayload)}
                             />
                             <ContextLine
-                              label="writesConfirmedCrmFact"
+                              label="寫入 CRM 事實"
                               value={String(appendCandidate?.writesConfirmedCrmFact ?? draft.persistenceEnvelope.writesConfirmedCrmFact)}
                             />
-                            <ContextLine label="Private dialog" value={String(draft.privacyProof.directPrivateDialogReturned)} />
+                            <ContextLine label="私聊內容" value={String(draft.privacyProof.directPrivateDialogReturned)} />
                           </div>
                         </div>
                       </PopoverContent>
@@ -4903,16 +4908,16 @@ function RouteBNextTurnPreviewPanel({
                     data-route-b-next-turn-provider-candidate-preview="true"
                   >
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Candidate Ready
+                      候選已就緒
                     </p>
                     <RouteBInlineMetricRail
-                      ariaLabel="Route B provider candidate append proof"
+                      ariaLabel="Route B 候選寫入證明"
                       className="mt-2"
                       metrics={[
-                        { label: "usageLogId", value: "present" },
-                        { label: "requiresConfirmation", value: String(appendCandidate.requiresAdvisorConfirmation) },
-                        { label: "rawProvider", value: String(appendCandidate.storesRawProviderPayload) },
-                        { label: "CRM fact", value: String(appendCandidate.writesConfirmedCrmFact) },
+                        { label: "回覆紀錄", value: "present" },
+                        { label: "需確認", value: String(appendCandidate.requiresAdvisorConfirmation) },
+                        { label: "原始內容", value: String(appendCandidate.storesRawProviderPayload) },
+                        { label: "CRM 事實", value: String(appendCandidate.writesConfirmedCrmFact) },
                       ]}
                     />
                   </div>
@@ -4921,12 +4926,12 @@ function RouteBNextTurnPreviewPanel({
                     className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground"
                     data-route-b-next-turn-provider-candidate-empty="true"
                   >
-                    尚無候選；先確認 draft 與 guard，再用工具列執行 provider proof。
+                    尚無候選；先確認預覽與防護，再用工具列執行候選證明。
                   </p>
                 )}
                 {providerCandidateStatus === "error" ? (
                   <p className="border-y border-hairline py-2 text-xs leading-5 text-muted-foreground">
-                    {providerCandidateError ?? "Route B provider candidate generation failed."}
+                    {providerCandidateError ?? "Route B 角色候選產生失敗。"}
                   </p>
                 ) : null}
               </div>
@@ -4947,8 +4952,8 @@ function RouteBNextTurnPreviewPanel({
                     ariaLabel="Route B next-turn guard summary"
                     className="min-w-0 flex-1"
                     metrics={[
-                      { label: "Guard", value: guardLines.length },
-                      { label: "Rationale", value: draft.nextTurn.rationale.length },
+                      { label: "防護", value: guardLines.length },
+                      { label: "理由", value: draft.nextTurn.rationale.length },
                     ]}
                   />
                   <div
@@ -4973,19 +4978,19 @@ function RouteBNextTurnPreviewPanel({
                         <div className="space-y-3">
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                              Guard Boundary
+                              防護邊界
                             </p>
-                            <h4 className="mt-1 text-sm font-semibold text-ink">下一回合 guard 證明</h4>
+                            <h4 className="mt-1 text-sm font-semibold text-ink">下一回合防護證明</h4>
                           </div>
                           <div
                             className="grid gap-2 text-xs text-muted-foreground"
                             data-route-b-next-turn-guard-proof="true"
                           >
-                            <ContextLine label="Auto append" value="blocked" />
-                            <ContextLine label="Provider call" value={String(draft.providerBoundary.providerCallAttempted)} />
-                            <ContextLine label="AiUsageLog" value={String(draft.providerBoundary.aiUsageLogWritten)} />
-                            <ContextLine label="Writes CRM fact" value={String(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
-                            <ContextLine label="Private dialog" value={String(draft.privacyProof.directPrivateDialogReturned)} />
+                            <ContextLine label="自動寫入" value="已阻擋" />
+                            <ContextLine label="AI 呼叫嘗試" value={String(draft.providerBoundary.providerCallAttempted)} />
+                            <ContextLine label="回覆紀錄" value={String(draft.providerBoundary.aiUsageLogWritten)} />
+                            <ContextLine label="寫入 CRM 事實" value={String(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
+                            <ContextLine label="私聊內容" value={String(draft.privacyProof.directPrivateDialogReturned)} />
                           </div>
                         </div>
                       </PopoverContent>
@@ -5006,7 +5011,7 @@ function RouteBNextTurnPreviewPanel({
                       data-route-b-next-turn-guard-row-kind={row.kind.toLowerCase()}
                     >
                       <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                        {row.kind}
+                        {routeBNextTurnGuardKindLabel(row.kind)}
                       </p>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">{row.text}</p>
                     </div>
@@ -5016,7 +5021,7 @@ function RouteBNextTurnPreviewPanel({
                       className="py-3 text-sm leading-6 text-muted-foreground"
                       data-route-b-next-turn-guard-empty="true"
                     >
-                      目前沒有 guard 或 rationale。
+                      目前沒有防護或理由。
                     </p>
                   ) : null}
                 </div>
@@ -5609,6 +5614,12 @@ function nextTurnStatusLabel(status: TheaterRouteBNextTurnDraft["status"]): stri
   if (status === "READY") return "可預覽";
   if (status === "NO_CHARACTER") return "缺角色";
   return "待顧問發話";
+}
+
+function routeBNextTurnGuardKindLabel(kind: string): string {
+  if (kind === "Guard") return "防護";
+  if (kind === "Rationale") return "理由";
+  return kind;
 }
 
 function isSafeRouteBProviderCandidate(candidate: TheaterRouteBNextTurnAppendCandidate): boolean {

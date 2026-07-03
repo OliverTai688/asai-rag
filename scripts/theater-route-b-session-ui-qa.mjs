@@ -335,7 +335,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const gameChatHudMetricsText = await gameChatHudMetricRail.innerText({ timeout: 10000 });
     push(
       ["回合", "角色", "狀態提案"].every((label) => gameChatHudMetricsText.includes(label)) &&
-        !["AI 回覆", "locked", "on", "Provider call", "AiUsageLog", "Writes CRM fact"].some((label) =>
+        !["AI 回覆", "角色回覆", "locked", "on", "AI 呼叫嘗試", "回覆紀錄", "寫入 CRM 事實"].some((label) =>
           gameChatHudMetricsText.includes(label),
         ),
       `${viewportName} game chat HUD metric rail has expected labels`,
@@ -348,7 +348,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const gameChatHudTextBeforeProof = await gameChatHud.innerText({ timeout: 10000 });
     push(
       (await gameChatHud.locator('[data-route-b-game-chat-hud-boundary-proof="true"]').count()) === 0 &&
-        !["AI reply", "Provider call", "AiUsageLog", "Writes CRM fact"].some((label) =>
+        !["AI reply", "角色回覆", "AI 呼叫嘗試", "回覆紀錄", "寫入 CRM 事實"].some((label) =>
           gameChatHudTextBeforeProof.includes(label),
         ),
       `${viewportName} game chat HUD hides boundary proof until popover opens`,
@@ -373,13 +373,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
       gameChatHudProofPopoverClass,
     );
     push(
-      ["AI reply", "Provider call", "AiUsageLog", "Writes CRM fact"].every((label) =>
+      ["角色回覆", "AI 呼叫嘗試", "回覆紀錄", "寫入 CRM 事實"].every((label) =>
         gameChatHudProofText.includes(label),
       ) &&
-        metricLineValue(gameChatHudProofText, "AI reply") === "locked" &&
-        metricLineValue(gameChatHudProofText, "Provider call") === "false" &&
-        metricLineValue(gameChatHudProofText, "AiUsageLog") === "false" &&
-        metricLineValue(gameChatHudProofText, "Writes CRM fact") === "false",
+        metricLineValue(gameChatHudProofText, "角色回覆") === "保護中" &&
+        metricLineValue(gameChatHudProofText, "AI 呼叫嘗試") === "false" &&
+        metricLineValue(gameChatHudProofText, "回覆紀錄") === "false" &&
+        metricLineValue(gameChatHudProofText, "寫入 CRM 事實") === "false",
       `${viewportName} game chat HUD boundary proof popover preserves no-provider fields`,
       gameChatHudProofText,
     );
@@ -600,7 +600,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       (await composerActions.locator('[data-route-b-composer-action="next-turn-preview"]').count()) === 1 &&
         (await composerActions.locator('[data-route-b-composer-action="provider-proof-locked"]').count()) === 1 &&
         (await modeDock.getByRole("button", { name: "下一回合預覽" }).count()) === 1 &&
-        (await modeDock.getByRole("button", { name: "待 provider proof" }).count()) === 1,
+        (await modeDock.getByRole("button", { name: "待 AI 回覆證明" }).count()) === 1,
       `${viewportName} composer mode dock keeps next-turn actions as icons`,
     );
     push(
@@ -632,6 +632,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
         !(await hasElementHorizontalOverflow(observeStrip)),
       `${viewportName} observe strip avoids nested card-like controls`,
     );
+    const observeMetadataText = await observeStrip.locator('[data-route-b-observe-metadata="true"]').innerText({ timeout: 10000 });
+    push(
+      observeMetadataText.includes("AI 回覆保護中") &&
+        !/provider (locked|on)|provider 保護中|provider 已開啟/.test(observeMetadataText),
+      `${viewportName} observe strip uses advisor AI reply copy`,
+      observeMetadataText,
+    );
     push(
       (await modeDock.locator('[data-route-b-observe-actions="preview-locked"]').count()) === 1 &&
         (await composerActions.locator('[data-route-b-composer-action="next-turn-preview"]').count()) === 1 &&
@@ -644,9 +651,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await observeInfoPopover.waitFor({ state: "visible", timeout: 10000 });
     const observeInfoText = await observeInfoPopover.innerText({ timeout: 10000 });
     push(
-      /providerCallAttempted\s+false/.test(observeInfoText) &&
-        /usageLogWritten\s+false/.test(observeInfoText) &&
-        /writesConfirmedCrmFact\s+false/.test(observeInfoText),
+      /AI 呼叫嘗試\s+false/.test(observeInfoText) &&
+        /回覆紀錄\s+false/.test(observeInfoText) &&
+        /寫入 CRM 事實\s+false/.test(observeInfoText),
       `${viewportName} observe strip boundary popover proves no provider and no confirmed CRM write`,
     );
     push(
@@ -750,15 +757,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const providerProofPopoverShadow = await providerProofPopover.evaluate((node) =>
       getComputedStyle(node).boxShadow,
     );
-    const hasNoFakeUsage = /usageLogWritten\s+false/.test(providerProofText);
-    const hasProviderCallProof = /providerCallAttempted\s+false/.test(providerProofText);
+    const hasNoFakeUsage = /回覆紀錄\s+false/.test(providerProofText);
+    const hasProviderCallProof = /AI 呼叫嘗試\s+false/.test(providerProofText);
     const hasStateProposalBoundary =
-      /requiresConfirmation\s+true/.test(providerProofText) &&
-      /writesConfirmedCrmFact\s+false/.test(providerProofText);
+      /需顧問確認\s+true/.test(providerProofText) &&
+      /寫入 CRM 事實\s+false/.test(providerProofText);
     const hasVisibilityProof =
-      providerProofText.includes("Scoped turn columns") &&
-      providerProofText.includes("Owner read") &&
-      /Raw provider payload\s+false/.test(providerProofText);
+      providerProofText.includes("回合欄位隔離") &&
+      providerProofText.includes("使用者可讀") &&
+      /保留原始 AI 內容\s+false/.test(providerProofText);
     push(hasProviderCallProof, `${viewportName} stage renders provider no-call proof in icon popover`);
     push(hasNoFakeUsage, `${viewportName} stage renders no fake AiUsageLog proof in icon popover`);
     push(hasStateProposalBoundary, `${viewportName} stage renders state proposal write boundary in icon popover`);
@@ -828,7 +835,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
         ["Status", "Scope", "下一位", "對象"].every((label) =>
           nextTurnPreviewSummaryRailText.includes(label),
         ) &&
-        !["Text allowed", "State proposals", "Writes CRM fact", "Provider call", "AiUsageLog", "Private dialog"].some((label) =>
+        !["可產生台詞", "狀態提案", "寫入 CRM 事實", "AI 呼叫嘗試", "回覆紀錄", "私聊內容"].some((label) =>
           nextTurnPreviewSummaryRailText.includes(label),
         ) &&
         (await nextTurnPreviewSummaryRail.locator('[data-route-b-next-turn-preview-visible-summary="true"]').count()) === 1 &&
@@ -859,12 +866,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
       .locator('[data-route-b-next-turn-preview-proof="true"]')
       .innerText({ timeout: 10000 });
     push(
-      ["Text allowed", "State proposals", "Writes CRM fact", "Provider call", "AiUsageLog", "Private dialog"].every((label) =>
+      ["可產生台詞", "狀態提案", "寫入 CRM 事實", "AI 呼叫嘗試", "回覆紀錄", "私聊內容"].every((label) =>
         nextTurnPreviewProofText.includes(label),
       ) &&
-        metricLineValue(nextTurnPreviewProofText, "Writes CRM fact") === "false" &&
-        metricLineValue(nextTurnPreviewProofText, "Provider call") === "false" &&
-        metricLineValue(nextTurnPreviewProofText, "AiUsageLog") === "false",
+        metricLineValue(nextTurnPreviewProofText, "寫入 CRM 事實") === "false" &&
+        metricLineValue(nextTurnPreviewProofText, "AI 呼叫嘗試") === "false" &&
+        metricLineValue(nextTurnPreviewProofText, "回覆紀錄") === "false",
       `${viewportName} next-turn preview boundary proof popover preserves no-provider fields`,
       nextTurnPreviewProofText,
     );
@@ -894,7 +901,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       fullPage: true,
     });
     let nextTurnTabCount = 0;
-    for (const nextTurnLabel of ["預覽", "來源", "Provider", "Guard"]) {
+    for (const nextTurnLabel of ["預覽", "來源", "候選", "防護"]) {
       const nextTurnTab = nextTurnBrowser.getByRole("tab", { name: nextTurnLabel });
       if ((await nextTurnTab.count()) === 0) continue;
       nextTurnTabCount += 1;
@@ -1008,7 +1015,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           await page.locator('[data-route-b-next-turn-runtime-source-proof-popover="true"]').waitFor({ state: "hidden", timeout: 10000 });
         }
       }
-      if (nextTurnLabel === "Provider") {
+      if (nextTurnLabel === "候選") {
         const nextTurnProviderView = nextTurnBrowser.locator('[data-route-b-next-turn-provider-view="true"]');
         await nextTurnProviderView.waitFor({ state: "visible", timeout: 10000 });
         const nextTurnProviderCommandRail = nextTurnProviderView.locator(
@@ -1067,7 +1074,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             0,
           `${viewportName} next-turn provider view avoids card-like shells`,
         );
-        await nextTurnProviderView.getByRole("button", { name: "Route B provider proof" }).click();
+        await nextTurnProviderView.getByRole("button", { name: "Route B 候選證明" }).click();
         const nextTurnProviderProof = page.locator('[data-route-b-next-turn-provider-proof-popover="true"]');
         await nextTurnProviderProof.waitFor({ state: "visible", timeout: 10000 });
         const nextTurnProviderProofText = await nextTurnProviderProof.innerText({ timeout: 10000 });
@@ -1080,10 +1087,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
           nextTurnProviderProofClass,
         );
         push(
-          /AiUsageLog\s+false/.test(nextTurnProviderProofText) &&
-            /requiresAdvisorConfirmation\s+true/.test(nextTurnProviderProofText) &&
-            /storesRawProviderPayload\s+false/.test(nextTurnProviderProofText) &&
-            /writesConfirmedCrmFact\s+false/.test(nextTurnProviderProofText),
+          /回覆紀錄\s+false/.test(nextTurnProviderProofText) &&
+            /需顧問確認\s+true/.test(nextTurnProviderProofText) &&
+            /保留原始 AI 內容\s+false/.test(nextTurnProviderProofText) &&
+            /寫入 CRM 事實\s+false/.test(nextTurnProviderProofText),
           `${viewportName} next-turn provider proof popover exposes guarded append boundary`,
           nextTurnProviderProofText,
         );
@@ -1092,11 +1099,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
           path: resolve(screenshotDir, `route-b-session-stage-next-turn-provider-proof-${viewportName}.png`),
           fullPage: true,
         });
-        await nextTurnProviderView.getByRole("button", { name: "Route B provider proof" }).click();
+        await nextTurnProviderView.getByRole("button", { name: "Route B 候選證明" }).click();
         await nextTurnProviderProof.waitFor({ state: "hidden", timeout: 10000 });
         push(providerCandidateRequestCount === 0, `${viewportName} next-turn provider QA does not call provider-candidate endpoint`);
       }
-      if (nextTurnLabel === "Guard") {
+      if (nextTurnLabel === "防護") {
         const nextTurnGuardView = nextTurnBrowser.locator('[data-route-b-next-turn-guard-view="true"]');
         await nextTurnGuardView.waitFor({ state: "visible", timeout: 10000 });
         const nextTurnGuardText = await nextTurnGuardView.innerText({ timeout: 10000 });
@@ -1104,15 +1111,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const nextTurnGuardRowList = nextTurnGuardView.locator('[data-route-b-next-turn-guard-row-list="true"]');
         const nextTurnGuardRowListClass = (await nextTurnGuardRowList.getAttribute("class")) ?? "";
         const nextTurnGuardRowCount = await nextTurnGuardView.locator('[data-route-b-next-turn-guard-row]').count();
-        const nextTurnGuardEmptyCount = await nextTurnGuardView.getByText("目前沒有 guard 或 rationale。").count();
+        const nextTurnGuardEmptyCount = await nextTurnGuardView.getByText("目前沒有防護或理由。").count();
         push(
           (await nextTurnGuardView.getAttribute("data-route-b-next-turn-guard-view-card-free")) === "true" &&
             (await nextTurnGuardView.locator('[data-route-b-next-turn-guard-summary-rail="true"]').count()) === 1 &&
             (await nextTurnGuardView.locator('[data-route-b-next-turn-guard-summary-rail="true"]').getAttribute("data-route-b-next-turn-guard-proof-fields")) === "popover" &&
             (await nextTurnGuardView.locator('[data-route-b-inline-metrics="true"]').count()) === 1 &&
-            nextTurnGuardText.includes("Guard") &&
-            nextTurnGuardText.includes("Rationale") &&
-            !["Auto append", "Provider call", "AiUsageLog", "Writes CRM fact", "Private dialog"].some((label) =>
+            nextTurnGuardText.includes("防護") &&
+            nextTurnGuardText.includes("理由") &&
+            !["自動寫入", "AI 呼叫嘗試", "回覆紀錄", "寫入 CRM 事實", "私聊內容"].some((label) =>
               nextTurnGuardText.includes(label),
             ),
           `${viewportName} next-turn guard view uses one summary rail`,
@@ -1140,13 +1147,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
           .locator('[data-route-b-next-turn-guard-proof="true"]')
           .innerText({ timeout: 10000 });
         push(
-          ["Auto append", "Provider call", "AiUsageLog", "Writes CRM fact", "Private dialog"].every((label) =>
+          ["自動寫入", "AI 呼叫嘗試", "回覆紀錄", "寫入 CRM 事實", "私聊內容"].every((label) =>
             nextTurnGuardProofText.includes(label),
           ) &&
-            metricLineValue(nextTurnGuardProofText, "Auto append") === "blocked" &&
-            metricLineValue(nextTurnGuardProofText, "Provider call") === "false" &&
-            metricLineValue(nextTurnGuardProofText, "AiUsageLog") === "false" &&
-            metricLineValue(nextTurnGuardProofText, "Writes CRM fact") === "false",
+            metricLineValue(nextTurnGuardProofText, "自動寫入") === "已阻擋" &&
+            metricLineValue(nextTurnGuardProofText, "AI 呼叫嘗試") === "false" &&
+            metricLineValue(nextTurnGuardProofText, "回覆紀錄") === "false" &&
+            metricLineValue(nextTurnGuardProofText, "寫入 CRM 事實") === "false",
           `${viewportName} next-turn guard proof popover preserves no-provider fields`,
           nextTurnGuardProofText,
         );
@@ -2755,12 +2762,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
           contextBrowserClass,
         );
         let visibleContextTabCount = 0;
-        for (const contextLabel of ["Provider guard", "導演開場", "關係脈絡", "旁白補問", "可見性規則"]) {
+        for (const contextLabel of ["AI 回覆邊界", "導演開場", "關係脈絡", "旁白補問", "可見性規則"]) {
           const contextTab = contextBrowser.getByRole("tab", { name: contextLabel });
           if ((await contextTab.count()) === 0) continue;
           visibleContextTabCount += 1;
           await contextTab.click();
-          if (contextLabel === "Provider guard") {
+          if (contextLabel === "AI 回覆邊界") {
             const advancedProviderStrip = contextBrowser.locator('[data-route-b-advanced-provider-strip="true"]');
             await advancedProviderStrip.waitFor({ state: "visible", timeout: 10000 });
             const advancedProviderStripClass = (await advancedProviderStrip.getAttribute("class")) ?? "";
@@ -2788,7 +2795,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               (await advancedProviderStrip.locator('[data-route-b-inline-metrics="true"]').count()) === 0 &&
                 (await advancedProviderStrip.locator('[data-route-b-advanced-provider-proof="true"]').count()) === 0 &&
-                !["callsEnabled", "callAttempted", "usageLogWritten", "Raw provider payload"].some((label) =>
+                !["AI 呼叫嘗試", "使用者可讀", "回合欄位隔離", "保留原始 AI 內容", "需回覆紀錄角色"].some((label) =>
                   advancedProviderStripText.includes(label) || contextBrowserTextBeforeProviderProof.includes(label),
                 ),
               `${viewportName} context provider guard hides boundary proof until popover opens`,
@@ -2799,7 +2806,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 0,
               `${viewportName} context provider guard avoids card-like shells`,
             );
-            await advancedProviderStrip.getByRole("button", { name: "Route B advanced provider proof" }).click();
+            await advancedProviderStrip.getByRole("button", { name: "Route B 進階 AI 回覆證明" }).click();
             const advancedProviderProof = page.locator('[data-route-b-advanced-provider-proof-popover="true"]');
             await advancedProviderProof.waitFor({ state: "visible", timeout: 10000 });
             const advancedProviderProofText = await advancedProviderProof.innerText({ timeout: 10000 });
@@ -2812,14 +2819,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
               advancedProviderProofClass,
             );
             push(
-              ["callsEnabled", "callAttempted", "usageLogWritten", "Owner read", "Scoped turn columns", "Raw provider payload", "Usage log required"].every((label) =>
+              ["角色回覆", "AI 呼叫嘗試", "回覆紀錄", "使用者可讀", "回合欄位隔離", "保留原始 AI 內容", "需回覆紀錄角色"].every((label) =>
                 advancedProviderProofText.includes(label),
               ) &&
-                metricLineValue(advancedProviderProofText, "callAttempted") === "false" &&
-                metricLineValue(advancedProviderProofText, "usageLogWritten") === "false" &&
-                metricLineValue(advancedProviderProofText, "Owner read") === "true" &&
-                metricLineValue(advancedProviderProofText, "Scoped turn columns") === "true" &&
-                metricLineValue(advancedProviderProofText, "Raw provider payload") === "false",
+                metricLineValue(advancedProviderProofText, "AI 呼叫嘗試") === "false" &&
+                metricLineValue(advancedProviderProofText, "回覆紀錄") === "false" &&
+                metricLineValue(advancedProviderProofText, "使用者可讀") === "true" &&
+                metricLineValue(advancedProviderProofText, "回合欄位隔離") === "true" &&
+                metricLineValue(advancedProviderProofText, "保留原始 AI 內容") === "false",
               `${viewportName} context provider guard proof popover keeps least-disclosure boundary`,
               advancedProviderProofText,
             );
@@ -2828,7 +2835,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               path: resolve(screenshotDir, `route-b-session-stage-context-provider-proof-${viewportName}.png`),
               fullPage: true,
             });
-            await advancedProviderStrip.getByRole("button", { name: "Route B advanced provider proof" }).click();
+            await advancedProviderStrip.getByRole("button", { name: "Route B 進階 AI 回覆證明" }).click();
             await advancedProviderProof.waitFor({ state: "hidden", timeout: 10000 });
           }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} context browser ${contextLabel} view has no horizontal overflow`);
@@ -2988,14 +2995,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
         (await modeDock.getByRole("button", { name: "下一回合預覽" }).count()) === 0,
       `${viewportName} comment mode actions collapse to boundary-only proof`,
     );
-    await page.getByRole("button", { name: "注記 provider 邊界" }).click();
+    await page.getByRole("button", { name: "注記 AI 回覆邊界" }).click();
     const commentProviderGuard = page.locator('[data-route-b-comment-provider-guard-popover="true"]');
     await commentProviderGuard.waitFor({ state: "visible", timeout: 10000 });
     const commentProviderGuardText = await commentProviderGuard.innerText({ timeout: 10000 });
     push(
-      /providerCallAttempted\s+false/.test(commentProviderGuardText) &&
-        /usageLogWritten\s+false/.test(commentProviderGuardText) &&
-        /writesConfirmedCrmFact\s+false/.test(commentProviderGuardText),
+      /AI 呼叫嘗試\s+false/.test(commentProviderGuardText) &&
+        /回覆紀錄\s+false/.test(commentProviderGuardText) &&
+        /寫入 CRM 事實\s+false/.test(commentProviderGuardText),
       `${viewportName} comment provider guard proves no provider and no confirmed CRM write`,
     );
     await page.keyboard.press("Escape");
@@ -3105,7 +3112,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
 
     await page.getByRole("button", { name: "對話模式" }).click();
 
-    const guardedButton = page.getByRole("button", { name: /待 provider proof/ }).first();
+    const guardedButton = page.getByRole("button", { name: /待 AI 回覆證明/ }).first();
     push(await guardedButton.isDisabled(), `${viewportName} provider action is disabled until usage-log proof exists`);
 
     const bodyText = await page.locator("body").innerText();
@@ -3208,7 +3215,7 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
     headerRailClass.includes("border-y") &&
       headerRailClass.includes("bg-background") &&
       headerRailText.includes("Route B") &&
-      headerRailText.includes("provider 保護中") &&
+      headerRailText.includes("AI 回覆保護中") &&
       !headerRailText.includes("guarded-disabled") &&
       !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(headerRailClass),
     `${viewportName} stage header metadata is a flat rail`,
@@ -3245,12 +3252,12 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
       summaryPopoverText.includes("人物欄位") &&
       summaryPopoverText.includes("線索") &&
       !summaryPopoverText.includes("guarded-disabled") &&
-      summaryPopoverText.includes("不呼叫 provider"),
+      summaryPopoverText.includes("不呼叫外部 AI"),
     `${viewportName} stage header summary popover is card-free`,
     summaryPopoverClass,
   );
   push(
-    summaryTitleText.includes("provider 保護中") && !summaryTitleText.includes("guarded-disabled"),
+    summaryTitleText.includes("AI 回覆保護中") && !summaryTitleText.includes("guarded-disabled"),
     `${viewportName} stage header summary uses advisor provider copy`,
     summaryTitleText,
   );
@@ -3363,7 +3370,7 @@ async function assertRelationshipStageMapSurface(page, viewportName) {
         detailPopoverText.includes("推論") &&
         detailPopoverText.includes("未知") &&
         detailPopoverText.includes("狀態") &&
-        detailPopoverText.includes("不呼叫 provider") &&
+        detailPopoverText.includes("不呼叫") &&
         (await detailPopover.locator('[data-route-b-stage-person-detail-rail="true"]').count()) === 1 &&
         (await detailPopover.locator('[data-route-b-stage-person-detail-boundary="true"]').count()) === 1,
       `${viewportName} relationship stage graph person detail popover is card-free`,
