@@ -1127,6 +1127,64 @@ async function assertStageViewport(browser, viewportName, viewport) {
           if ((await contextTab.count()) === 0) continue;
           visibleContextTabCount += 1;
           await contextTab.click();
+          if (contextLabel === "Provider guard") {
+            const advancedProviderStrip = contextBrowser.locator('[data-route-b-advanced-provider-strip="true"]');
+            await advancedProviderStrip.waitFor({ state: "visible", timeout: 10000 });
+            const advancedProviderStripClass = (await advancedProviderStrip.getAttribute("class")) ?? "";
+            const advancedProviderActions = advancedProviderStrip.locator('[data-route-b-advanced-provider-actions="icon-rail"]');
+            const advancedProviderActionsClass = (await advancedProviderActions.getAttribute("class")) ?? "";
+            push(
+              (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-strip-card-free")) === "true" &&
+                advancedProviderStripClass.includes("border-y") &&
+                advancedProviderStripClass.includes("bg-background") &&
+                !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(advancedProviderStripClass),
+              `${viewportName} context provider guard strip is a flat rail`,
+              advancedProviderStripClass,
+            );
+            push(
+              advancedProviderActionsClass.includes("border-y") &&
+                advancedProviderActionsClass.includes("bg-background") &&
+                (await advancedProviderActions.locator('[data-route-b-advanced-provider-proof-trigger="true"]').count()) === 1,
+              `${viewportName} context provider guard proof is in one icon rail`,
+              advancedProviderActionsClass,
+            );
+            push(
+              (await advancedProviderStrip.locator('[data-route-b-inline-metrics="true"]').count()) === 1,
+              `${viewportName} context provider guard uses one inline metric rail`,
+            );
+            push(
+              (await advancedProviderStrip.locator('[class*="rounded-lg"][class*="border"], [class*="rounded-xl"], [data-slot="card"]').count()) ===
+                0,
+              `${viewportName} context provider guard avoids card-like shells`,
+            );
+            await advancedProviderStrip.getByRole("button", { name: "Route B advanced provider proof" }).click();
+            const advancedProviderProof = page.locator('[data-route-b-advanced-provider-proof-popover="true"]');
+            await advancedProviderProof.waitFor({ state: "visible", timeout: 10000 });
+            const advancedProviderProofText = await advancedProviderProof.innerText({ timeout: 10000 });
+            const advancedProviderProofClass = (await advancedProviderProof.getAttribute("class")) ?? "";
+            push(
+              (await advancedProviderProof.getAttribute("data-route-b-advanced-provider-proof-card-free")) === "true" &&
+                advancedProviderProofClass.includes("rounded-none") &&
+                advancedProviderProofClass.includes("shadow-none"),
+              `${viewportName} context provider guard proof popover is card-free`,
+              advancedProviderProofClass,
+            );
+            push(
+              /Owner read\s+true/.test(advancedProviderProofText) &&
+                /Scoped turn columns\s+true/.test(advancedProviderProofText) &&
+                /Raw provider payload\s+false/.test(advancedProviderProofText) &&
+                advancedProviderProofText.includes("Usage log required"),
+              `${viewportName} context provider guard proof popover keeps least-disclosure boundary`,
+              advancedProviderProofText,
+            );
+            await clearPointerState(page);
+            await page.screenshot({
+              path: resolve(screenshotDir, `route-b-session-stage-context-provider-proof-${viewportName}.png`),
+              fullPage: true,
+            });
+            await advancedProviderStrip.getByRole("button", { name: "Route B advanced provider proof" }).click();
+            await advancedProviderProof.waitFor({ state: "hidden", timeout: 10000 });
+          }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} context browser ${contextLabel} view has no horizontal overflow`);
         }
         push(visibleContextTabCount > 0, `${viewportName} context browser exposes icon tabs`);

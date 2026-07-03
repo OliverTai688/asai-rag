@@ -2350,30 +2350,66 @@ function RouteBProviderGuardStrip({
   snapshot: RouteBSessionSnapshot;
 }) {
   return (
-    <section className="border-y border-hairline bg-paper/40 p-3" data-route-b-advanced-provider-strip="true">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground">
-          <ShieldCheck className="h-4 w-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-ink">Provider guard</p>
+    <section
+      className="border-y border-hairline bg-background py-2"
+      data-route-b-advanced-provider-strip="true"
+      data-route-b-advanced-provider-strip-card-free="true"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Provider guard</p>
+          <p className="mt-1 text-sm font-semibold text-ink">舞台 provider 邊界</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            callsEnabled={String(provider.callsEnabled)}・callAttempted={String(provider.callAttempted)}・usageLogWritten={String(provider.usageLogWritten)}
+            callsEnabled={String(provider.callsEnabled)}・usageLogWritten={String(provider.usageLogWritten)}
           </p>
-          <div className="mt-3 grid gap-2 text-xs text-muted-foreground">
-            <ContextLine label="Owner read" value={String(snapshot.visibilityProof.ownerOnlyRead)} />
-            <ContextLine label="Scoped turn columns" value={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
-            <ContextLine label="Raw provider payload" value={String(provider.storesProviderBody)} />
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {provider.usageLogRequiredFor.map((kind) => (
-              <Badge key={kind} variant="outline" className="rounded-full">
-                {kind}
-              </Badge>
-            ))}
-          </div>
+        </div>
+        <div
+          className="flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+          data-route-b-advanced-provider-actions="icon-rail"
+        >
+          <Popover>
+            <PopoverTrigger
+              type="button"
+              aria-label="Route B advanced provider proof"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-route-b-advanced-provider-proof-trigger="true"
+            >
+              <Info className="h-4 w-4" />
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+              data-route-b-advanced-provider-proof-popover="true"
+              data-route-b-advanced-provider-proof-card-free="true"
+            >
+              <div className="space-y-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Provider Proof
+                  </p>
+                  <h4 className="mt-1 text-sm font-semibold text-ink">進階面板邊界</h4>
+                </div>
+                <div className="grid gap-2 text-xs text-muted-foreground">
+                  <ContextLine label="Owner read" value={String(snapshot.visibilityProof.ownerOnlyRead)} />
+                  <ContextLine label="Scoped turn columns" value={String(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
+                  <ContextLine label="Raw provider payload" value={String(provider.storesProviderBody)} />
+                  <ContextLine label="Usage log required" value={provider.usageLogRequiredFor.join(", ")} />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
+      <RouteBInlineMetricRail
+        ariaLabel="Route B advanced provider guard boundary"
+        className="mt-2"
+        metrics={[
+          { label: "callsEnabled", value: String(provider.callsEnabled) },
+          { label: "callAttempted", value: String(provider.callAttempted) },
+          { label: "usageLogWritten", value: String(provider.usageLogWritten) },
+          { label: "rawProvider", value: String(provider.storesProviderBody) },
+        ]}
+      />
     </section>
   );
 }
