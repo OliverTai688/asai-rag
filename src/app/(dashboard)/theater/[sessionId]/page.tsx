@@ -1862,7 +1862,7 @@ function RouteBSevereRedLineWarningPanel({
               <PopoverTrigger
                 type="button"
                 aria-label="選擇 Route B 紅線規則"
-                className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 border-y border-hairline bg-background px-2 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-y border-hairline bg-background px-2 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 data-route-b-red-line-rule-selector-trigger="true"
                 data-route-b-red-line-rule-selector-trigger-surface="popover"
                 data-route-b-red-line-rule-selector-active={selectedWarning?.id ?? "empty"}
@@ -1875,9 +1875,6 @@ function RouteBSevereRedLineWarningPanel({
                   <span className="block truncate text-sm font-semibold text-ink">
                     {selectedWarning?.label ?? "未選擇規則"}
                   </span>
-                </span>
-                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  {selectedState}
                 </span>
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
               </PopoverTrigger>
@@ -1952,16 +1949,6 @@ function RouteBSevereRedLineWarningPanel({
                     <h3 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h3>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <span
-                      className={cn(
-                        "border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5",
-                        selectedState === "ESCALATE" ? "text-destructive" : "text-muted-foreground",
-                      )}
-                      data-route-b-red-line-selected-rule-status-rail="true"
-                      data-route-b-red-line-selected-rule-status-card-free="true"
-                    >
-                      {selectedOption?.label ?? selectedState}
-                    </span>
                     <Popover>
                       <PopoverTrigger
                         type="button"
@@ -2004,8 +1991,11 @@ function RouteBSevereRedLineWarningPanel({
                             className="grid gap-2 text-xs text-muted-foreground"
                             data-route-b-red-line-selected-rule-boundary-proof="true"
                           >
-                            <ContextLine label="Status" value={selectedWarning.status} />
+                            <ContextLine label="Rule status" value={selectedWarning.status} />
+                            <ContextLine label="Severity" value={selectedWarning.severity} />
+                            <ContextLine label="Detection" value={selectedWarning.detectionMode} />
                             <ContextLine label="Action state" value={selectedState} />
+                            <ContextLine label="Action label" value={selectedOption?.label ?? selectedState} />
                             <ContextLine label="Evidence" value={selectedWarning.evidencePolicy} />
                             <ContextLine label="Reason code" value={String(Boolean(selectedOption?.requiresAdvisorReasonCode))} />
                             <ContextLine label="Evidence ref" value={String(Boolean(selectedOption?.requiresEvidenceReference))} />
@@ -2024,17 +2014,9 @@ function RouteBSevereRedLineWarningPanel({
 
                 {selectedActionCard ? (
                   <div
-                    className="mt-3 flex flex-wrap items-center justify-between gap-3 border-y border-hairline py-2"
+                    className="mt-3 flex justify-end border-y border-hairline py-2"
                     data-route-b-red-line-action-popover="true"
                   >
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                        Action State
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                        {selectedOption?.label ?? selectedState}・{selectedOption?.state ?? selectedState}
-                      </p>
-                    </div>
                     <Popover>
                       <PopoverTrigger
                         aria-label={`調整 ${selectedWarning.label} 紅線處置狀態`}

@@ -1267,7 +1267,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} review browser top tabs collapse into a flat icon rail`,
           reviewTabsClass,
         );
-        await page.locator('[data-route-b-review-tab="feedback"]').dispatchEvent("click");
+        await page.locator('[data-route-b-review-tab="feedback"]').click({ timeout: 10000 });
         const feedbackInnerBrowser = reviewBrowser.locator('[data-route-b-feedback-inner-browser="true"]');
         await feedbackInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await feedbackInnerBrowser.isVisible(), `${viewportName} review tab renders focused feedback browser`);
@@ -1330,7 +1330,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
         ]) {
           const feedbackInnerTab = feedbackInnerTabs.locator(`[data-route-b-feedback-inner-tab="${reviewState}"]`);
           await feedbackInnerTab.waitFor({ state: "visible", timeout: 10000 });
-          await feedbackInnerTab.dispatchEvent("click");
+          await feedbackInnerTab.click({ timeout: 10000 });
+          await feedbackInnerBrowser
+            .locator(`[data-route-b-feedback-view="${reviewState}"]`)
+            .waitFor({ state: "visible", timeout: 10000 });
           push(
             (await feedbackInnerBrowser.getAttribute("data-route-b-feedback-inner-browser-active")) === reviewState,
             `${viewportName} feedback inner browser active marker switches to ${reviewState}`,
@@ -1600,13 +1603,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
           }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} review browser ${reviewLabel} view has no horizontal overflow`);
         }
-        await feedbackInnerTabs.locator('[data-route-b-feedback-inner-tab="perspectives"]').dispatchEvent("click");
+        await feedbackInnerTabs.locator('[data-route-b-feedback-inner-tab="perspectives"]').click({ timeout: 10000 });
         await clearPointerState(page);
         await page.screenshot({
           path: resolve(screenshotDir, `route-b-session-stage-feedback-browser-${viewportName}.png`),
           fullPage: true,
         });
-        await page.locator('[data-route-b-review-tab="compliance"]').dispatchEvent("click");
+        await page.locator('[data-route-b-review-tab="compliance"]').click({ timeout: 10000 });
         const complianceInnerBrowser = reviewBrowser.locator('[data-route-b-compliance-inner-browser="true"]');
         await complianceInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await complianceInnerBrowser.isVisible(), `${viewportName} review tab renders focused compliance browser`);
@@ -1893,8 +1896,16 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} red-line read/save controls collapse into icon rail`,
           redLineToolbarClass,
         );
+        await Promise.all([
+          page.waitForResponse((response) => response.url().includes("/red-line-actions") && response.status() === 200, {
+            timeout: 30000,
+          }),
+          redLineToolbar.locator('[data-route-b-red-line-toolbar-action="read"]').click(),
+        ]);
+        push(true, `${viewportName} red-line read action loads seeded action states`);
         const redLineRuleTrigger = redLineBrowser.locator('[data-route-b-red-line-rule-selector-trigger="true"]');
         await redLineRuleTrigger.waitFor({ state: "visible", timeout: 10000 });
+        const redLineRuleTriggerText = await redLineRuleTrigger.innerText({ timeout: 10000 });
         const redLineRuleTriggerClass = (await redLineRuleTrigger.getAttribute("class")) ?? "";
         push(
           (await redLineRuleTrigger.getAttribute("data-route-b-red-line-rule-selector-trigger-surface")) === "popover" &&
@@ -1904,6 +1915,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
             !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(redLineRuleTriggerClass),
           `${viewportName} red-line rule selector collapses into one popover trigger`,
           redLineRuleTriggerClass,
+        );
+        push(
+          !["WATCHING", "EVIDENCE_NEEDED", "NOT_APPLICABLE", "ESCALATE"].some((value) => redLineRuleTriggerText.includes(value)),
+          `${viewportName} red-line rule selector hides state proof from trigger`,
         );
         await redLineRuleTrigger.click();
         const redLineRulePopover = page.locator('[data-route-b-red-line-rule-selector-popover="true"]');
@@ -1944,21 +1959,18 @@ async function assertStageViewport(browser, viewportName, viewport) {
           (await selectedRuleDetail.count()) === 1,
           `${viewportName} red-line browser expands only the selected rule detail`,
         );
-        const selectedRuleStatusRail = selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-status-rail="true"]');
-        const selectedRuleStatusRailClass = (await selectedRuleStatusRail.getAttribute("class")) ?? "";
+        const selectedRuleDetailText = await selectedRuleDetail.innerText({ timeout: 10000 });
         push(
-          (await selectedRuleStatusRail.getAttribute("data-route-b-red-line-selected-rule-status-card-free")) === "true" &&
-            selectedRuleStatusRailClass.includes("border-y") &&
-            selectedRuleStatusRailClass.includes("bg-background") &&
-            !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(selectedRuleStatusRailClass),
-          `${viewportName} red-line selected rule status uses flat rail`,
-          selectedRuleStatusRailClass,
+          selectedRuleDetailText.includes("代簽") &&
+            selectedRuleDetailText.includes("嚴重紅線只作演練提醒"),
+          `${viewportName} red-line selected rule keeps rule context visible`,
         );
         const selectedRuleProofTrigger = selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-proof-trigger="true"]');
         push(
           (await selectedRuleProofTrigger.count()) === 1 &&
-            (await selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-signal-row-list="true"]').count()) === 0,
-          `${viewportName} red-line selected rule collapses signals into proof icon`,
+            (await selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-signal-row-list="true"]').count()) === 0 &&
+            (await selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-status-rail="true"]').count()) === 0,
+          `${viewportName} red-line selected rule collapses status and signals into proof icon`,
         );
         push(
           (await selectedRuleDetail.locator('[data-slot="badge"]').count()) === 0,
@@ -2001,10 +2013,27 @@ async function assertStageViewport(browser, viewportName, viewport) {
             selectedRuleSignalRowsClass,
           );
           push(
-            ["Status", "Action state", "Evidence", "Reason code", "Evidence ref", "Legal advice", "Writes CRM fact"].every((label) =>
+            [
+              "Rule status",
+              "Severity",
+              "Detection",
+              "Action state",
+              "Action label",
+              "Evidence",
+              "Reason code",
+              "Evidence ref",
+              "Legal advice",
+              "Writes CRM fact",
+            ].every((label) =>
               selectedRuleBoundaryText.includes(label),
             ),
             `${viewportName} red-line selected rule proof popover preserves boundary fields`,
+          );
+          push(
+            ["WATCHLIST_ONLY", "SEVERE", "IMMEDIATE", "ESCALATE", "升級審閱", "requires-evidence-or-mark-not-applicable", "false"].every(
+              (value) => selectedRuleBoundaryText.includes(value),
+            ),
+            `${viewportName} red-line selected rule proof popover preserves seeded proof values`,
           );
           push(
             (await selectedRuleProofPopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -2021,6 +2050,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
           const actionPopover = redLineBrowser.locator('[data-route-b-red-line-action-popover="true"]');
           await actionPopover.waitFor({ state: "visible", timeout: 10000 });
           push(await actionPopover.isVisible(), `${viewportName} red-line action controls stay in one icon popover trigger`);
+          const actionPopoverText = await actionPopover.innerText({ timeout: 10000 });
+          push(
+            !["Action State", "WATCHING", "EVIDENCE_NEEDED", "NOT_APPLICABLE", "ESCALATE", "升級審閱"].some((value) =>
+              actionPopoverText.includes(value),
+            ),
+            `${viewportName} red-line action rail hides state proof until popover opens`,
+          );
           await actionPopover.getByRole("button").click();
           const actionPopoverContent = page.locator('[data-route-b-red-line-action-popover-content="true"]');
           await actionPopoverContent.waitFor({ state: "visible", timeout: 10000 });
