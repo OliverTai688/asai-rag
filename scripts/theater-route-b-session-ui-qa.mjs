@@ -349,18 +349,19 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const gameChatHudTextBeforeProof = await gameChatHud.innerText({ timeout: 10000 });
     push(
       (await gameChatHud.locator('[data-route-b-game-chat-hud-boundary-proof="true"]').count()) === 0 &&
-        !["AI reply", "角色回覆", "AI 呼叫嘗試", "回覆紀錄", "寫入 CRM 事實"].some((label) =>
+        !["AI reply", "Chat Boundary", "Comment 注記", "角色回覆", "AI 呼叫嘗試", "回覆紀錄", "寫入 CRM 事實"].some((label) =>
           gameChatHudTextBeforeProof.includes(label),
         ),
       `${viewportName} game chat HUD hides boundary proof until popover opens`,
       gameChatHudTextBeforeProof,
     );
     await gameChatHud
-      .getByRole("button", { name: "Route B game chat HUD boundary proof" })
+      .getByRole("button", { name: "Route B 聊天邊界證明" })
       .click();
     const gameChatHudProofPopover = page.locator('[data-route-b-game-chat-hud-boundary-proof-popover="true"]');
     await gameChatHudProofPopover.waitFor({ state: "visible", timeout: 10000 });
     const gameChatHudProofPopoverClass = (await gameChatHudProofPopover.getAttribute("class")) ?? "";
+    const gameChatHudProofPopoverText = await gameChatHudProofPopover.innerText({ timeout: 10000 });
     const gameChatHudProofText = await gameChatHudProofPopover
       .locator('[data-route-b-game-chat-hud-boundary-proof="true"]')
       .innerText({ timeout: 10000 });
@@ -372,6 +373,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
         !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(gameChatHudProofPopoverClass),
       `${viewportName} game chat HUD boundary proof popover is card-free`,
       gameChatHudProofPopoverClass,
+    );
+    push(
+      gameChatHudProofPopoverText.includes("聊天邊界") && !/Chat Boundary|Route B game chat HUD/i.test(gameChatHudProofPopoverText),
+      `${viewportName} game chat HUD boundary popover uses advisor-facing title`,
+      gameChatHudProofPopoverText,
     );
     push(
       ["角色回覆", "AI 呼叫嘗試", "回覆紀錄", "寫入 CRM 事實"].every((label) =>
@@ -396,7 +402,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       fullPage: true,
     });
     await gameChatHud
-      .getByRole("button", { name: "Route B game chat HUD boundary proof" })
+      .getByRole("button", { name: "Route B 聊天邊界證明" })
       .click();
     await gameChatHudProofPopover.waitFor({ state: "hidden", timeout: 10000 });
     const stageLaneBrowser = page.locator('[data-route-b-stage-lane-browser="true"]');
@@ -492,7 +498,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await privateCharacterPopoverContent.waitFor({ state: "visible", timeout: 10000 });
     const privateCharacterPopoverText = await privateCharacterPopoverContent.innerText({ timeout: 10000 });
     push(
-      /private cue/i.test(privateCharacterPopoverText) && privateCharacterPopoverText.trim().length > 20,
+      privateCharacterPopoverText.includes("私聊提示") &&
+        !/private cue/i.test(privateCharacterPopoverText) &&
+        privateCharacterPopoverText.trim().length > 20,
       `${viewportName} private character popover exposes role cue detail`,
     );
     await page.keyboard.press("Escape");
@@ -692,7 +700,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     const characterPopoverText = await characterPopover.innerText({ timeout: 10000 });
     push(
-      ["舞台角色", "事實", "推論", "未知"].every((label) => characterPopoverText.includes(label)),
+      ["角色清單", "舞台角色", "事實", "推論", "未知"].every((label) => characterPopoverText.includes(label)) &&
+        !/Characters/i.test(characterPopoverText),
       `${viewportName} character row metrics keep expected labels`,
     );
     push(
@@ -2890,6 +2899,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await advisorSettings.waitFor({ state: "visible", timeout: 10000 });
     push(await advisorSettings.isVisible(), `${viewportName} composer settings opens scoped controls popover`);
     const advisorSettingsClass = (await advisorSettings.getAttribute("class")) ?? "";
+    const advisorSettingsText = await advisorSettings.innerText({ timeout: 10000 });
+    push(
+      advisorSettingsText.includes("發話設定") && !/Speak Settings/i.test(advisorSettingsText),
+      `${viewportName} advisor settings uses advisor-facing labels`,
+      advisorSettingsText,
+    );
     push(
       (await advisorSettings.getAttribute("data-route-b-composer-settings-card-free")) === "true" &&
         (await advisorSettings.getAttribute("data-route-b-advisor-settings-card-free")) === "true" &&
@@ -2991,7 +3006,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(!(await hasHorizontalOverflow(page)), `${viewportName} composer settings popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: "Comment", exact: true }).click();
+    await page.getByRole("button", { name: "情境注記", exact: true }).click();
     const commentComposer = page.locator('[data-route-b-comment-mode="true"]');
     await commentComposer.waitFor({ state: "visible", timeout: 10000 });
     push(

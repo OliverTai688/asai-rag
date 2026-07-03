@@ -1126,7 +1126,7 @@ function RouteBSessionStage({
                               data-route-b-private-character-popover-content="true"
                             >
                               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                                Private cue
+                                私聊提示
                               </p>
                               <p className="mt-1 font-semibold text-ink">
                                 {ROUTE_B_ROLE_LABEL[character.role] ?? character.role}
@@ -1215,7 +1215,7 @@ function RouteBSessionStage({
                   <RouteBModeIconButton
                     active={stageMode === "COMMENT"}
                     icon={<StickyNote className="h-4 w-4" />}
-                    label="Comment"
+                    label="情境注記"
                     onClick={() => setStageMode("COMMENT")}
                     tabId="comment"
                   />
@@ -2319,7 +2319,7 @@ function RouteBCharacterPopover({ snapshot }: { snapshot: RouteBSessionSnapshot 
       >
         <div className="space-y-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Characters</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">角色清單</p>
             <h3 className="mt-1 text-sm font-semibold text-ink">舞台角色</h3>
           </div>
           <div className="divide-y divide-hairline" data-route-b-character-row-list="true">
@@ -2788,7 +2788,7 @@ function RouteBGameChatHud({
   stageMode: RouteBStageMode;
 }) {
   const modeLabel =
-    stageMode === "COMMENT" ? "Comment 注記" : stageMode === "OBSERVE" ? "觀察回合" : "遊戲對話";
+    stageMode === "COMMENT" ? "情境注記" : stageMode === "OBSERVE" ? "觀察回合" : "遊戲對話";
   const focusName =
     routeBCharacterDisplayName(snapshot, privateFocusCharacterId ?? latestTurn?.addresseeRouteBCharacterId ?? undefined) ??
     routeBCharacterDisplayName(snapshot, latestTurn?.speakerRouteBCharacterId ?? undefined) ??
@@ -2826,7 +2826,7 @@ function RouteBGameChatHud({
           <Popover>
             <PopoverTrigger
               type="button"
-              aria-label="Route B game chat HUD boundary proof"
+              aria-label="Route B 聊天邊界證明"
               className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-route-b-game-chat-hud-info-trigger="true"
               data-route-b-game-chat-hud-boundary-proof-trigger="true"
@@ -2842,7 +2842,7 @@ function RouteBGameChatHud({
               <div className="space-y-3">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Chat Boundary
+                    聊天邊界
                   </p>
                   <h4 className="mt-1 text-sm font-semibold text-ink">演練回合台邊界</h4>
                 </div>
@@ -3117,7 +3117,7 @@ function RouteBAdvisorComposerSettingsPopover({
       >
         <div className="space-y-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Speak Settings</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">發話設定</p>
             <h3 className="mt-1 text-sm font-semibold text-ink">發話設定</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
               範圍、私聊對象與待確認狀態都在這裡設定，主舞台只保留輸入節奏。
