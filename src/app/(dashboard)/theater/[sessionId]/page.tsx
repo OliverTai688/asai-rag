@@ -3640,7 +3640,7 @@ function RouteBFeedbackReviewPanel({
       id: "redLines",
       icon: <CircleAlert className="h-4 w-4" />,
       label: "紅線",
-      summary: selectedRedLine ? `${selectedRedLine.label}・${selectedRedLine.status}` : "等待紅線",
+      summary: selectedRedLine?.label ?? "等待紅線",
     },
   ];
   const selectedFeedbackView =
@@ -3733,7 +3733,16 @@ function RouteBFeedbackReviewPanel({
               </Tooltip>
             ))}
           </div>
-          <p className="min-w-0 flex-1 px-2 py-2 text-xs leading-5 text-muted-foreground">
+          <p
+            className="min-w-0 flex-1 px-2 py-2 text-xs leading-5 text-muted-foreground"
+            data-route-b-feedback-inner-summary="true"
+            data-route-b-feedback-inner-summary-active={selectedFeedbackView.id}
+            data-route-b-feedback-inner-summary-proof-fields="popover"
+            data-route-b-feedback-inner-summary-red-line-status={
+              selectedFeedbackView.id === "redLines" ? selectedRedLine?.status.toLowerCase() ?? "none" : "none"
+            }
+            data-route-b-feedback-inner-summary-status-surface="data-attribute"
+          >
             {selectedFeedbackView.summary}
           </p>
         </div>
@@ -4053,19 +4062,18 @@ function RouteBFeedbackReviewPanel({
                         aria-label={finding.label}
                         aria-selected={isActive}
                         className={cn(
-                          "flex w-full min-w-0 items-center justify-between gap-3 px-1 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                          "flex w-full min-w-0 items-center px-1 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                           isActive
                             ? "bg-ink text-paper"
                             : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
                         )}
                         data-route-b-feedback-red-line-row="true"
                         data-route-b-feedback-red-line-row-active={String(isActive)}
+                        data-route-b-feedback-red-line-row-status={finding.status.toLowerCase()}
+                        data-route-b-feedback-red-line-row-status-surface="data-attribute"
                         onClick={() => setActiveRedLineId(finding.redLineId)}
                       >
                         <span className="min-w-0 flex-1 truncate">{finding.label}</span>
-                        <span className="shrink-0 text-[11px] font-normal uppercase tracking-[0.12em] opacity-70">
-                          {finding.status}
-                        </span>
                       </button>
                     );
                   })}

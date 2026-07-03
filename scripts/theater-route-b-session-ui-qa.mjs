@@ -1618,6 +1618,29 @@ async function assertStageViewport(browser, viewportName, viewport) {
             (await feedbackInnerBrowser.getAttribute("data-route-b-feedback-inner-browser-active")) === reviewState,
             `${viewportName} feedback inner browser active marker switches to ${reviewState}`,
           );
+          const feedbackInnerSummary = feedbackInnerBrowser.locator('[data-route-b-feedback-inner-summary="true"]');
+          const feedbackInnerSummaryText = await feedbackInnerSummary.innerText({ timeout: 10000 });
+          let feedbackRedLineActiveRowStatus = "none";
+          if (reviewState === "redLines") {
+            const feedbackRedLineActiveRow = feedbackInnerBrowser.locator(
+              '[data-route-b-feedback-red-line-row-active="true"]',
+            );
+            feedbackRedLineActiveRowStatus =
+              (await feedbackRedLineActiveRow.getAttribute("data-route-b-feedback-red-line-row-status")) ?? "none";
+            push(
+              (await feedbackInnerSummary.getAttribute("data-route-b-feedback-inner-summary-active")) === "redLines" &&
+                (await feedbackInnerSummary.getAttribute("data-route-b-feedback-inner-summary-proof-fields")) === "popover" &&
+                (await feedbackInnerSummary.getAttribute("data-route-b-feedback-inner-summary-status-surface")) ===
+                  "data-attribute" &&
+                (await feedbackInnerSummary.getAttribute("data-route-b-feedback-inner-summary-red-line-status")) ===
+                  feedbackRedLineActiveRowStatus &&
+                !["NEEDS_REVIEW", "NOT_APPLICABLE", "ESCALATE", "升級審閱"].some((value) =>
+                  feedbackInnerSummaryText.includes(value),
+                ),
+              `${viewportName} feedback red-line summary hides status proof text`,
+              feedbackInnerSummaryText,
+            );
+          }
           if (reviewState === "overview") {
             push(
               (await feedbackInnerBrowser.locator('[data-route-b-inline-metrics="true"]').count()) === 1,
@@ -1806,6 +1829,40 @@ async function assertStageViewport(browser, viewportName, viewport) {
               '[data-route-b-feedback-red-line-row-active="true"]',
               `${viewportName} feedback red-line selector`,
             );
+            const feedbackRedLineRows = feedbackInnerBrowser.locator('[data-route-b-feedback-red-line-row="true"]');
+            const feedbackRedLineRowCount = await feedbackRedLineRows.count();
+            const feedbackRedLineRowsText = await feedbackInnerBrowser
+              .locator('[data-route-b-feedback-red-line-row-list-card-free="true"]')
+              .innerText({ timeout: 10000 });
+            const feedbackRedLineRowStatusMarkers = await feedbackRedLineRows.evaluateAll((nodes) =>
+              nodes.map((node) => node.getAttribute("data-route-b-feedback-red-line-row-status") ?? ""),
+            );
+            const feedbackRedLineRowVisibleSpanCount = await feedbackInnerBrowser
+              .locator('[data-route-b-feedback-red-line-row="true"] > span')
+              .count();
+            push(
+              feedbackRedLineRowVisibleSpanCount === feedbackRedLineRowCount &&
+                feedbackRedLineRowStatusMarkers.length === feedbackRedLineRowCount &&
+                feedbackRedLineRowStatusMarkers.every((state) =>
+                  ["needs_review", "not_applicable"].includes(state),
+                ) &&
+                feedbackRedLineRowStatusMarkers.includes("needs_review"),
+              `${viewportName} feedback red-line selector keeps status as data attributes`,
+              feedbackRedLineRowStatusMarkers.join(","),
+            );
+            push(
+              ![
+                "NEEDS_REVIEW",
+                "NOT_APPLICABLE",
+                "ESCALATE",
+                "升級審閱",
+                "標示不適用",
+                "Action state",
+                "Status",
+              ].some((value) => feedbackRedLineRowsText.includes(value)),
+              `${viewportName} feedback red-line selector hides status proof text`,
+              feedbackRedLineRowsText,
+            );
             const redLineDetail = feedbackInnerBrowser.locator(
               '[data-route-b-feedback-red-line-detail-card-free="true"]',
             );
@@ -1857,6 +1914,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 "Notification",
               ].every((label) => redLineProofText.includes(label)),
               `${viewportName} feedback red-line proof popover preserves action-context fields`,
+            );
+            push(
+              redLineProofText.includes((feedbackRedLineActiveRowStatus === "needs_review" ? "NEEDS_REVIEW" : "NOT_APPLICABLE")),
+              `${viewportName} feedback red-line proof popover preserves active row status`,
+              redLineProofText,
             );
             push(
               ["SEVERE", "NEEDS_REVIEW", "ESCALATE", "ESCALATION_REQUESTED", "false"].every((value) =>
