@@ -1288,7 +1288,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               (await meetingSignalSource.locator('[data-route-b-meeting-signal-source-boundary-proof-rail="true"]').count()) === 1 &&
                 (await meetingSignalSource.locator('[data-route-b-meeting-signal-source-boundary-proof="true"]').count()) === 0 &&
-                !["Owner visit scope", "Browser session id", "Provider call", "CRM fact write"].some((label) =>
+                !["拜訪範圍", "瀏覽器工作階段", "AI 呼叫嘗試", "寫入 CRM 事實"].some((label) =>
                   meetingSignalSourceText.includes(label),
                 ),
               `${viewportName} source browser meeting signal hides boundary proof until popover opens`,
@@ -1309,11 +1309,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
               .locator('[data-route-b-meeting-signal-source-boundary-proof="true"]')
               .innerText({ timeout: 10000 });
             push(
-              ["Owner visit scope", "Browser session id", "Provider call", "CRM fact write"].every((label) =>
+              ["拜訪範圍", "瀏覽器工作階段", "AI 呼叫嘗試", "寫入 CRM 事實"].every((label) =>
                 meetingSignalBoundaryText.includes(label),
               ) &&
-                metricLineValue(meetingSignalBoundaryText, "Provider call") === "false" &&
-                metricLineValue(meetingSignalBoundaryText, "CRM fact write") === "false",
+                metricLineValue(meetingSignalBoundaryText, "AI 呼叫嘗試") === "false" &&
+                metricLineValue(meetingSignalBoundaryText, "寫入 CRM 事實") === "false",
               `${viewportName} source browser meeting signal boundary proof popover preserves no-provider fields`,
             );
             push(
@@ -1380,7 +1380,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               (await familyProfileSource.locator('[data-route-b-family-profile-source-boundary-proof-rail="true"]').count()) === 1 &&
                 (await familyProfileSource.locator('[data-route-b-family-profile-source-boundary-proof="true"]').count()) === 0 &&
-                !["Owner graph scope", "Browser session id", "Browser person id", "Provider call", "Raw metadata", "Source reference ids", "DB write", "Relationship graph write", "VisitPlan write", "CRM fact write"].some(
+                !["關係圖範圍", "瀏覽器工作階段", "瀏覽器人物識別", "AI 呼叫嘗試", "原始中繼資料", "來源參照", "資料庫寫入", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].some(
                   (label) => familyProfileSourceText.includes(label),
                 ),
               `${viewportName} source browser family profile hides boundary proof until popover opens`,
@@ -1401,10 +1401,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
               .locator('[data-route-b-family-profile-source-boundary-proof="true"]')
               .innerText({ timeout: 10000 });
             push(
-              ["Owner graph scope", "Browser session id", "Browser person id", "Provider call", "Raw metadata", "Source reference ids", "DB write", "Relationship graph write", "VisitPlan write", "CRM fact write"].every(
+              ["關係圖範圍", "瀏覽器工作階段", "瀏覽器人物識別", "AI 呼叫嘗試", "原始中繼資料", "來源參照", "資料庫寫入", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].every(
                 (label) => familyProfileBoundaryText.includes(label),
               ) &&
-                ["Browser session id", "Browser person id", "Provider call", "Raw metadata", "Source reference ids", "DB write", "Relationship graph write", "VisitPlan write", "CRM fact write"].every(
+                ["瀏覽器工作階段", "瀏覽器人物識別", "AI 呼叫嘗試", "原始中繼資料", "來源參照", "資料庫寫入", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].every(
                   (label) => metricLineValue(familyProfileBoundaryText, label) === "false",
                 ),
               `${viewportName} source browser family profile boundary proof popover preserves no-provider fields`,
@@ -1478,7 +1478,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               (await edgeShadowSource.locator('[data-route-b-edge-shadow-source-boundary-proof-rail="true"]').count()) === 1 &&
                 (await edgeShadowSource.locator('[data-route-b-edge-shadow-source-boundary-proof="true"]').count()) === 0 &&
-                !["Owner graph scope", "Browser session id", "Provider call", "DB write", "Draft edges returned", "Formal schema approved", "Relationship graph write", "VisitPlan write", "CRM fact write"].some(
+                !["關係圖範圍", "瀏覽器工作階段", "AI 呼叫嘗試", "資料庫寫入", "草稿關係回傳", "正式格式核可", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].some(
                   (label) => edgeShadowText.includes(label),
                 ),
               `${viewportName} source browser edge shadow hides boundary proof until popover opens`,
@@ -1499,10 +1499,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
               .locator('[data-route-b-edge-shadow-source-boundary-proof="true"]')
               .innerText({ timeout: 10000 });
             push(
-              ["Owner graph scope", "Browser session id", "Provider call", "DB write", "Draft edges returned", "Formal schema approved", "Relationship graph write", "VisitPlan write", "CRM fact write"].every(
+              ["關係圖範圍", "瀏覽器工作階段", "AI 呼叫嘗試", "資料庫寫入", "草稿關係回傳", "正式格式核可", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].every(
                 (label) => edgeShadowBoundaryText.includes(label),
               ) &&
-                ["Browser session id", "Provider call", "DB write", "Draft edges returned", "Formal schema approved", "Relationship graph write", "VisitPlan write", "CRM fact write"].every(
+                ["瀏覽器工作階段", "AI 呼叫嘗試", "資料庫寫入", "草稿關係回傳", "正式格式核可", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].every(
                   (label) => metricLineValue(edgeShadowBoundaryText, label) === "false",
                 ),
               `${viewportName} source browser edge shadow boundary proof popover preserves no-provider fields`,

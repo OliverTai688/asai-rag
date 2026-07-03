@@ -1536,7 +1536,7 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
                 <div className="space-y-3">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Source Boundary
+                      來源邊界
                     </p>
                     <h4 className="mt-1 text-sm font-semibold text-ink">會議訊號邊界</h4>
                   </div>
@@ -1544,10 +1544,10 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
                     className="grid gap-2 text-xs text-muted-foreground"
                     data-route-b-meeting-signal-source-boundary-proof="true"
                   >
-                    <ContextLine label="Owner visit scope" value={String(renderModel.boundary.ownerScopedVisitPlanRequired)} />
-                    <ContextLine label="Browser session id" value={String(renderModel.boundary.browserSuppliedSessionId)} />
-                    <ContextLine label="Provider call" value={String(renderModel.boundary.providerCallAttempted)} />
-                    <ContextLine label="CRM fact write" value={String(renderModel.boundary.writesConfirmedCrmFact)} />
+                    <ContextLine label="拜訪範圍" value={String(renderModel.boundary.ownerScopedVisitPlanRequired)} />
+                    <ContextLine label="瀏覽器工作階段" value={String(renderModel.boundary.browserSuppliedSessionId)} />
+                    <ContextLine label="AI 呼叫嘗試" value={String(renderModel.boundary.providerCallAttempted)} />
+                    <ContextLine label="寫入 CRM 事實" value={String(renderModel.boundary.writesConfirmedCrmFact)} />
                   </div>
                 </div>
               </PopoverContent>
@@ -1656,7 +1656,7 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
                 <div className="space-y-3">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Source Boundary
+                      來源邊界
                     </p>
                     <h4 className="mt-1 text-sm font-semibold text-ink">人物脈絡邊界</h4>
                   </div>
@@ -1664,16 +1664,16 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
                     className="grid gap-2 text-xs text-muted-foreground"
                     data-route-b-family-profile-source-boundary-proof="true"
                   >
-                    <ContextLine label="Owner graph scope" value={String(grounding.boundary.ownerScopedRelationshipGraphRequired)} />
-                    <ContextLine label="Browser session id" value={String(grounding.boundary.browserSuppliedSessionId)} />
-                    <ContextLine label="Browser person id" value={String(grounding.boundary.browserSuppliedPersonId)} />
-                    <ContextLine label="Provider call" value={String(grounding.boundary.providerCallAttempted)} />
-                    <ContextLine label="Raw metadata" value={String(grounding.boundary.rawMetadataIncluded)} />
-                    <ContextLine label="Source reference ids" value={String(grounding.boundary.sourceReferenceIdsIncluded)} />
-                    <ContextLine label="DB write" value={String(grounding.boundary.databaseWriteAttempted)} />
-                    <ContextLine label="Relationship graph write" value={String(grounding.boundary.writesRelationshipGraph)} />
-                    <ContextLine label="VisitPlan write" value={String(grounding.boundary.writesVisitPlan)} />
-                    <ContextLine label="CRM fact write" value={String(grounding.boundary.writesConfirmedCrmFact)} />
+                    <ContextLine label="關係圖範圍" value={String(grounding.boundary.ownerScopedRelationshipGraphRequired)} />
+                    <ContextLine label="瀏覽器工作階段" value={String(grounding.boundary.browserSuppliedSessionId)} />
+                    <ContextLine label="瀏覽器人物識別" value={String(grounding.boundary.browserSuppliedPersonId)} />
+                    <ContextLine label="AI 呼叫嘗試" value={String(grounding.boundary.providerCallAttempted)} />
+                    <ContextLine label="原始中繼資料" value={String(grounding.boundary.rawMetadataIncluded)} />
+                    <ContextLine label="來源參照" value={String(grounding.boundary.sourceReferenceIdsIncluded)} />
+                    <ContextLine label="資料庫寫入" value={String(grounding.boundary.databaseWriteAttempted)} />
+                    <ContextLine label="關係圖寫入" value={String(grounding.boundary.writesRelationshipGraph)} />
+                    <ContextLine label="拜訪規劃寫入" value={String(grounding.boundary.writesVisitPlan)} />
+                    <ContextLine label="寫入 CRM 事實" value={String(grounding.boundary.writesConfirmedCrmFact)} />
                   </div>
                 </div>
               </PopoverContent>
@@ -1756,7 +1756,7 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
                 <div className="space-y-3">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Source Boundary
+                      來源邊界
                     </p>
                     <h4 className="mt-1 text-sm font-semibold text-ink">關係邊邊界</h4>
                   </div>
@@ -1764,15 +1764,15 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
                     className="grid gap-2 text-xs text-muted-foreground"
                     data-route-b-edge-shadow-source-boundary-proof="true"
                   >
-                    <ContextLine label="Owner graph scope" value={String(grounding.boundary.ownerScopedRelationshipGraphRequired)} />
-                    <ContextLine label="Browser session id" value={String(grounding.boundary.browserSuppliedSessionId)} />
-                    <ContextLine label="Provider call" value={String(grounding.boundary.providerCallAttempted)} />
-                    <ContextLine label="DB write" value={String(grounding.boundary.databaseWriteAttempted)} />
-                    <ContextLine label="Draft edges returned" value={String(grounding.boundary.clientFacingDraftEdgesReturned)} />
-                    <ContextLine label="Formal schema approved" value={String(grounding.boundary.formalSchemaApproved)} />
-                    <ContextLine label="Relationship graph write" value={String(grounding.boundary.writesRelationshipGraph)} />
-                    <ContextLine label="VisitPlan write" value={String(grounding.boundary.writesVisitPlan)} />
-                    <ContextLine label="CRM fact write" value={String(grounding.boundary.writesConfirmedCrmFact)} />
+                    <ContextLine label="關係圖範圍" value={String(grounding.boundary.ownerScopedRelationshipGraphRequired)} />
+                    <ContextLine label="瀏覽器工作階段" value={String(grounding.boundary.browserSuppliedSessionId)} />
+                    <ContextLine label="AI 呼叫嘗試" value={String(grounding.boundary.providerCallAttempted)} />
+                    <ContextLine label="資料庫寫入" value={String(grounding.boundary.databaseWriteAttempted)} />
+                    <ContextLine label="草稿關係回傳" value={String(grounding.boundary.clientFacingDraftEdgesReturned)} />
+                    <ContextLine label="正式格式核可" value={String(grounding.boundary.formalSchemaApproved)} />
+                    <ContextLine label="關係圖寫入" value={String(grounding.boundary.writesRelationshipGraph)} />
+                    <ContextLine label="拜訪規劃寫入" value={String(grounding.boundary.writesVisitPlan)} />
+                    <ContextLine label="寫入 CRM 事實" value={String(grounding.boundary.writesConfirmedCrmFact)} />
                   </div>
                 </div>
               </PopoverContent>
