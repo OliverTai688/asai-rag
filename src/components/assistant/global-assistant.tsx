@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { useAssistantStore } from "@/domains/assistant/store";
 import { useClientStore } from "@/domains/client/store";
 import { assistantService } from "@/domains/assistant/service";
@@ -23,6 +24,7 @@ import {
   Trash2,
   MessageSquare,
   Info,
+  Theater,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -249,7 +251,7 @@ export function GlobalAssistant() {
 
       const openAssistantPopover = [
         ...document.querySelectorAll<HTMLElement>(
-          '[data-global-assistant-history="true"], [data-global-assistant-info-popover="true"], [data-global-assistant-suggestions-popover="true"], [data-global-assistant-heat-popover="true"]'
+          '[data-global-assistant-history="true"], [data-global-assistant-info-popover="true"], [data-global-assistant-suggestions-popover="true"], [data-global-assistant-heat-popover="true"], [data-global-assistant-workbench-switch-popover="true"]'
         ),
       ].some((node) => node.getClientRects().length > 0);
 
@@ -471,6 +473,7 @@ export function GlobalAssistant() {
             </div>
           </div>
           <div className="flex items-center gap-1">
+            <AssistantWorkbenchSwitchPopover />
             <Popover open={showHistory} onOpenChange={handleHistoryOpenChange}>
               <Tooltip>
                 <TooltipTrigger
@@ -697,6 +700,80 @@ export function GlobalAssistant() {
       </div>
       </div>
     </>
+  );
+}
+
+function AssistantWorkbenchSwitchPopover() {
+  const links: Array<{
+    id: "interview" | "theater";
+    href: string;
+    label: string;
+    description: string;
+    Icon: typeof MessageSquare;
+  }> = [
+    {
+      id: "interview",
+      href: "/interview",
+      label: "AI 了解客戶",
+      description: "訪談、記憶與資料補強",
+      Icon: MessageSquare,
+    },
+    {
+      id: "theater",
+      href: "/theater",
+      label: "AI 劇場演練",
+      description: "關係舞台與情境練習",
+      Icon: Theater,
+    },
+  ];
+
+  return (
+    <Popover>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              aria-label="切換 AI 工作台"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-global-assistant-workbench-switch-trigger="true"
+            />
+          }
+        >
+          <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+        </TooltipTrigger>
+        <TooltipContent side="bottom">切換 AI 工作台</TooltipContent>
+      </Tooltip>
+      <PopoverContent
+        align="end"
+        side="bottom"
+        className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+        data-global-assistant-workbench-switch-popover="true"
+        data-global-assistant-workbench-switch-popover-card-free="true"
+      >
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI Workbench</p>
+        <div
+          className="mt-3 divide-y divide-hairline border-y border-hairline"
+          data-global-assistant-workbench-switch-list="true"
+        >
+          {links.map(({ id, href, label, description, Icon }) => (
+            <Link
+              key={id}
+              href={href}
+              className="flex items-center gap-3 py-3 text-left transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-global-assistant-workbench-link={id}
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+                <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-ink">{label}</span>
+                <span className="block truncate text-[11px] leading-5 text-muted-foreground">{description}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

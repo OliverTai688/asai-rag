@@ -202,6 +202,65 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     );
     await page.keyboard.press("Escape");
 
+    const workbenchSwitchTrigger = page.locator('[data-global-assistant-workbench-switch-trigger="true"]');
+    await workbenchSwitchTrigger.waitFor({ state: "visible", timeout: 10000 });
+    push((await workbenchSwitchTrigger.getAttribute("aria-label")) === "切換 AI 工作台", `${viewportName} assistant workbench switch is behind an icon label`);
+    await workbenchSwitchTrigger.click();
+    const workbenchSwitchPopover = page.locator('[data-global-assistant-workbench-switch-popover="true"]');
+    await workbenchSwitchPopover.waitFor({ state: "visible", timeout: 10000 });
+    await page.mouse.move(4, 4);
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-global-assistant-workbench-switch-popover="true"]');
+      if (!(node instanceof HTMLElement)) return false;
+      return Number(getComputedStyle(node).opacity) >= 0.99;
+    }, null, { timeout: 10000 });
+    const workbenchSwitchPopoverClass = (await workbenchSwitchPopover.getAttribute("class")) ?? "";
+    const workbenchSwitchPopoverShadow = await workbenchSwitchPopover.evaluate((node) => getComputedStyle(node).boxShadow);
+    const workbenchSwitchPopoverStyle = await workbenchSwitchPopover.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { backgroundColor: style.backgroundColor, opacity: style.opacity };
+    });
+    const interviewWorkbenchLink = workbenchSwitchPopover.locator('[data-global-assistant-workbench-link="interview"]');
+    const theaterWorkbenchLink = workbenchSwitchPopover.locator('[data-global-assistant-workbench-link="theater"]');
+    push(
+      (await workbenchSwitchPopover.getAttribute("data-global-assistant-workbench-switch-popover-card-free")) === "true" &&
+        workbenchSwitchPopoverClass.includes("rounded-none") &&
+        workbenchSwitchPopoverClass.includes("shadow-none") &&
+        workbenchSwitchPopoverClass.includes("ring-0") &&
+        hasOnlyZeroBoxShadow(workbenchSwitchPopoverShadow),
+      `${viewportName} assistant workbench switch opens as a card-free popover`,
+      `${workbenchSwitchPopoverClass} shadow=${workbenchSwitchPopoverShadow}`,
+    );
+    push(
+      hasOpaqueSurface(workbenchSwitchPopoverStyle),
+      `${viewportName} assistant workbench switch popover has an opaque reading surface`,
+      JSON.stringify(workbenchSwitchPopoverStyle),
+    );
+    push(
+      (await workbenchSwitchPopover.locator('[data-slot="card"]').count()) === 0,
+      `${viewportName} assistant workbench switch popover avoids nested card surfaces`,
+    );
+    push(
+      (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-switch-list="true"]').count()) === 1 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-link]').count()) === 2,
+      `${viewportName} assistant workbench switch renders a two-row link list`,
+    );
+    push(
+      ((await interviewWorkbenchLink.getAttribute("href")) ?? "").endsWith("/interview") &&
+        ((await theaterWorkbenchLink.getAttribute("href")) ?? "").endsWith("/theater"),
+      `${viewportName} assistant workbench switch keeps interview and theater routes`,
+    );
+    await page.screenshot({
+      path: resolve(screenshotDir, `assistant-workbench-switch-${viewportName}.png`),
+      fullPage: true,
+    });
+    await page.keyboard.press("Escape");
+    await workbenchSwitchPopover.waitFor({ state: "hidden", timeout: 10000 });
+    push(
+      (await panel.getAttribute("data-global-assistant-panel-state")) === "open",
+      `${viewportName} assistant workbench switch escape keeps the workbench open`,
+    );
+
     const tabRail = page.locator('[data-global-assistant-tab-rail-card-free="true"]');
     await tabRail.waitFor({ state: "visible", timeout: 10000 });
     const tabRailClass = (await tabRail.getAttribute("class")) ?? "";
@@ -529,9 +588,20 @@ function assertAssistantSourceGuards() {
       globalAssistantSource.includes('data-global-assistant-mobile-backdrop-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-history-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-suggestions-popover-card-free="true"') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-switch-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-tab-rail-card-free="true"') &&
-      globalAssistantSource.includes('[data-global-assistant-heat-popover="true"]'),
+      globalAssistantSource.includes('[data-global-assistant-heat-popover="true"]') &&
+      globalAssistantSource.includes('[data-global-assistant-workbench-switch-popover="true"]'),
     "global assistant keeps card-free overlay, popover, and tab rail markers",
+  );
+
+  push(
+    globalAssistantSource.includes('data-global-assistant-workbench-switch-trigger="true"') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-switch-list="true"') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-link={id}') &&
+      globalAssistantSource.includes('href: "/interview"') &&
+      globalAssistantSource.includes('href: "/theater"'),
+    "global assistant exposes card-free AI workbench switch links",
   );
 
   const insightsSource = readFileSync("src/components/assistant/assistant-insights.tsx", "utf8");
