@@ -1892,9 +1892,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
             redLineToolbarClass.includes("border-y") &&
             redLineToolbarClass.includes("bg-background") &&
             (await redLineToolbar.locator('[data-route-b-red-line-toolbar-action]').count()) === 2 &&
+            (await redLineToolbar.locator('[data-route-b-red-line-boundary-proof-trigger="true"]').count()) === 1 &&
             !/rounded-(lg|xl|2xl)|shadow-/.test(redLineToolbarClass),
-          `${viewportName} red-line read/save controls collapse into icon rail`,
+          `${viewportName} red-line read/save and boundary proof controls collapse into icon rail`,
           redLineToolbarClass,
+        );
+        push(
+          (await redLineBrowser.locator('[data-route-b-red-line-boundary-proof="true"]').count()) === 0,
+          `${viewportName} red-line browser hides workflow proof until boundary popover opens`,
         );
         await Promise.all([
           page.waitForResponse((response) => response.url().includes("/red-line-actions") && response.status() === 200, {
@@ -1903,6 +1908,65 @@ async function assertStageViewport(browser, viewportName, viewport) {
           redLineToolbar.locator('[data-route-b-red-line-toolbar-action="read"]').click(),
         ]);
         push(true, `${viewportName} red-line read action loads seeded action states`);
+        push(
+          (await redLineBrowser.locator('[data-route-b-red-line-boundary-proof="true"]').count()) === 0,
+          `${viewportName} red-line browser keeps workflow proof hidden after read`,
+        );
+        await redLineToolbar.locator('[data-route-b-red-line-boundary-proof-trigger="true"]').click();
+        const redLineBoundaryPopover = page.locator('[data-route-b-red-line-boundary-proof-popover="true"]');
+        await redLineBoundaryPopover.waitFor({ state: "visible", timeout: 10000 });
+        const redLineBoundaryPopoverClass = (await redLineBoundaryPopover.getAttribute("class")) ?? "";
+        push(
+          (await redLineBoundaryPopover.getAttribute("data-route-b-red-line-boundary-proof-popover-card-free")) === "true" &&
+            redLineBoundaryPopoverClass.includes("rounded-none") &&
+            redLineBoundaryPopoverClass.includes("shadow-none") &&
+            !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(redLineBoundaryPopoverClass),
+          `${viewportName} red-line boundary proof popover is card-free`,
+          redLineBoundaryPopoverClass,
+        );
+        const redLineBoundaryProof = redLineBoundaryPopover.locator('[data-route-b-red-line-boundary-proof="true"]');
+        const redLineBoundaryText = await redLineBoundaryProof.innerText({ timeout: 10000 });
+        const redLineRecordCount = Number(metricLineValue(redLineBoundaryText, "Persisted record count"));
+        const redLineLatestUpdated = metricLineValue(redLineBoundaryText, "Latest updated");
+        push(
+          [
+            "Workflow",
+            "Current persistence",
+            "Persisted record count",
+            "Latest updated",
+            "Provider call",
+            "AiUsageLog",
+            "Auto block",
+            "Formal finding",
+          ].every((label) => redLineBoundaryText.includes(label)),
+          `${viewportName} red-line boundary proof popover preserves workflow fields`,
+        );
+        push(
+          metricLineValue(redLineBoundaryText, "Workflow") === "route-b-severe-red-line-action-workflow" &&
+            metricLineValue(redLineBoundaryText, "Current persistence") === "owner-scoped-scene-state" &&
+            Number.isFinite(redLineRecordCount) &&
+            redLineRecordCount >= 2 &&
+            redLineLatestUpdated !== "not-loaded" &&
+            /^\d{4}-\d{2}-\d{2}T/.test(redLineLatestUpdated) &&
+            metricLineValue(redLineBoundaryText, "Provider call") === "false" &&
+            metricLineValue(redLineBoundaryText, "AiUsageLog") === "false" &&
+            metricLineValue(redLineBoundaryText, "Auto block") === "false" &&
+            metricLineValue(redLineBoundaryText, "Formal finding") === "false",
+          `${viewportName} red-line boundary proof popover preserves seeded persistence and no-provider values`,
+          redLineBoundaryText,
+        );
+        push(
+          (await redLineBoundaryPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
+            !(await hasElementHorizontalOverflow(redLineBoundaryPopover)),
+          `${viewportName} red-line boundary proof popover avoids card chrome and overflow`,
+        );
+        await clearPointerState(page);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-red-line-boundary-proof-popover-${viewportName}.png`),
+          fullPage: true,
+        });
+        await redLineToolbar.locator('[data-route-b-red-line-boundary-proof-trigger="true"]').click();
+        await redLineBoundaryPopover.waitFor({ state: "hidden", timeout: 10000 });
         const redLineRuleTrigger = redLineBrowser.locator('[data-route-b-red-line-rule-selector-trigger="true"]');
         await redLineRuleTrigger.waitFor({ state: "visible", timeout: 10000 });
         const redLineRuleTriggerText = await redLineRuleTrigger.innerText({ timeout: 10000 });
@@ -2060,10 +2124,26 @@ async function assertStageViewport(browser, viewportName, viewport) {
           await actionPopover.getByRole("button").click();
           const actionPopoverContent = page.locator('[data-route-b-red-line-action-popover-content="true"]');
           await actionPopoverContent.waitFor({ state: "visible", timeout: 10000 });
-          push(await actionPopoverContent.isVisible(), `${viewportName} red-line action popover opens scoped controls`);
+          const actionPopoverContentClass = (await actionPopoverContent.getAttribute("class")) ?? "";
           push(
-            (await actionPopoverContent.locator("button[aria-pressed]").count()) > 0,
-            `${viewportName} red-line action popover exposes pressed choices`,
+            (await actionPopoverContent.getAttribute("data-route-b-red-line-action-popover-content-card-free")) === "true" &&
+              actionPopoverContentClass.includes("rounded-none") &&
+              actionPopoverContentClass.includes("shadow-none") &&
+              !/rounded-(md|lg|xl|2xl|full)|bg-card/.test(actionPopoverContentClass),
+            `${viewportName} red-line action popover opens card-free scoped controls`,
+            actionPopoverContentClass,
+          );
+          const actionRows = actionPopoverContent.locator('[data-route-b-red-line-action-row-list="true"]');
+          const actionRowsClass = (await actionRows.getAttribute("class")) ?? "";
+          push(
+            (await actionRows.getAttribute("data-route-b-red-line-action-row-list-card-free")) === "true" &&
+              (await actionRows.getAttribute("data-route-b-red-line-action-row-list-surface")) === "popover-row-list" &&
+              actionRowsClass.includes("divide-y") &&
+              actionRowsClass.includes("border-y") &&
+              (await actionRows.locator('[data-route-b-red-line-action-row="true"][aria-pressed]').count()) > 0 &&
+              !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-card/.test(actionRowsClass),
+            `${viewportName} red-line action popover exposes pressed choices as a flat row list`,
+            actionRowsClass,
           );
           push(!(await hasHorizontalOverflow(page)), `${viewportName} red-line browser first rule view has no horizontal overflow`);
           await clearPointerState(page);
@@ -2681,6 +2761,15 @@ function includesMetricValue(text, label, value) {
 
   const metricWindow = normalized.slice(Math.max(0, labelIndex - 32), labelIndex + label.length + 48);
   return metricWindow.includes(String(value));
+}
+
+function metricLineValue(text, label) {
+  const lines = text
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const labelIndex = lines.indexOf(label);
+  return labelIndex === -1 ? "" : (lines[labelIndex + 1] ?? "");
 }
 
 async function assertStageWorkspaceSurface(page, viewportName) {

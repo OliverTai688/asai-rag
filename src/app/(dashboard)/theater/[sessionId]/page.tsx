@@ -1839,6 +1839,44 @@ function RouteBSevereRedLineWarningPanel({
               </TooltipTrigger>
               <TooltipContent>保存狀態</TooltipContent>
             </Tooltip>
+            <Popover>
+              <PopoverTrigger
+                type="button"
+                aria-label="Route B red-line workflow boundary proof"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-route-b-red-line-boundary-proof-trigger="true"
+              >
+                <Info className="h-4 w-4" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-red-line-boundary-proof-popover="true"
+                data-route-b-red-line-boundary-proof-popover-card-free="true"
+              >
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Workflow Boundary
+                    </p>
+                    <h4 className="mt-1 text-sm font-semibold text-ink">紅線處置邊界</h4>
+                  </div>
+                  <div
+                    className="grid gap-2 text-xs text-muted-foreground"
+                    data-route-b-red-line-boundary-proof="true"
+                  >
+                    <ContextLine label="Workflow" value={actionWorkflow.actionId} />
+                    <ContextLine label="Current persistence" value={actionWorkflow.persistenceEnvelope.currentPersistence} />
+                    <ContextLine label="Persisted record count" value={String(actionPersistence?.recordCount ?? 0)} />
+                    <ContextLine label="Latest updated" value={persistedAt ?? "not-loaded"} />
+                    <ContextLine label="Provider call" value={String(warningPreview.providerBoundary.providerCallAttempted)} />
+                    <ContextLine label="AiUsageLog" value={String(warningPreview.providerBoundary.aiUsageLogWritten)} />
+                    <ContextLine label="Auto block" value={String(!warningPreview.displayRules.doNotBlockConversationAutomatically)} />
+                    <ContextLine label="Formal finding" value={String(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)} />
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 
@@ -2028,8 +2066,9 @@ function RouteBSevereRedLineWarningPanel({
                       </PopoverTrigger>
                       <PopoverContent
                         align="end"
-                        className="max-h-[min(70vh,520px)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto border border-hairline bg-popover p-3 shadow-none"
+                        className="max-h-[min(70vh,520px)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
                         data-route-b-red-line-action-popover-content="true"
+                        data-route-b-red-line-action-popover-content-card-free="true"
                       >
                         <div className="space-y-3">
                           <div>
@@ -2038,7 +2077,13 @@ function RouteBSevereRedLineWarningPanel({
                             </p>
                             <h4 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h4>
                           </div>
-                          <div className="divide-y divide-hairline border-y border-hairline" aria-label="Route B 紅線處置狀態">
+                          <div
+                            className="divide-y divide-hairline border-y border-hairline"
+                            aria-label="Route B 紅線處置狀態"
+                            data-route-b-red-line-action-row-list="true"
+                            data-route-b-red-line-action-row-list-card-free="true"
+                            data-route-b-red-line-action-row-list-surface="popover-row-list"
+                          >
                             {selectedActionCard.options.map((option) => (
                               <button
                                 key={`${selectedWarning.id}-${option.state}`}
@@ -2052,6 +2097,7 @@ function RouteBSevereRedLineWarningPanel({
                                     ? "bg-ink text-paper"
                                     : "bg-paper text-muted-foreground hover:bg-muted/40 hover:text-ink",
                                 )}
+                                data-route-b-red-line-action-row="true"
                               >
                                 <span className="block text-xs font-semibold">{option.label}</span>
                                 <span className="mt-1 block text-[11px] leading-5 opacity-80">{option.summary}</span>
@@ -2073,16 +2119,6 @@ function RouteBSevereRedLineWarningPanel({
           </p>
         )}
 
-        <div className="grid gap-2 text-sm text-muted-foreground">
-          <ContextLine label="Workflow" value={actionWorkflow.actionId} />
-          <ContextLine label="Current persistence" value={actionWorkflow.persistenceEnvelope.currentPersistence} />
-          <ContextLine label="Persisted record count" value={String(actionPersistence?.recordCount ?? 0)} />
-          <ContextLine label="Latest updated" value={persistedAt ?? "not-loaded"} />
-          <ContextLine label="Provider call" value={String(warningPreview.providerBoundary.providerCallAttempted)} />
-          <ContextLine label="AiUsageLog" value={String(warningPreview.providerBoundary.aiUsageLogWritten)} />
-          <ContextLine label="Auto block" value={String(!warningPreview.displayRules.doNotBlockConversationAutomatically)} />
-          <ContextLine label="Formal finding" value={String(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)} />
-        </div>
     </div>
   );
 }
