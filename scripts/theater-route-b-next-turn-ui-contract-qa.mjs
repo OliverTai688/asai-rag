@@ -98,6 +98,38 @@ check(
     source.includes("setPendingAppendUsageLogId(payload.usageLogId)"),
   "UI tracks provider candidate wait/ready state before append",
 );
+const nextTurnPanelSlice = sliceBetween(
+  source,
+  "function RouteBNextTurnPreviewPanel",
+  "function RouteBNextTurnMeetingSignalRuntimeGroundingPanel",
+);
+const nextTurnProviderSlice = sliceBetween(
+  nextTurnPanelSlice,
+  'data-route-b-next-turn-provider-view="true"',
+  '{selectedView.id === "guard"',
+);
+check(Boolean(nextTurnProviderSlice), "next-turn provider view slice is inspectable");
+check(
+  nextTurnProviderSlice.includes('data-route-b-next-turn-provider-command-rail="true"') &&
+    nextTurnProviderSlice.includes('data-route-b-next-turn-provider-command-rail-card-free="true"') &&
+    nextTurnProviderSlice.includes("data-route-b-next-turn-provider-status={providerCandidateStatus}") &&
+    nextTurnProviderSlice.includes("data-route-b-next-turn-provider-append-ready={String(canConfirmAppend)}"),
+  "next-turn provider view uses command rail state markers",
+);
+check(
+  nextTurnProviderSlice.includes('data-route-b-next-turn-provider-action="generate"') &&
+    nextTurnProviderSlice.includes('data-route-b-next-turn-provider-action="append"') &&
+    nextTurnProviderSlice.includes('data-route-b-next-turn-provider-proof-trigger="true"') &&
+    nextTurnProviderSlice.includes('data-route-b-next-turn-provider-proof-popover="true"') &&
+    nextTurnProviderSlice.includes('data-route-b-next-turn-provider-proof-card-free="true"'),
+  "next-turn provider view collapses generate/append/proof controls into icon rail",
+);
+check(
+  !nextTurnProviderSlice.includes("grid gap-2 sm:grid-cols-2") &&
+    !nextTurnProviderSlice.includes('variant="mono"') &&
+    !nextTurnProviderSlice.includes('variant="outline"'),
+  "next-turn provider view removes old two-button grid",
+);
 check(
   source.includes("/append-candidate") &&
     source.includes("confirmedByAdvisor: true") &&

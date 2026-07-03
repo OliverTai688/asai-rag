@@ -3953,48 +3953,130 @@ function RouteBNextTurnPreviewPanel({
             ) : null}
 
             {selectedView.id === "provider" ? (
-              <div className="space-y-3">
-                <div className="grid gap-2 border-y border-hairline py-3 text-sm text-muted-foreground">
-                  <ContextLine label="Call attempted" value={String(draft.providerBoundary.providerCallAttempted)} />
-                  <ContextLine label="AiUsageLog" value={String(draft.providerBoundary.aiUsageLogWritten)} />
-                  <ContextLine label="Raw provider" value={String(draft.providerBoundary.storesRawProviderPayload)} />
-                  <ContextLine label="Private dialog" value={String(draft.privacyProof.directPrivateDialogReturned)} />
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Button
-                    type="button"
-                    variant="mono"
-                    className="rounded-full"
-                    disabled={!canGenerateProviderCandidate}
-                    aria-disabled={!canGenerateProviderCandidate}
-                    onClick={() => void onGenerateProviderCandidate()}
+              <div
+                className="space-y-3"
+                data-route-b-next-turn-provider-view="true"
+                data-route-b-next-turn-provider-view-card-free="true"
+                data-route-b-next-turn-provider-status={providerCandidateStatus}
+                data-route-b-next-turn-provider-append-ready={String(canConfirmAppend)}
+              >
+                <div
+                  className="flex items-start justify-between gap-3 border-y border-hairline py-2"
+                  data-route-b-next-turn-provider-command-rail="true"
+                  data-route-b-next-turn-provider-command-rail-card-free="true"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Provider Candidate
+                    </p>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      success `AiUsageLog` 後才可寫入舞台，append 本身不呼叫 provider。
+                    </p>
+                  </div>
+                  <div
+                    className="flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+                    data-route-b-next-turn-provider-actions="icon-rail"
                   >
-                    {isGeneratingProviderCandidate ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                    {isGeneratingProviderCandidate ? "產生中" : appendCandidate ? "重新產生候選" : "產生角色候選"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="rounded-full"
-                    disabled={!canConfirmAppend || isAppending}
-                    aria-disabled={!canConfirmAppend || isAppending}
-                    onClick={() => {
-                      if (!appendCandidate || !appendUsageLogId) return;
-                      void onConfirmAppend(appendCandidate, appendUsageLogId);
-                    }}
-                  >
-                    {isAppending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                    確認並寫入回合
-                  </Button>
+                    <Tooltip>
+                      <TooltipTrigger
+                        type="button"
+                        disabled={!canGenerateProviderCandidate}
+                        aria-disabled={!canGenerateProviderCandidate}
+                        aria-label={appendCandidate ? "重新產生 Route B 角色候選" : "產生 Route B 角色候選"}
+                        onClick={() => void onGenerateProviderCandidate()}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                        data-route-b-next-turn-provider-action="generate"
+                      >
+                        {isGeneratingProviderCandidate ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                      </TooltipTrigger>
+                      <TooltipContent>{isGeneratingProviderCandidate ? "產生中" : appendCandidate ? "重新產生候選" : "產生候選"}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger
+                        type="button"
+                        disabled={!canConfirmAppend || isAppending}
+                        aria-disabled={!canConfirmAppend || isAppending}
+                        aria-label="確認並寫入 Route B 回合"
+                        onClick={() => {
+                          if (!appendCandidate || !appendUsageLogId) return;
+                          void onConfirmAppend(appendCandidate, appendUsageLogId);
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                        data-route-b-next-turn-provider-action="append"
+                      >
+                        {isAppending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                      </TooltipTrigger>
+                      <TooltipContent>確認寫入</TooltipContent>
+                    </Tooltip>
+                    <Popover>
+                      <PopoverTrigger
+                        type="button"
+                        aria-label="Route B provider proof"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        data-route-b-next-turn-provider-proof-trigger="true"
+                      >
+                        <Info className="h-4 w-4" />
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                        data-route-b-next-turn-provider-proof-popover="true"
+                        data-route-b-next-turn-provider-proof-card-free="true"
+                      >
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                              Provider Proof
+                            </p>
+                            <h4 className="mt-1 text-sm font-semibold text-ink">候選寫入邊界</h4>
+                          </div>
+                          <div className="grid gap-2 text-xs text-muted-foreground">
+                            <ContextLine label="Call attempted" value={String(draft.providerBoundary.providerCallAttempted)} />
+                            <ContextLine label="AiUsageLog" value={String(draft.providerBoundary.aiUsageLogWritten)} />
+                            <ContextLine label="requiresAdvisorConfirmation" value={String(appendCandidate?.requiresAdvisorConfirmation ?? true)} />
+                            <ContextLine
+                              label="storesRawProviderPayload"
+                              value={String(appendCandidate?.storesRawProviderPayload ?? draft.providerBoundary.storesRawProviderPayload)}
+                            />
+                            <ContextLine
+                              label="writesConfirmedCrmFact"
+                              value={String(appendCandidate?.writesConfirmedCrmFact ?? draft.persistenceEnvelope.writesConfirmedCrmFact)}
+                            />
+                            <ContextLine label="Private dialog" value={String(draft.privacyProof.directPrivateDialogReturned)} />
+                          </div>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                 </div>
-                <p className="text-xs leading-5 text-muted-foreground">
-                  Provider candidate 必須已寫入 success `AiUsageLog` 並附 usageLogId；append 本身不呼叫 provider、不儲存 raw provider payload、不寫 CRM confirmed fact。
-                </p>
+
                 {appendUsageLogId && appendCandidate ? (
-                  <p className="border-y border-hairline py-2 text-xs leading-5 text-muted-foreground">
-                    usageLogId 已取得；requiresAdvisorConfirmation={String(appendCandidate.requiresAdvisorConfirmation)}・storesRawProviderPayload={String(appendCandidate.storesRawProviderPayload)}
+                  <div
+                    className="border-y border-hairline py-2"
+                    data-route-b-next-turn-provider-candidate-preview="true"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Candidate Ready
+                    </p>
+                    <RouteBInlineMetricRail
+                      ariaLabel="Route B provider candidate append proof"
+                      className="mt-2"
+                      metrics={[
+                        { label: "usageLogId", value: "present" },
+                        { label: "requiresConfirmation", value: String(appendCandidate.requiresAdvisorConfirmation) },
+                        { label: "rawProvider", value: String(appendCandidate.storesRawProviderPayload) },
+                        { label: "CRM fact", value: String(appendCandidate.writesConfirmedCrmFact) },
+                      ]}
+                    />
+                  </div>
+                ) : (
+                  <p
+                    className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground"
+                    data-route-b-next-turn-provider-candidate-empty="true"
+                  >
+                    尚無候選；先確認 draft 與 guard，再用工具列執行 provider proof。
                   </p>
-                ) : null}
+                )}
                 {providerCandidateStatus === "error" ? (
                   <p className="border-y border-hairline py-2 text-xs leading-5 text-muted-foreground">
                     {providerCandidateError ?? "Route B provider candidate generation failed."}

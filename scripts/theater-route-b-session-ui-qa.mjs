@@ -198,6 +198,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
     },
   });
   const page = await context.newPage();
+  let providerCandidateRequestCount = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/next-turn/provider-candidate")) {
+      providerCandidateRequestCount += 1;
+    }
+  });
   bindConsoleErrors(page);
 
   try {
@@ -606,6 +612,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} next-turn browser shell is a card-free band`,
       nextTurnBrowserClass,
     );
+    const nextTurnRefresh = nextTurnBrowser.getByRole("button", { name: "讀取 Route B 下一回合預覽" });
+    await Promise.all([
+      page.waitForResponse((response) => response.url().includes("/next-turn") && !response.url().includes("/provider-candidate"), {
+        timeout: 30000,
+      }),
+      nextTurnRefresh.click(),
+    ]);
+    await nextTurnBrowser.getByText("generatedTextAllowed=", { exact: false }).waitFor({ state: "visible", timeout: 10000 });
     let nextTurnTabCount = 0;
     for (const nextTurnLabel of ["預覽", "來源", "Provider", "Guard"]) {
       const nextTurnTab = nextTurnBrowser.getByRole("tab", { name: nextTurnLabel });
@@ -632,15 +646,104 @@ async function assertStageViewport(browser, viewportName, viewport) {
               runtimeGroundingPanelCount,
           `${viewportName} next-turn runtime grounding panels use card-free rows`,
         );
+        const runtimePanelClasses = await runtimeGroundingPanels.evaluateAll((nodes) =>
+          nodes.map((node) => node.getAttribute("class") ?? ""),
+        );
+        const runtimeRowClasses = await nextTurnSourceView
+          .locator('[data-route-b-next-turn-runtime-row-card-free="true"]')
+          .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("class") ?? ""));
         push(
-          (await nextTurnSourceView.locator('[class*="rounded-md"][class*="border"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) ===
-            0,
+          [...runtimePanelClasses, ...runtimeRowClasses].every((className) => !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(className)) &&
+            (await nextTurnSourceView.locator('[data-slot="card"]').count()) === 0,
           `${viewportName} next-turn runtime source view avoids mini-card shells`,
+          [...runtimePanelClasses, ...runtimeRowClasses].join(" | "),
         );
         push(
           !(await hasElementHorizontalOverflow(nextTurnSourceView)),
           `${viewportName} next-turn runtime source view has no internal horizontal overflow`,
         );
+      }
+      if (nextTurnLabel === "Provider") {
+        const nextTurnProviderView = nextTurnBrowser.locator('[data-route-b-next-turn-provider-view="true"]');
+        await nextTurnProviderView.waitFor({ state: "visible", timeout: 10000 });
+        const nextTurnProviderCommandRail = nextTurnProviderView.locator(
+          '[data-route-b-next-turn-provider-command-rail="true"]',
+        );
+        const nextTurnProviderCommandRailClass = (await nextTurnProviderCommandRail.getAttribute("class")) ?? "";
+        const nextTurnProviderActions = nextTurnProviderView.locator(
+          '[data-route-b-next-turn-provider-actions="icon-rail"]',
+        );
+        const nextTurnProviderActionsClass = (await nextTurnProviderActions.getAttribute("class")) ?? "";
+        const nextTurnProviderText = await nextTurnProviderView.innerText({ timeout: 10000 });
+        push(
+          (await nextTurnProviderView.getAttribute("data-route-b-next-turn-provider-view-card-free")) === "true" &&
+            (await nextTurnProviderView.locator('[data-slot="card"]').count()) === 0,
+          `${viewportName} next-turn provider view declares card-free surface`,
+        );
+        push(
+          (await nextTurnProviderCommandRail.getAttribute("data-route-b-next-turn-provider-command-rail-card-free")) === "true" &&
+            nextTurnProviderCommandRailClass.includes("border-y") &&
+            !/rounded-(lg|xl|2xl)|shadow-/.test(nextTurnProviderCommandRailClass),
+          `${viewportName} next-turn provider command rail is flat`,
+          nextTurnProviderCommandRailClass,
+        );
+        push(
+          nextTurnProviderActionsClass.includes("border-y") &&
+            nextTurnProviderActionsClass.includes("bg-background") &&
+            (await nextTurnProviderActions.locator('[data-route-b-next-turn-provider-action]').count()) === 2 &&
+            (await nextTurnProviderActions.getByRole("button", { name: /Route B 角色候選/ }).count()) === 1 &&
+            (await nextTurnProviderActions.getByRole("button", { name: "確認並寫入 Route B 回合" }).count()) === 1,
+          `${viewportName} next-turn provider candidate controls collapse into icon rail`,
+          nextTurnProviderActionsClass,
+        );
+        push(
+          (await nextTurnProviderView.getAttribute("data-route-b-next-turn-provider-status")) === "idle" &&
+            (await nextTurnProviderView.getAttribute("data-route-b-next-turn-provider-append-ready")) === "false",
+          `${viewportName} next-turn provider view exposes idle/append-ready state markers`,
+        );
+        push(
+          (await nextTurnProviderView.locator('[data-route-b-next-turn-provider-candidate-empty="true"], [data-route-b-next-turn-provider-candidate-preview="true"]').count()) ===
+            1,
+          `${viewportName} next-turn provider candidate state renders as one flow row`,
+        );
+        push(
+          !nextTurnProviderText.includes("產生角色候選") && !nextTurnProviderText.includes("確認並寫入回合"),
+          `${viewportName} next-turn provider view removes large text CTAs`,
+          nextTurnProviderText,
+        );
+        push(
+          (await nextTurnProviderView.locator('[class*="rounded-lg"][class*="border"], [class*="rounded-xl"], [data-slot="card"]').count()) ===
+            0,
+          `${viewportName} next-turn provider view avoids card-like shells`,
+        );
+        await nextTurnProviderView.getByRole("button", { name: "Route B provider proof" }).click();
+        const nextTurnProviderProof = page.locator('[data-route-b-next-turn-provider-proof-popover="true"]');
+        await nextTurnProviderProof.waitFor({ state: "visible", timeout: 10000 });
+        const nextTurnProviderProofText = await nextTurnProviderProof.innerText({ timeout: 10000 });
+        const nextTurnProviderProofClass = (await nextTurnProviderProof.getAttribute("class")) ?? "";
+        push(
+          (await nextTurnProviderProof.getAttribute("data-route-b-next-turn-provider-proof-card-free")) === "true" &&
+            nextTurnProviderProofClass.includes("rounded-none") &&
+            nextTurnProviderProofClass.includes("shadow-none"),
+          `${viewportName} next-turn provider proof popover is card-free`,
+          nextTurnProviderProofClass,
+        );
+        push(
+          /AiUsageLog\s+false/.test(nextTurnProviderProofText) &&
+            /requiresAdvisorConfirmation\s+true/.test(nextTurnProviderProofText) &&
+            /storesRawProviderPayload\s+false/.test(nextTurnProviderProofText) &&
+            /writesConfirmedCrmFact\s+false/.test(nextTurnProviderProofText),
+          `${viewportName} next-turn provider proof popover exposes guarded append boundary`,
+          nextTurnProviderProofText,
+        );
+        await clearPointerState(page);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-next-turn-provider-proof-${viewportName}.png`),
+          fullPage: true,
+        });
+        await nextTurnProviderView.getByRole("button", { name: "Route B provider proof" }).click();
+        await nextTurnProviderProof.waitFor({ state: "hidden", timeout: 10000 });
+        push(providerCandidateRequestCount === 0, `${viewportName} next-turn provider QA does not call provider-candidate endpoint`);
       }
       push(!(await hasHorizontalOverflow(page)), `${viewportName} next-turn browser ${nextTurnLabel} view has no horizontal overflow`);
     }
