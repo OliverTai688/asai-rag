@@ -573,25 +573,65 @@ function TheaterListContent() {
                 </div>
 
                 <div
-                  className="rounded-xl border border-hairline bg-background p-4"
+                  className="border-y border-hairline bg-background py-3"
                   data-theater-source-panel={selectedBuildMode.value}
                   data-theater-build-mode-summary={selectedBuildMode.value}
+                  data-theater-build-mode-summary-card-free="true"
+                  data-theater-build-mode-summary-surface="inline-rail"
                 >
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-paper">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-ink text-paper">
                       {selectedBuildMode.icon}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-semibold text-ink">{selectedBuildMode.label}</p>
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-ink">{selectedBuildMode.label}</p>
                         {selectedBuildMode.value === "interview" && hasMaterial ? (
-                          <Badge variant="outline" className="rounded-full">
+                          <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
+                            <span className="h-1.5 w-1.5 rounded-full bg-ink" />
                             已有素材
-                          </Badge>
+                          </span>
                         ) : null}
                       </div>
-                      <p className="mt-1 text-sm leading-6 text-muted-foreground">{selectedBuildMode.summary}</p>
                     </div>
+                    <Popover>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <PopoverTrigger
+                              aria-label="查看建場方式說明"
+                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              data-theater-build-mode-summary-trigger="true"
+                            />
+                          }
+                        >
+                          <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">查看建場方式說明</TooltipContent>
+                      </Tooltip>
+                      <PopoverContent
+                        align="end"
+                        side="bottom"
+                        className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                        data-theater-build-mode-summary-popover="true"
+                        data-theater-build-mode-summary-popover-card-free="true"
+                      >
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                          Build mode
+                        </p>
+                        <div className="mt-3 border-y border-hairline py-3">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+                              {selectedBuildMode.icon}
+                            </span>
+                            <p className="text-sm font-semibold text-foreground">{selectedBuildMode.label}</p>
+                          </div>
+                          <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
+                            {selectedBuildMode.summary}
+                          </p>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 </div>
 

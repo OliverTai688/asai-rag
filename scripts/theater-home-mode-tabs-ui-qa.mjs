@@ -89,6 +89,7 @@ async function assertViewport(viewport) {
       (await summary.getAttribute("data-theater-build-mode-summary")) === "outline",
       `${viewport.name} theater home defaults to outline mode`,
     );
+    await assertBuildModeSummary(summary, page, viewport.name, "outline");
 
     await modeTabs.getByRole("tab", { name: "帶客戶資料建場" }).click();
     push(
@@ -103,18 +104,21 @@ async function assertViewport(viewport) {
       (await modeTabs.getByRole("tab", { selected: true }).getAttribute("data-theater-build-mode-tab")) === "client",
       `${viewport.name} client build tab becomes selected`,
     );
+    await assertBuildModeSummary(summary, page, viewport.name, "client");
 
     await modeTabs.getByRole("tab", { name: "從既有訪談轉入" }).click();
     push(
       (await summary.getAttribute("data-theater-build-mode-summary")) === "interview",
       `${viewport.name} interview tab updates focused summary`,
     );
+    await assertBuildModeSummary(summary, page, viewport.name, "interview");
 
     await modeTabs.getByRole("tab", { name: "用劇場訪綱建場" }).click();
     push(
       (await summary.getAttribute("data-theater-build-mode-summary")) === "outline",
       `${viewport.name} outline tab restores focused summary`,
     );
+    await assertBuildModeSummary(summary, page, viewport.name, "outline", { capture: true });
     await page.screenshot({
       path: resolve(screenshotDir, `theater-home-mode-tabs-${viewport.name}.png`),
       fullPage: true,
@@ -163,6 +167,63 @@ async function assertViewport(viewport) {
   } finally {
     await context.close();
   }
+}
+
+async function assertBuildModeSummary(summary, page, viewportName, mode, options = {}) {
+  await summary.waitFor({ state: "visible", timeout: 10000 });
+  const className = (await summary.getAttribute("class")) ?? "";
+  push(
+    (await summary.getAttribute("data-theater-build-mode-summary-card-free")) === "true" &&
+      (await summary.getAttribute("data-theater-build-mode-summary-surface")) === "inline-rail" &&
+      className.includes("border-y") &&
+      !className.includes("rounded-xl") &&
+      (await summary.locator('[data-slot="card"]').count()) === 0,
+    `${viewportName} ${mode} build-mode summary is an inline card-free rail`,
+    className,
+  );
+
+  const trigger = summary.locator('[data-theater-build-mode-summary-trigger="true"]');
+  await trigger.waitFor({ state: "visible", timeout: 10000 });
+  push(
+    (await trigger.getAttribute("aria-label")) === "查看建場方式說明",
+    `${viewportName} ${mode} build-mode details are behind an icon label`,
+  );
+  await trigger.click();
+
+  const popover = page.locator('[data-theater-build-mode-summary-popover="true"]');
+  await popover.waitFor({ state: "visible", timeout: 10000 });
+  await page.waitForFunction(() => {
+    const node = document.querySelector('[data-theater-build-mode-summary-popover="true"]');
+    if (!(node instanceof HTMLElement)) return false;
+    return Number(getComputedStyle(node).opacity) >= 0.99;
+  }, null, { timeout: 10000 });
+
+  const popoverClassName = (await popover.getAttribute("class")) ?? "";
+  const popoverShadow = await popover.evaluate((node) => getComputedStyle(node).boxShadow);
+  push(
+    (await popover.getAttribute("data-theater-build-mode-summary-popover-card-free")) === "true" &&
+      popoverClassName.includes("rounded-none") &&
+      popoverClassName.includes("shadow-none") &&
+      popoverClassName.includes("ring-0") &&
+      (await popover.locator('[data-slot="card"]').count()) === 0 &&
+      hasOnlyZeroBoxShadow(popoverShadow),
+    `${viewportName} ${mode} build-mode summary popover is card-free`,
+    `${popoverClassName} shadow=${popoverShadow}`,
+  );
+  push(
+    (await popover.innerText()).length > 20,
+    `${viewportName} ${mode} build-mode summary popover keeps explanatory copy`,
+  );
+
+  if (options.capture) {
+    await page.screenshot({
+      path: resolve(screenshotDir, `theater-home-mode-summary-popover-${viewportName}.png`),
+      fullPage: true,
+    });
+  }
+
+  await page.keyboard.press("Escape");
+  await popover.waitFor({ state: "hidden", timeout: 10000 });
 }
 
 async function assertHeaderActions(page, viewportName) {
@@ -332,6 +393,12 @@ async function hasHorizontalOverflow(page) {
 
 async function hasElementHorizontalOverflow(locator) {
   return locator.evaluate((element) => element.scrollWidth > element.clientWidth + 1);
+}
+
+function hasOnlyZeroBoxShadow(value) {
+  if (!value || value === "none") return true;
+  const normalized = value.replace(/\s+/g, " ").toLowerCase();
+  return !/(^|[\s,])-?\d*\.?\d+(?:px|rem|em)/.test(normalized.replace(/0(?:px|rem|em)/g, "0"));
 }
 
 function push(condition, label, detail = "") {
