@@ -784,51 +784,98 @@ async function assertStageViewport(browser, viewportName, viewport) {
       if (nextTurnLabel === "來源") {
         const nextTurnSourceView = nextTurnBrowser.locator('[data-route-b-next-turn-view="sources"]');
         await nextTurnSourceView.waitFor({ state: "visible", timeout: 10000 });
-        const runtimeGroundingPanels = nextTurnSourceView.locator(
-          '[data-route-b-next-turn-runtime-grounding-card-free="true"]',
-        );
-        const runtimeGroundingPanelCount = await runtimeGroundingPanels.count();
         const emptyGroundingRailCount = await nextTurnSourceView
           .locator('[data-route-b-next-turn-runtime-grounding-empty-card-free="true"]')
           .count();
+        const runtimeSourceProofRail = nextTurnSourceView.locator('[data-route-b-next-turn-runtime-source-proof-rail="true"]');
+        const runtimeSourceProofRailCount = await runtimeSourceProofRail.count();
         push(
-          runtimeGroundingPanelCount >= 1 || emptyGroundingRailCount === 1,
-          `${viewportName} next-turn source view renders runtime grounding rail`,
+          runtimeSourceProofRailCount === 1 || emptyGroundingRailCount === 1,
+          `${viewportName} next-turn source view renders one runtime source proof rail`,
         );
         push(
           emptyGroundingRailCount === 1 ||
-            (await nextTurnSourceView.locator('[data-route-b-next-turn-runtime-row-card-free="true"]').count()) >=
+            (await nextTurnSourceView.locator('[data-route-b-next-turn-runtime-grounding-card-free="true"]').count()) === 0,
+          `${viewportName} next-turn source view hides runtime grounding bands until source proof popover opens`,
+        );
+        if (runtimeSourceProofRailCount === 1) {
+          await runtimeSourceProofRail.waitFor({ state: "visible", timeout: 10000 });
+          const runtimeSourceProofRailClass = (await runtimeSourceProofRail.getAttribute("class")) ?? "";
+          push(
+            (await runtimeSourceProofRail.getAttribute("data-route-b-next-turn-runtime-source-proof-rail-card-free")) === "true" &&
+              runtimeSourceProofRailClass.includes("border-y") &&
+              (await runtimeSourceProofRail.locator('[data-route-b-next-turn-runtime-source-proof-trigger="true"]').count()) === 1 &&
+              !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(runtimeSourceProofRailClass),
+            `${viewportName} next-turn runtime source proof rail is card-free`,
+            runtimeSourceProofRailClass,
+          );
+          await runtimeSourceProofRail.locator('[data-route-b-next-turn-runtime-source-proof-trigger="true"]').click();
+          const runtimeSourceProofPopover = page.locator('[data-route-b-next-turn-runtime-source-proof-popover="true"]');
+          await runtimeSourceProofPopover.waitFor({ state: "visible", timeout: 10000 });
+          const runtimeSourceProofPopoverClass = (await runtimeSourceProofPopover.getAttribute("class")) ?? "";
+          push(
+            (await runtimeSourceProofPopover.getAttribute("data-route-b-next-turn-runtime-source-proof-popover-card-free")) === "true" &&
+              runtimeSourceProofPopoverClass.includes("rounded-none") &&
+              runtimeSourceProofPopoverClass.includes("shadow-none") &&
+              !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(runtimeSourceProofPopoverClass),
+            `${viewportName} next-turn runtime source proof popover is card-free`,
+            runtimeSourceProofPopoverClass,
+          );
+          const runtimeSourceProofRowList = runtimeSourceProofPopover.locator(
+            '[data-route-b-next-turn-runtime-source-proof-row-list="true"]',
+          );
+          const runtimeSourceProofRowListClass = (await runtimeSourceProofRowList.getAttribute("class")) ?? "";
+          const runtimeGroundingPanels = runtimeSourceProofPopover.locator(
+            '[data-route-b-next-turn-runtime-grounding-card-free="true"]',
+          );
+          const runtimeGroundingPanelCount = await runtimeGroundingPanels.count();
+          push(
+            (await runtimeSourceProofRowList.getAttribute("data-route-b-next-turn-runtime-source-proof-row-list-card-free")) === "true" &&
+              (await runtimeSourceProofRowList.getAttribute("data-route-b-next-turn-runtime-source-proof-row-list-surface")) === "popover-row-list" &&
+              runtimeSourceProofRowListClass.includes("divide-y") &&
+              runtimeSourceProofRowListClass.includes("border-y") &&
+              runtimeGroundingPanelCount >= 1,
+            `${viewportName} next-turn runtime source proof popover uses one flat row list`,
+            runtimeSourceProofRowListClass,
+          );
+          push(
+            (await runtimeSourceProofPopover.locator('[data-route-b-next-turn-runtime-row-card-free="true"]').count()) >=
               runtimeGroundingPanelCount,
-          `${viewportName} next-turn runtime grounding panels use card-free rows`,
-        );
-        const runtimePanelProofs = await runtimeGroundingPanels.evaluateAll((nodes) =>
-          nodes.map((node) => ({
-            metricRailCount: node.querySelectorAll('[data-route-b-inline-metrics="true"]').length,
-            badgeOrChipCount: node.querySelectorAll('[data-slot="badge"], [class*="rounded-full"][class*="border"]').length,
-          })),
-        );
-        push(
-          emptyGroundingRailCount === 1 || runtimePanelProofs.every((proof) => proof.metricRailCount >= 2),
-          `${viewportName} next-turn runtime grounding panels expose inline metric rails`,
-          JSON.stringify(runtimePanelProofs),
-        );
-        push(
-          emptyGroundingRailCount === 1 || runtimePanelProofs.every((proof) => proof.badgeOrChipCount === 0),
-          `${viewportName} next-turn runtime grounding panels avoid badge chip chrome`,
-          JSON.stringify(runtimePanelProofs),
-        );
-        const runtimePanelClasses = await runtimeGroundingPanels.evaluateAll((nodes) =>
-          nodes.map((node) => node.getAttribute("class") ?? ""),
-        );
-        const runtimeRowClasses = await nextTurnSourceView
-          .locator('[data-route-b-next-turn-runtime-row-card-free="true"]')
-          .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("class") ?? ""));
-        push(
-          [...runtimePanelClasses, ...runtimeRowClasses].every((className) => !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(className)) &&
-            (await nextTurnSourceView.locator('[data-slot="card"]').count()) === 0,
-          `${viewportName} next-turn runtime source view avoids mini-card shells`,
-          [...runtimePanelClasses, ...runtimeRowClasses].join(" | "),
-        );
+            `${viewportName} next-turn runtime source proof popover keeps card-free rows`,
+          );
+          const runtimePanelProofs = await runtimeGroundingPanels.evaluateAll((nodes) =>
+            nodes.map((node) => ({
+              metricRailCount: node.querySelectorAll('[data-route-b-inline-metrics="true"]').length,
+              badgeOrChipCount: node.querySelectorAll('[data-slot="badge"], [class*="rounded-full"][class*="border"]').length,
+            })),
+          );
+          push(
+            runtimePanelProofs.every((proof) => proof.metricRailCount >= 2),
+            `${viewportName} next-turn runtime source proof popover exposes inline metric rails`,
+            JSON.stringify(runtimePanelProofs),
+          );
+          push(
+            runtimePanelProofs.every((proof) => proof.badgeOrChipCount === 0),
+            `${viewportName} next-turn runtime source proof popover avoids badge chip chrome`,
+            JSON.stringify(runtimePanelProofs),
+          );
+          const runtimePanelClasses = await runtimeGroundingPanels.evaluateAll((nodes) =>
+            nodes.map((node) => node.getAttribute("class") ?? ""),
+          );
+          const runtimeRowClasses = await runtimeSourceProofPopover
+            .locator('[data-route-b-next-turn-runtime-row-card-free="true"]')
+            .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("class") ?? ""));
+          push(
+            [...runtimePanelClasses, ...runtimeRowClasses].every((className) => !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(className)) &&
+              (await runtimeSourceProofPopover.locator('[data-slot="card"]').count()) === 0,
+            `${viewportName} next-turn runtime source proof popover avoids mini-card shells`,
+            [...runtimePanelClasses, ...runtimeRowClasses].join(" | "),
+          );
+          push(
+            !(await hasElementHorizontalOverflow(runtimeSourceProofPopover)),
+            `${viewportName} next-turn runtime source proof popover has no internal horizontal overflow`,
+          );
+        }
         push(
           !(await hasElementHorizontalOverflow(nextTurnSourceView)),
           `${viewportName} next-turn runtime source view has no internal horizontal overflow`,
@@ -838,6 +885,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
           path: resolve(screenshotDir, `route-b-session-stage-next-turn-sources-runtime-${viewportName}.png`),
           fullPage: true,
         });
+        if (runtimeSourceProofRailCount === 1) {
+          await runtimeSourceProofRail.locator('[data-route-b-next-turn-runtime-source-proof-trigger="true"]').dispatchEvent("click");
+          await page.locator('[data-route-b-next-turn-runtime-source-proof-popover="true"]').waitFor({ state: "hidden", timeout: 10000 });
+        }
       }
       if (nextTurnLabel === "Provider") {
         const nextTurnProviderView = nextTurnBrowser.locator('[data-route-b-next-turn-provider-view="true"]');

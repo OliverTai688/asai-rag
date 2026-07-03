@@ -4324,14 +4324,13 @@ function RouteBNextTurnPreviewPanel({
 
             {selectedView.id === "sources" ? (
               <div className="space-y-3">
-                {meetingSignalRuntimeGrounding?.usedInNextTurnRuntime ? (
-                  <RouteBNextTurnMeetingSignalRuntimeGroundingPanel grounding={meetingSignalRuntimeGrounding} />
-                ) : null}
-                {relationshipEdgeShadowRuntimeGrounding?.usedInNextTurnRuntime ? (
-                  <RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel grounding={relationshipEdgeShadowRuntimeGrounding} />
-                ) : null}
-                {familyProfileRuntimeGrounding?.usedInNextTurnRuntime ? (
-                  <RouteBNextTurnFamilyProfileRuntimeGroundingPanel grounding={familyProfileRuntimeGrounding} />
+                {runtimeSourceCount ? (
+                  <RouteBNextTurnRuntimeSourceProofRail
+                    familyProfileRuntimeGrounding={familyProfileRuntimeGrounding}
+                    meetingSignalRuntimeGrounding={meetingSignalRuntimeGrounding}
+                    relationshipEdgeShadowRuntimeGrounding={relationshipEdgeShadowRuntimeGrounding}
+                    runtimeSourceCount={runtimeSourceCount}
+                  />
                 ) : null}
                 {!runtimeSourceCount ? (
                   <p
@@ -4535,6 +4534,84 @@ function RouteBNextTurnPreviewPanel({
   );
 }
 
+function RouteBNextTurnRuntimeSourceProofRail({
+  familyProfileRuntimeGrounding,
+  meetingSignalRuntimeGrounding,
+  relationshipEdgeShadowRuntimeGrounding,
+  runtimeSourceCount,
+}: {
+  familyProfileRuntimeGrounding: RouteBFamilyProfileRuntimeGrounding | undefined;
+  meetingSignalRuntimeGrounding: RouteBMeetingSignalRuntimeGrounding | undefined;
+  relationshipEdgeShadowRuntimeGrounding: RouteBRelationshipEdgeShadowRuntimeGrounding | undefined;
+  runtimeSourceCount: number;
+}) {
+  const sourceSummary = [
+    meetingSignalRuntimeGrounding?.usedInNextTurnRuntime ? `${meetingSignalRuntimeGrounding.cardCount} signals` : null,
+    relationshipEdgeShadowRuntimeGrounding?.usedInNextTurnRuntime
+      ? `${relationshipEdgeShadowRuntimeGrounding.candidateEdgeCount} edges`
+      : null,
+    familyProfileRuntimeGrounding?.usedInNextTurnRuntime ? `${familyProfileRuntimeGrounding.fieldCount} fields` : null,
+  ].filter(Boolean).join(" / ");
+
+  return (
+    <div
+      className="flex items-center justify-between gap-3 border-y border-hairline py-2"
+      data-route-b-next-turn-runtime-source-proof-rail="true"
+      data-route-b-next-turn-runtime-source-proof-rail-card-free="true"
+    >
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          Runtime Source Proof
+        </p>
+        <p className="mt-1 truncate text-xs leading-5 text-muted-foreground">
+          {runtimeSourceCount} 組來源・{sourceSummary}
+        </p>
+      </div>
+      <Popover>
+        <PopoverTrigger
+          type="button"
+          aria-label="Route B next-turn runtime source proof"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          data-route-b-next-turn-runtime-source-proof-trigger="true"
+        >
+          <Info className="h-4 w-4" />
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="max-h-[min(75vh,620px)] w-[min(640px,calc(100vw-2rem))] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+          data-route-b-next-turn-runtime-source-proof-popover="true"
+          data-route-b-next-turn-runtime-source-proof-popover-card-free="true"
+        >
+          <div className="space-y-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Runtime Sources
+              </p>
+              <h4 className="mt-1 text-sm font-semibold text-ink">下一回合來源邊界</h4>
+            </div>
+            <div
+              className="divide-y divide-hairline border-y border-hairline"
+              data-route-b-next-turn-runtime-source-proof-row-list="true"
+              data-route-b-next-turn-runtime-source-proof-row-list-card-free="true"
+              data-route-b-next-turn-runtime-source-proof-row-list-surface="popover-row-list"
+            >
+              {meetingSignalRuntimeGrounding?.usedInNextTurnRuntime ? (
+                <RouteBNextTurnMeetingSignalRuntimeGroundingPanel grounding={meetingSignalRuntimeGrounding} />
+              ) : null}
+              {relationshipEdgeShadowRuntimeGrounding?.usedInNextTurnRuntime ? (
+                <RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel grounding={relationshipEdgeShadowRuntimeGrounding} />
+              ) : null}
+              {familyProfileRuntimeGrounding?.usedInNextTurnRuntime ? (
+                <RouteBNextTurnFamilyProfileRuntimeGroundingPanel grounding={familyProfileRuntimeGrounding} />
+              ) : null}
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
 function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
   grounding,
 }: {
@@ -4542,7 +4619,7 @@ function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
 }) {
   return (
     <div
-      className="mt-3 border-y border-hairline py-3"
+      className="py-3"
       data-route-b-next-turn-meeting-signal-runtime-grounding="true"
       data-route-b-next-turn-meeting-signal-runtime-grounding-card-free="true"
       data-route-b-next-turn-runtime-grounding-card-free="true"
@@ -4598,7 +4675,7 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
 
   return (
     <div
-      className="mt-3 border-y border-hairline py-3"
+      className="py-3"
       data-route-b-next-turn-edge-shadow-runtime-grounding="true"
       data-route-b-next-turn-edge-shadow-runtime-grounding-card-free="true"
       data-route-b-next-turn-runtime-grounding-card-free="true"
@@ -4646,7 +4723,7 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
 
   return (
     <div
-      className="mt-3 border-y border-hairline py-3"
+      className="py-3"
       data-route-b-next-turn-family-profile-runtime-grounding="true"
       data-route-b-next-turn-family-profile-runtime-grounding-card-free="true"
       data-route-b-next-turn-runtime-grounding-card-free="true"
