@@ -343,6 +343,35 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     const composerDock = page.locator('[data-route-b-composer-dock="true"]');
     await composerDock.waitFor({ state: "visible", timeout: 10000 });
+    const composerDockClass = (await composerDock.getAttribute("class")) ?? "";
+    push(
+      (await composerDock.getAttribute("data-route-b-composer-dock-card-free")) === "true" &&
+        composerDockClass.includes("border-t") &&
+        composerDockClass.includes("bg-background") &&
+        !/bg-paper|rounded-(lg|xl|2xl)|shadow-/.test(composerDockClass),
+      `${viewportName} composer dock shell is card-free`,
+      composerDockClass,
+    );
+    const advisorComposer = composerDock.locator('[data-route-b-advisor-composer="true"]');
+    await advisorComposer.waitFor({ state: "visible", timeout: 10000 });
+    const advisorComposerClass = (await advisorComposer.getAttribute("class")) ?? "";
+    push(
+      (await advisorComposer.getAttribute("data-route-b-advisor-composer-card-free")) === "true" &&
+        advisorComposerClass.includes("border-y") &&
+        !/rounded-(lg|xl|2xl)|shadow-/.test(advisorComposerClass),
+      `${viewportName} advisor composer is a card-free command row`,
+      advisorComposerClass,
+    );
+    push(
+      (await advisorComposer.locator('[data-route-b-advisor-input-row="true"]').count()) === 1 &&
+        (await advisorComposer.locator('[data-route-b-advisor-summary-rail="true"]').count()) === 1 &&
+        (await advisorComposer.locator('[data-route-b-advisor-input="true"]').count()) === 1,
+      `${viewportName} advisor composer keeps input and metadata in one row`,
+    );
+    push(
+      (await advisorComposer.locator('[class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0,
+      `${viewportName} advisor composer avoids nested card-like controls`,
+    );
     const modeDock = composerDock.locator('[data-route-b-mode-dock="true"]');
     const modeTabs = modeDock.locator('[data-route-b-mode-tabs="true"]');
     push(await modeDock.isVisible(), `${viewportName} composer renders mode dock`);

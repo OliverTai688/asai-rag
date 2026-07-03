@@ -1091,7 +1091,11 @@ function RouteBSessionStage({
               )}
             </div>
 
-            <div className="space-y-3 border-t border-hairline bg-paper p-3" data-route-b-composer-dock="true">
+            <div
+              className="border-t border-hairline bg-background px-3 py-2"
+              data-route-b-composer-dock="true"
+              data-route-b-composer-dock-card-free="true"
+            >
               {stageMode === "CONVERSE" ? (
                 <RouteBAdvisorComposer
                   snapshot={snapshot}
@@ -1119,7 +1123,7 @@ function RouteBSessionStage({
                 <RouteBObserveModeStrip provider={provider} />
               )}
               <div
-                className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2"
+                className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-2"
                 data-route-b-mode-dock="true"
                 data-route-b-composer-mode={stageMode.toLowerCase()}
               >
@@ -2560,16 +2564,36 @@ function RouteBAdvisorComposer({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto grid max-w-3xl gap-2" data-route-b-advisor-composer="true">
-      <div className="flex items-end gap-2">
-        <Textarea
-          value={content}
-          onChange={(event) => setContent(event.target.value)}
-          placeholder="輸入顧問要放進群聊或私聊的訊息"
-          className="min-h-20 flex-1 resize-y rounded-lg border-hairline bg-background text-sm leading-6 focus-visible:ring-ring"
-          disabled={isSubmitting}
-          aria-label="Route B 顧問訊息"
-        />
+    <form
+      onSubmit={handleSubmit}
+      className="mx-auto max-w-3xl border-y border-hairline py-2"
+      data-route-b-advisor-composer="true"
+      data-route-b-advisor-composer-card-free="true"
+    >
+      <div className="flex items-start gap-2" data-route-b-advisor-input-row="true">
+        <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-ink">
+          <MessageSquare className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div
+            className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground"
+            data-route-b-advisor-summary-rail="true"
+          >
+            <span className="font-medium text-ink">顧問發話</span>
+            <span>{visibilityScope === "PRIVATE" ? `私聊：${routeBCharacterDisplayName(snapshot, selectedAddresseeId) ?? "未選定"}` : "群聊"}</span>
+            <span>狀態對象：{routeBCharacterDisplayName(snapshot, selectedStatePatchTargetId) ?? "未選定"}</span>
+            {statePatchSummary.trim() ? <span>含待確認狀態筆記</span> : null}
+          </div>
+          <Textarea
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+            placeholder="輸入顧問要放進群聊或私聊的訊息"
+            className="min-h-14 resize-y rounded-none border-0 bg-transparent px-0 py-1 text-sm leading-6 shadow-none focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-ring disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
+            disabled={isSubmitting}
+            aria-label="Route B 顧問訊息"
+            data-route-b-advisor-input="true"
+          />
+        </div>
         <RouteBAdvisorComposerSettingsPopover
           addresseeRouteBCharacterId={selectedAddresseeId}
           onAddresseeRouteBCharacterIdChange={onAddresseeRouteBCharacterIdChange}
@@ -2584,18 +2608,13 @@ function RouteBAdvisorComposer({
         <Button
           type="submit"
           variant="mono"
-          className="h-10 w-10 shrink-0 rounded-full p-0"
+          className="mt-1 h-10 w-10 shrink-0 rounded-full p-0"
           disabled={!content.trim() || !defaultCharacterId || isSubmitting}
           aria-label="寫入 Route B 顧問互動"
         >
           {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           <span className="sr-only">寫入舞台</span>
         </Button>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 px-1 text-xs leading-5 text-muted-foreground">
-        <span>{visibilityScope === "PRIVATE" ? `私聊：${routeBCharacterDisplayName(snapshot, selectedAddresseeId) ?? "未選定"}` : "群聊"}</span>
-        <span>狀態對象：{routeBCharacterDisplayName(snapshot, selectedStatePatchTargetId) ?? "未選定"}</span>
-        {statePatchSummary.trim() ? <span>含待確認狀態筆記</span> : null}
       </div>
     </form>
   );
