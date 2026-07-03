@@ -228,10 +228,69 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       `${viewportName} assistant risk signals render as a flat rail`,
     );
     push((await page.locator('[data-global-assistant-signal-row="true"]').count()) >= 2, `${viewportName} assistant risk rail keeps signal rows`);
-    push((await page.locator('[data-global-assistant-heat-row="true"]').count()) >= 3, `${viewportName} assistant heat rail keeps top clients`);
     push(
       !(await hasForbiddenClassFragment(insights, forbiddenAssistantClassFragments)),
       `${viewportName} assistant insights avoid old card/color class fragments`,
+    );
+    const heatTrigger = page.locator('[data-global-assistant-heat-trigger="true"]');
+    await heatTrigger.waitFor({ state: "visible", timeout: 10000 });
+    push((await heatTrigger.getAttribute("aria-label")) === "查看客戶互動熱度", `${viewportName} assistant heat signal is collapsed behind an icon`);
+    await heatTrigger.click();
+    const heatPopover = page.locator('[data-global-assistant-heat-popover="true"]');
+    await heatPopover.waitFor({ state: "visible", timeout: 10000 });
+    await page.mouse.move(4, 4);
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-global-assistant-heat-popover="true"]');
+      if (!(node instanceof HTMLElement)) return false;
+      return Number(getComputedStyle(node).opacity) >= 0.99;
+    }, null, { timeout: 10000 });
+    const heatPopoverClass = (await heatPopover.getAttribute("class")) ?? "";
+    const heatPopoverShadow = await heatPopover.evaluate((node) => getComputedStyle(node).boxShadow);
+    const heatPopoverStyle = await heatPopover.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { backgroundColor: style.backgroundColor, opacity: style.opacity };
+    });
+    const heatRail = page.locator('[data-global-assistant-heat-rail="true"]');
+    const heatRailClass = (await heatRail.getAttribute("class")) ?? "";
+    push(
+      (await heatPopover.getAttribute("data-global-assistant-heat-popover-card-free")) === "true" &&
+        heatPopoverClass.includes("rounded-none") &&
+        heatPopoverClass.includes("shadow-none") &&
+        heatPopoverClass.includes("ring-0") &&
+        hasOnlyZeroBoxShadow(heatPopoverShadow),
+      `${viewportName} assistant heat opens as a card-free popover`,
+      `${heatPopoverClass} shadow=${heatPopoverShadow}`,
+    );
+    push(
+      hasOpaqueSurface(heatPopoverStyle),
+      `${viewportName} assistant heat popover has an opaque reading surface`,
+      JSON.stringify(heatPopoverStyle),
+    );
+    push(
+      (await heatRail.getAttribute("data-global-assistant-heat-rail-card-free")) === "true" &&
+        heatRailClass.includes("border-y") &&
+        !heatRailClass.includes("rounded-"),
+      `${viewportName} assistant heat rail stays flat inside the popover`,
+      heatRailClass,
+    );
+    push((await page.locator('[data-global-assistant-heat-row="true"]').count()) >= 3, `${viewportName} assistant heat popover keeps top clients`);
+    push(
+      (await heatPopover.locator('[data-slot="card"]').count()) === 0,
+      `${viewportName} assistant heat popover avoids nested card surfaces`,
+    );
+    push(
+      !(await hasForbiddenClassFragment(heatPopover, forbiddenAssistantClassFragments)),
+      `${viewportName} assistant heat popover avoids old card/color class fragments`,
+    );
+    await page.screenshot({
+      path: resolve(screenshotDir, `assistant-workbench-heat-${viewportName}.png`),
+      fullPage: true,
+    });
+    await page.keyboard.press("Escape");
+    await heatPopover.waitFor({ state: "hidden", timeout: 10000 });
+    push(
+      (await panel.getAttribute("data-global-assistant-panel-state")) === "open",
+      `${viewportName} assistant heat popover escape keeps the workbench open`,
     );
 
     await page.getByRole("tab", { name: "智能對話" }).click();
@@ -418,6 +477,13 @@ function hasOnlyZeroBoxShadow(value) {
   return lengths.length > 0 && lengths.every((length) => Math.abs(length) < 0.001);
 }
 
+function hasOpaqueSurface(style) {
+  if (Number(style.opacity) < 0.99) return false;
+  if (!style.backgroundColor || style.backgroundColor === "transparent") return false;
+  const rgbaAlpha = style.backgroundColor.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/);
+  return !rgbaAlpha || Number(rgbaAlpha[1]) >= 0.99;
+}
+
 async function firstVisible(locator, timeout) {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeout) {
@@ -463,8 +529,17 @@ function assertAssistantSourceGuards() {
       globalAssistantSource.includes('data-global-assistant-mobile-backdrop-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-history-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-suggestions-popover-card-free="true"') &&
-      globalAssistantSource.includes('data-global-assistant-tab-rail-card-free="true"'),
+      globalAssistantSource.includes('data-global-assistant-tab-rail-card-free="true"') &&
+      globalAssistantSource.includes('[data-global-assistant-heat-popover="true"]'),
     "global assistant keeps card-free overlay, popover, and tab rail markers",
+  );
+
+  const insightsSource = readFileSync("src/components/assistant/assistant-insights.tsx", "utf8");
+  push(
+    insightsSource.includes('data-global-assistant-heat-trigger="true"') &&
+      insightsSource.includes('data-global-assistant-heat-popover-card-free="true"') &&
+      insightsSource.includes('data-global-assistant-heat-rail-card-free="true"'),
+    "assistant insights collapse heat into a card-free icon popover",
   );
 
   const topBarSource = readFileSync("src/components/layout/top-bar.tsx", "utf8");

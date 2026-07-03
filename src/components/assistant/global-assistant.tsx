@@ -249,7 +249,7 @@ export function GlobalAssistant() {
 
       const openAssistantPopover = [
         ...document.querySelectorAll<HTMLElement>(
-          '[data-global-assistant-history="true"], [data-global-assistant-info-popover="true"], [data-global-assistant-suggestions-popover="true"]'
+          '[data-global-assistant-history="true"], [data-global-assistant-info-popover="true"], [data-global-assistant-suggestions-popover="true"], [data-global-assistant-heat-popover="true"]'
         ),
       ].some((node) => node.getClientRects().length > 0);
 
