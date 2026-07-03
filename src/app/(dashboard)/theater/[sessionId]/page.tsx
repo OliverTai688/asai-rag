@@ -2786,6 +2786,8 @@ function RouteBCharacterSelectorRows({
       className="divide-y divide-hairline border-y border-hairline"
       role="group"
       aria-label={ariaLabel}
+      data-route-b-character-selector-rows-card-free="true"
+      data-route-b-character-selector-rows-surface="row-list"
       {...{ [listDataAttribute]: "true", ...listDataAttributes }}
     >
       {characters.map((character) => {
@@ -2800,6 +2802,7 @@ function RouteBCharacterSelectorRows({
               "flex w-full min-w-0 items-center gap-2 px-1 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               isSelected ? "bg-ink text-paper hover:text-paper" : "text-muted-foreground hover:text-ink",
             )}
+            data-route-b-character-selector-row="true"
             {...{ [rowDataAttribute]: "true", [idDataAttribute]: character.routeBCharacterId }}
             onClick={() => onSelect(character.routeBCharacterId)}
           >
@@ -2859,8 +2862,10 @@ function RouteBAdvisorComposerSettingsPopover({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="max-h-[min(70vh,540px)] w-[min(360px,calc(100vw-2rem))] overflow-y-auto border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+        className="max-h-[min(70vh,540px)] w-[min(360px,calc(100vw-2rem))] overflow-y-auto rounded-none border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
         data-route-b-composer-settings="advisor"
+        data-route-b-composer-settings-card-free="true"
+        data-route-b-advisor-settings-card-free="true"
         style={{ backgroundColor: "var(--popover)", opacity: 1 }}
       >
         <div className="space-y-3">
@@ -2875,10 +2880,12 @@ function RouteBAdvisorComposerSettingsPopover({
           <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
             <span>發話範圍</span>
             <div
-              className="inline-grid grid-cols-2 rounded-full border border-hairline bg-background p-1"
+              className="inline-grid grid-cols-2 border-y border-hairline bg-background px-1 py-0.5"
               role="group"
               aria-label="選擇 Route B 發話範圍"
               data-route-b-advisor-scope-tabs="true"
+              data-route-b-advisor-scope-tabs-card-free="true"
+              data-route-b-advisor-scope-tabs-surface="icon-rail"
             >
               {[
                 { value: "GROUP", label: "群聊", icon: <MessageSquare className="h-3.5 w-3.5" /> },
@@ -2889,10 +2896,11 @@ function RouteBAdvisorComposerSettingsPopover({
                   type="button"
                   aria-pressed={visibilityScope === option.value}
                   className={cn(
-                    "inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    visibilityScope === option.value ? "bg-ink text-paper" : "text-muted-foreground hover:text-ink",
+                    "inline-flex h-8 items-center justify-center gap-1.5 border-r border-hairline px-3 text-xs font-semibold transition-colors last:border-r-0 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    visibilityScope === option.value ? "bg-ink text-paper" : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
                   )}
                   data-route-b-advisor-scope-tab={option.value.toLowerCase()}
+                  data-route-b-advisor-scope-tab-card-free="true"
                   onClick={() => onVisibilityScopeChange(option.value as "GROUP" | "PRIVATE")}
                 >
                   {option.icon}
@@ -2939,8 +2947,9 @@ function RouteBAdvisorComposerSettingsPopover({
             value={statePatchSummary}
             onChange={(event) => onStatePatchSummaryChange(event.target.value)}
             placeholder="新增待確認狀態筆記；留空則只寫入對話"
-            className="min-h-20 resize-y rounded-lg border-hairline bg-background text-sm leading-6 focus-visible:ring-ring"
+            className="min-h-20 resize-y rounded-none border-x-0 border-y border-hairline bg-transparent text-sm leading-6 shadow-none focus-visible:ring-ring"
             aria-label="Route B 待確認狀態筆記"
+            data-route-b-advisor-state-note-card-free="true"
           />
 
           <div className="grid gap-2 text-[11px] text-muted-foreground">
@@ -3142,8 +3151,9 @@ function RouteBCommentComposerSettingsPopover({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="max-h-[min(70vh,540px)] w-[min(360px,calc(100vw-2rem))] overflow-y-auto border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+        className="max-h-[min(70vh,540px)] w-[min(360px,calc(100vw-2rem))] overflow-y-auto rounded-none border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
         data-route-b-composer-settings="comment"
+        data-route-b-composer-settings-card-free="true"
         data-route-b-comment-settings-card-free="true"
         style={{ backgroundColor: "var(--popover)", opacity: 1 }}
       >
@@ -3159,25 +3169,30 @@ function RouteBCommentComposerSettingsPopover({
           <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
             <span>注記範圍</span>
             <div
-              className="inline-grid grid-cols-2 rounded-full border border-hairline bg-background p-1"
+              className="inline-grid grid-cols-2 border-y border-hairline bg-background px-1 py-0.5"
               role="group"
               aria-label="選擇 Route B comment 注記範圍"
               data-route-b-comment-scope-tabs="true"
+              data-route-b-comment-scope-tabs-card-free="true"
+              data-route-b-comment-scope-tabs-surface="icon-rail"
             >
               {[
-                { value: "GROUP", label: "群聊" },
-                { value: "PRIVATE", label: "指定人物" },
+                { value: "GROUP", label: "群聊", icon: <MessageSquare className="h-3.5 w-3.5" /> },
+                { value: "PRIVATE", label: "指定人物", icon: <UserRound className="h-3.5 w-3.5" /> },
               ].map((option) => (
                 <button
                   key={option.value}
                   type="button"
                   aria-pressed={visibilityScope === option.value}
                   className={cn(
-                    "h-8 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    visibilityScope === option.value ? "bg-ink text-paper" : "text-muted-foreground hover:text-ink",
+                    "inline-flex h-8 items-center justify-center gap-1.5 border-r border-hairline px-3 text-xs font-semibold transition-colors last:border-r-0 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    visibilityScope === option.value ? "bg-ink text-paper" : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
                   )}
+                  data-route-b-comment-scope-tab={option.value.toLowerCase()}
+                  data-route-b-comment-scope-tab-card-free="true"
                   onClick={() => handleScopeChange(option.value as "GROUP" | "PRIVATE")}
                 >
+                  {option.icon}
                   {option.label}
                 </button>
               ))}

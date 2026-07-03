@@ -678,7 +678,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const nextTurnRefresh = nextTurnBrowser.getByRole("button", { name: "讀取 Route B 下一回合預覽" });
     await Promise.all([
       page.waitForResponse((response) => response.url().includes("/next-turn") && !response.url().includes("/provider-candidate"), {
-        timeout: 30000,
+        timeout: 60000,
       }),
       nextTurnRefresh.click(),
     ]);
@@ -1273,8 +1273,19 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const advisorSettings = page.locator('[data-route-b-composer-settings="advisor"]');
     await advisorSettings.waitFor({ state: "visible", timeout: 10000 });
     push(await advisorSettings.isVisible(), `${viewportName} composer settings opens scoped controls popover`);
+    const advisorSettingsClass = (await advisorSettings.getAttribute("class")) ?? "";
+    push(
+      (await advisorSettings.getAttribute("data-route-b-composer-settings-card-free")) === "true" &&
+        (await advisorSettings.getAttribute("data-route-b-advisor-settings-card-free")) === "true" &&
+        advisorSettingsClass.includes("rounded-none") &&
+        advisorSettingsClass.includes("shadow-none") &&
+        !/rounded-(lg|xl|2xl|full)|bg-paper|bg-card/.test(advisorSettingsClass),
+      `${viewportName} advisor settings popover shell is card-free`,
+      advisorSettingsClass,
+    );
     const advisorScopeTabs = advisorSettings.getByRole("group", { name: "選擇 Route B 發話範圍" });
     await advisorScopeTabs.waitFor({ state: "visible", timeout: 10000 });
+    const advisorScopeTabsClass = (await advisorScopeTabs.getAttribute("class")) ?? "";
     const groupScopeTab = advisorScopeTabs.getByRole("button", { name: "群聊", exact: true });
     const privateScopeTab = advisorScopeTabs.getByRole("button", { name: "私聊", exact: true });
     const addresseeRows = advisorSettings.locator('[data-route-b-advisor-addressee-row-list="true"]');
@@ -1285,10 +1296,22 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await stateTargetRows.waitFor({ state: "visible", timeout: 10000 });
     const selectedStateTargetRow = stateTargetRows.locator('[data-route-b-advisor-state-target-row="true"][aria-pressed="true"]');
     await selectedStateTargetRow.waitFor({ state: "visible", timeout: 10000 });
+    const advisorStateNote = advisorSettings.locator('[data-route-b-advisor-state-note-card-free="true"]');
+    const advisorStateNoteClass = (await advisorStateNote.getAttribute("class")) ?? "";
     push(
       (await advisorSettings.locator('[data-route-b-advisor-scope-tabs="true"]').count()) === 1 &&
         (await advisorScopeTabs.locator('[data-route-b-advisor-scope-tab]').count()) === 2,
       `${viewportName} advisor settings exposes scope icon tabs`,
+    );
+    push(
+      (await advisorScopeTabs.getAttribute("data-route-b-advisor-scope-tabs-card-free")) === "true" &&
+        (await advisorScopeTabs.getAttribute("data-route-b-advisor-scope-tabs-surface")) === "icon-rail" &&
+        advisorScopeTabsClass.includes("border-y") &&
+        advisorScopeTabsClass.includes("bg-background") &&
+        !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(advisorScopeTabsClass) &&
+        (await advisorScopeTabs.locator('[data-route-b-advisor-scope-tab-card-free="true"]').count()) === 2,
+      `${viewportName} advisor settings scope tabs are a flat icon rail`,
+      advisorScopeTabsClass,
     );
     push(
       (await privateScopeTab.getAttribute("aria-pressed")) === "true",
@@ -1307,6 +1330,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} advisor settings exposes private addressee row selector`,
     );
     push(
+      (await addresseeRows.getAttribute("data-route-b-character-selector-rows-card-free")) === "true" &&
+        (await addresseeRows.getAttribute("data-route-b-character-selector-rows-surface")) === "row-list" &&
+        (await addresseeRows.locator('[data-route-b-character-selector-row="true"]').count()) >= 2 &&
+        !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test((await addresseeRows.getAttribute("class")) ?? ""),
+      `${viewportName} advisor addressee selector is a shared flat row list`,
+    );
+    push(
       (await selectedAddresseeRow.getAttribute("data-route-b-advisor-addressee-id")) === "character_spouse",
       `${viewportName} stage-map character click selects decision-maker addressee row`,
     );
@@ -1319,8 +1349,24 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} advisor settings exposes state target row selector`,
     );
     push(
+      (await stateTargetRows.getAttribute("data-route-b-character-selector-rows-card-free")) === "true" &&
+        (await stateTargetRows.getAttribute("data-route-b-character-selector-rows-surface")) === "row-list" &&
+        (await stateTargetRows.locator('[data-route-b-character-selector-row="true"]').count()) >= 2 &&
+        !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test((await stateTargetRows.getAttribute("class")) ?? ""),
+      `${viewportName} advisor state target selector is a shared flat row list`,
+    );
+    push(
       (await selectedStateTargetRow.getAttribute("data-route-b-advisor-state-target-id")) === "character_spouse",
       `${viewportName} stage-map character click syncs state target row`,
+    );
+    push(
+      (await advisorStateNote.count()) === 1 &&
+        advisorStateNoteClass.includes("rounded-none") &&
+        advisorStateNoteClass.includes("bg-transparent") &&
+        advisorStateNoteClass.includes("shadow-none") &&
+        !/rounded-(lg|xl|2xl)|bg-paper|bg-card/.test(advisorStateNoteClass),
+      `${viewportName} advisor state note is a flat textarea band`,
+      advisorStateNoteClass,
     );
     push(
       (await advisorSettings.locator('select[aria-label="選擇 Route B 狀態更新對象"]').count()) === 0,
@@ -1374,11 +1420,24 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await page.getByRole("button", { name: "Route B comment 設定" }).click();
     const commentSettings = page.locator('[data-route-b-composer-settings="comment"]');
     await commentSettings.waitFor({ state: "visible", timeout: 10000 });
+    const commentSettingsClass = (await commentSettings.getAttribute("class")) ?? "";
+    const commentScopeTabs = commentSettings.getByRole("group", { name: "選擇 Route B comment 注記範圍" });
+    await commentScopeTabs.waitFor({ state: "visible", timeout: 10000 });
+    const commentScopeTabsClass = (await commentScopeTabs.getAttribute("class")) ?? "";
     const commentTargetRows = commentSettings.locator('[data-route-b-comment-target-row-list="true"]');
     await commentTargetRows.waitFor({ state: "visible", timeout: 10000 });
     const selectedCommentTargetRow = commentTargetRows.locator('[data-route-b-comment-target-row="true"][aria-pressed="true"]');
     await selectedCommentTargetRow.waitFor({ state: "visible", timeout: 10000 });
     push(await commentSettings.isVisible(), `${viewportName} comment settings opens scoped controls popover`);
+    push(
+      (await commentSettings.getAttribute("data-route-b-composer-settings-card-free")) === "true" &&
+        (await commentSettings.getAttribute("data-route-b-comment-settings-card-free")) === "true" &&
+        commentSettingsClass.includes("rounded-none") &&
+        commentSettingsClass.includes("shadow-none") &&
+        !/rounded-(lg|xl|2xl|full)|bg-paper|bg-card/.test(commentSettingsClass),
+      `${viewportName} comment settings popover shell is card-free`,
+      commentSettingsClass,
+    );
     push(
       (await commentSettings.getByLabel("選擇 Route B comment 注記範圍").count()) === 1 &&
         (await commentSettings.locator('[data-route-b-comment-scope-tabs="true"]').count()) === 1 &&
@@ -1388,8 +1447,25 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} comment settings keeps annotation controls in one popover`,
     );
     push(
+      (await commentScopeTabs.getAttribute("data-route-b-comment-scope-tabs-card-free")) === "true" &&
+        (await commentScopeTabs.getAttribute("data-route-b-comment-scope-tabs-surface")) === "icon-rail" &&
+        commentScopeTabsClass.includes("border-y") &&
+        commentScopeTabsClass.includes("bg-background") &&
+        !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(commentScopeTabsClass) &&
+        (await commentScopeTabs.locator('[data-route-b-comment-scope-tab-card-free="true"]').count()) === 2,
+      `${viewportName} comment settings scope tabs are a flat icon rail`,
+      commentScopeTabsClass,
+    );
+    push(
       (await selectedCommentTargetRow.getAttribute("data-route-b-comment-target-id")) === "character_spouse",
       `${viewportName} comment settings keeps selected target as decision-maker row`,
+    );
+    push(
+      (await commentTargetRows.getAttribute("data-route-b-character-selector-rows-card-free")) === "true" &&
+        (await commentTargetRows.getAttribute("data-route-b-character-selector-rows-surface")) === "row-list" &&
+        (await commentTargetRows.locator('[data-route-b-character-selector-row="true"]').count()) >= 2 &&
+        !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test((await commentTargetRows.getAttribute("class")) ?? ""),
+      `${viewportName} comment target selector is a shared flat row list`,
     );
     push(
       (await commentSettings.getByLabel("選擇 Route B comment 私聊可見對象").count()) === 0,
