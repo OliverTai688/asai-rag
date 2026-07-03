@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ActivityTimeline } from "@/components/dashboard/activity-timeline";
 import { TasksPanel } from "@/components/dashboard/tasks-panel";
 import { DashboardWelcomeCard } from "@/components/demo/dashboard-welcome-card";
@@ -267,39 +269,97 @@ function AIInsightPanel({
   insights: DashboardInsightDto[];
   quota: DashboardAiQuotaSummaryDto;
 }) {
+  const primaryInsight = insights[0];
+  const PrimaryIcon = primaryInsight ? insightIconMap[primaryInsight.priority] : null;
+
   return (
-    <Card>
-      <CardHeader className="border-b border-hairline bg-card px-5 py-3.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" strokeWidth={1.5} />
-            <CardTitle className="text-[13px]">AI 顧問摘要</CardTitle>
+    <section
+      className="border-y border-hairline bg-background py-3"
+      data-dashboard-ai-insight-rail="true"
+      data-dashboard-ai-insight-rail-card-free="true"
+    >
+      <div className="flex items-center justify-between gap-3 px-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <Sparkles className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} />
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-foreground">AI 顧問摘要</p>
+            <p className="text-[11px] font-medium text-muted-foreground">
+              {insights.length} 則訊號・AI {quota.percentUsed}%
+            </p>
           </div>
-          <Badge variant="secondary" className="text-[10px]">{quota.percentUsed}%</Badge>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-2 p-4">
-        {insights.map((item) => {
-          const Icon = insightIconMap[item.priority];
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              className="group flex gap-3 rounded-md border border-transparent p-3 transition-colors hover:border-hairline hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+
+        <Popover>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <PopoverTrigger
+                  aria-label="查看 AI 顧問摘要"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-dashboard-ai-insight-trigger="true"
+                />
+              }
             >
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-hairline bg-card">
-                <Icon className="h-3.5 w-3.5 text-primary" strokeWidth={1.5} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="mb-1 text-[11px] font-semibold text-foreground">{item.label}</p>
-                <p className="text-[12px] leading-5 text-muted-foreground">{item.text}</p>
-              </div>
-              <ArrowRight className="mt-1.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary" strokeWidth={1.5} />
-            </Link>
-          );
-        })}
-      </CardContent>
-    </Card>
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </TooltipTrigger>
+            <TooltipContent side="bottom">查看 AI 顧問摘要</TooltipContent>
+          </Tooltip>
+          <PopoverContent
+            align="end"
+            side="bottom"
+            className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+            data-dashboard-ai-insight-popover="true"
+            data-dashboard-ai-insight-popover-card-free="true"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI Signals</p>
+              <span className="rounded-full border border-hairline px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                {quota.percentUsed}%
+              </span>
+            </div>
+            <div className="mt-3 divide-y divide-hairline border-y border-hairline" data-dashboard-ai-insight-list="true">
+              {insights.map((item) => {
+                const Icon = insightIconMap[item.priority];
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className="group flex gap-3 py-3 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    data-dashboard-ai-insight-row="true"
+                  >
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+                      <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[11px] font-semibold text-foreground">{item.label}</span>
+                      <span className="mt-1 block text-[12px] leading-5 text-muted-foreground">{item.text}</span>
+                    </span>
+                    <ArrowRight className="mt-1.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary" strokeWidth={1.5} />
+                  </Link>
+                );
+              })}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      {primaryInsight ? (
+        <Link
+          href={primaryInsight.href}
+          className="group mt-3 flex items-start gap-3 border-t border-hairline px-1 pt-3 transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          data-dashboard-ai-insight-primary="true"
+        >
+          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper-2 text-muted-foreground">
+            {PrimaryIcon ? <PrimaryIcon className="h-3.5 w-3.5" strokeWidth={1.5} /> : null}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-semibold text-foreground">{primaryInsight.label}</span>
+            <span className="mt-1 block text-[12px] leading-5 text-muted-foreground">{primaryInsight.text}</span>
+          </span>
+          <ArrowRight className="mt-1.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary" strokeWidth={1.5} />
+        </Link>
+      ) : null}
+    </section>
   );
 }
 

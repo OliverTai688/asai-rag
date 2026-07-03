@@ -135,6 +135,8 @@ async function runBrowserProof() {
     push(!desktop.horizontalOverflow, "dashboard desktop has no horizontal overflow");
     pushNoRawSentinel(desktop.bodyText, "browser dashboard has no raw private sentinel");
 
+    await assertDashboardAiInsightRail(page, "desktop");
+
     await page.screenshot({
       path: resolve(screenshotDir, "2026-06-20-dashboard-bff-desktop.png"),
       fullPage: true,
@@ -150,6 +152,7 @@ async function runBrowserProof() {
     await page.getByRole("heading", { name: "今日決策台" }).waitFor({ timeout: 30000 });
     const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     push(!mobileOverflow, "dashboard mobile has no horizontal overflow");
+    await assertDashboardAiInsightRail(page, "mobile");
 
     await page.screenshot({
       path: resolve(screenshotDir, "2026-06-20-dashboard-bff-mobile.png"),
@@ -159,6 +162,65 @@ async function runBrowserProof() {
     await context.close();
     await browser.close();
   }
+}
+
+async function assertDashboardAiInsightRail(page, viewportName) {
+  const rail = page.locator('[data-dashboard-ai-insight-rail="true"]');
+  await rail.waitFor({ state: "visible", timeout: 10000 });
+  const railClass = (await rail.getAttribute("class")) ?? "";
+  push(
+    (await rail.getAttribute("data-dashboard-ai-insight-rail-card-free")) === "true" &&
+      railClass.includes("border-y") &&
+      !railClass.includes("rounded-") &&
+      (await rail.locator('[data-slot="card"]').count()) === 0,
+    `${viewportName} dashboard AI insight summary is a card-free rail`,
+    railClass,
+  );
+  push(
+    (await rail.locator('[data-dashboard-ai-insight-primary="true"]').count()) === 1,
+    `${viewportName} dashboard AI insight keeps one visible primary signal`,
+  );
+
+  const trigger = page.locator('[data-dashboard-ai-insight-trigger="true"]');
+  await trigger.waitFor({ state: "visible", timeout: 10000 });
+  push(
+    (await trigger.getAttribute("aria-label")) === "查看 AI 顧問摘要",
+    `${viewportName} dashboard AI insight details are behind an icon label`,
+  );
+  await trigger.click();
+
+  const popover = page.locator('[data-dashboard-ai-insight-popover="true"]');
+  await popover.waitFor({ state: "visible", timeout: 10000 });
+  await page.waitForFunction(() => {
+    const node = document.querySelector('[data-dashboard-ai-insight-popover="true"]');
+    if (!(node instanceof HTMLElement)) return false;
+    return Number(getComputedStyle(node).opacity) >= 0.99;
+  }, null, { timeout: 10000 });
+
+  const popoverClass = (await popover.getAttribute("class")) ?? "";
+  const popoverShadow = await popover.evaluate((node) => getComputedStyle(node).boxShadow);
+  push(
+    (await popover.getAttribute("data-dashboard-ai-insight-popover-card-free")) === "true" &&
+      popoverClass.includes("rounded-none") &&
+      popoverClass.includes("shadow-none") &&
+      popoverClass.includes("ring-0") &&
+      (await popover.locator('[data-slot="card"]').count()) === 0 &&
+      hasOnlyZeroBoxShadow(popoverShadow),
+    `${viewportName} dashboard AI insight popover is card-free`,
+    `${popoverClass} shadow=${popoverShadow}`,
+  );
+  push(
+    (await popover.locator('[data-dashboard-ai-insight-list="true"]').count()) === 1 &&
+      (await popover.locator('[data-dashboard-ai-insight-row="true"]').count()) >= 1,
+    `${viewportName} dashboard AI insight popover keeps route rows`,
+  );
+
+  await page.screenshot({
+    path: resolve(screenshotDir, `2026-07-03-dashboard-ai-insight-popover-${viewportName}.png`),
+    fullPage: true,
+  });
+  await page.keyboard.press("Escape");
+  await popover.waitFor({ state: "hidden", timeout: 10000 });
 }
 
 async function get(path, headers = {}) {
@@ -218,6 +280,12 @@ function hasRequestId(result) {
 
 function appHeaders(email) {
   return { "x-asai-demo-user-email": email };
+}
+
+function hasOnlyZeroBoxShadow(value) {
+  if (!value || value === "none") return true;
+  const normalized = value.replace(/\s+/g, " ").toLowerCase();
+  return !/(^|[\s,])-?\d*\.?\d+(?:px|rem|em)/.test(normalized.replace(/0(?:px|rem|em)/g, "0"));
 }
 
 function push(condition, label, detail = "") {
