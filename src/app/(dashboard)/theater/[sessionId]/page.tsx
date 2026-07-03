@@ -3318,18 +3318,28 @@ function RouteBReviewBrowser({
             <h3 className="mt-1 text-sm font-semibold text-ink">{selectedView.label}</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{selectedView.summary}</p>
           </div>
-          <div className="flex shrink-0 gap-1" role="tablist" aria-label="Route B 質化回顧分類">
+          <div
+            className="inline-grid shrink-0 grid-cols-2 border-y border-hairline bg-background px-1 py-0.5"
+            role="tablist"
+            aria-label="Route B 質化回顧分類"
+            data-route-b-review-tabs="true"
+            data-route-b-review-tabs-card-free="true"
+            data-route-b-review-tabs-surface="icon-rail"
+          >
             {views.map((view) => (
               <Tooltip key={view.id}>
                 <TooltipTrigger
                   aria-label={view.label}
                   aria-selected={selectedView.id === view.id}
                   className={cn(
-                    "inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "inline-flex h-9 w-9 items-center justify-center border-r border-hairline transition-colors last:border-r-0 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     selectedView.id === view.id
                       ? "bg-ink text-paper"
-                      : "bg-paper text-muted-foreground hover:text-ink",
+                      : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
                   )}
+                  data-route-b-review-tab={view.id}
+                  data-route-b-review-tab-active={String(selectedView.id === view.id)}
+                  data-route-b-review-tab-card-free="true"
                   onClick={() => setActiveReview(view.id)}
                   role="tab"
                   type="button"
@@ -3469,27 +3479,38 @@ function RouteBFeedbackReviewPanel({
           </Button>
         </div>
 
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Route B 五視角回顧內層分類">
-          {feedbackViews.map((view) => (
-            <Tooltip key={view.id}>
-              <TooltipTrigger
-                aria-label={view.label}
-                aria-selected={selectedFeedbackView.id === view.id}
-                className={cn(
-                  "inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  selectedFeedbackView.id === view.id
-                    ? "bg-ink text-paper"
-                    : "bg-paper text-muted-foreground hover:text-ink",
-                )}
-                onClick={() => setActiveFeedbackView(view.id)}
-                role="tab"
-                type="button"
-              >
-                {view.icon}
-              </TooltipTrigger>
-              <TooltipContent>{view.label}</TooltipContent>
-            </Tooltip>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-grid grid-cols-3 border-y border-hairline bg-background px-1 py-0.5"
+            role="tablist"
+            aria-label="Route B 五視角回顧內層分類"
+            data-route-b-feedback-inner-tabs="true"
+            data-route-b-feedback-inner-tabs-card-free="true"
+            data-route-b-feedback-inner-tabs-surface="icon-rail"
+          >
+            {feedbackViews.map((view) => (
+              <Tooltip key={view.id}>
+                <TooltipTrigger
+                  aria-label={view.label}
+                  aria-selected={selectedFeedbackView.id === view.id}
+                  className={cn(
+                    "inline-flex h-9 w-9 items-center justify-center border-r border-hairline transition-colors last:border-r-0 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    selectedFeedbackView.id === view.id
+                      ? "bg-ink text-paper"
+                      : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
+                  )}
+                  data-route-b-feedback-inner-tab={view.id}
+                  data-route-b-feedback-inner-tab-card-free="true"
+                  onClick={() => setActiveFeedbackView(view.id)}
+                  role="tab"
+                  type="button"
+                >
+                  {view.icon}
+                </TooltipTrigger>
+                <TooltipContent>{view.label}</TooltipContent>
+              </Tooltip>
+            ))}
+          </div>
           <p className="min-w-0 flex-1 px-2 py-2 text-xs leading-5 text-muted-foreground">
             {selectedFeedbackView.summary}
           </p>
@@ -3756,27 +3777,38 @@ function RouteBComplianceReviewIntakePanel({
           讀取候選
         </Button>
 
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Route B 待審閱候選內層分類">
-          {complianceViews.map((view) => (
-            <Tooltip key={view.id}>
-              <TooltipTrigger
-                aria-label={view.label}
-                aria-selected={selectedComplianceView.id === view.id}
-                className={cn(
-                  "inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  selectedComplianceView.id === view.id
-                    ? "bg-ink text-paper"
-                    : "bg-paper text-muted-foreground hover:text-ink",
-                )}
-                onClick={() => setActiveComplianceView(view.id)}
-                role="tab"
-                type="button"
-              >
-                {view.icon}
-              </TooltipTrigger>
-              <TooltipContent>{view.label}</TooltipContent>
-            </Tooltip>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-grid grid-cols-3 border-y border-hairline bg-background px-1 py-0.5"
+            role="tablist"
+            aria-label="Route B 待審閱候選內層分類"
+            data-route-b-compliance-inner-tabs="true"
+            data-route-b-compliance-inner-tabs-card-free="true"
+            data-route-b-compliance-inner-tabs-surface="icon-rail"
+          >
+            {complianceViews.map((view) => (
+              <Tooltip key={view.id}>
+                <TooltipTrigger
+                  aria-label={view.label}
+                  aria-selected={selectedComplianceView.id === view.id}
+                  className={cn(
+                    "inline-flex h-9 w-9 items-center justify-center border-r border-hairline transition-colors last:border-r-0 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    selectedComplianceView.id === view.id
+                      ? "bg-ink text-paper"
+                      : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
+                  )}
+                  data-route-b-compliance-inner-tab={view.id}
+                  data-route-b-compliance-inner-tab-card-free="true"
+                  onClick={() => setActiveComplianceView(view.id)}
+                  role="tab"
+                  type="button"
+                >
+                  {view.icon}
+                </TooltipTrigger>
+                <TooltipContent>{view.label}</TooltipContent>
+              </Tooltip>
+            ))}
+          </div>
           <p className="min-w-0 flex-1 px-2 py-2 text-xs leading-5 text-muted-foreground">
             {selectedComplianceView.summary}
           </p>

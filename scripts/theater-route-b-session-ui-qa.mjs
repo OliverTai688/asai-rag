@@ -1041,10 +1041,35 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} review browser shell is a card-free band`,
           reviewBrowserClass,
         );
+        const reviewTabs = reviewBrowser.locator('[data-route-b-review-tabs="true"]');
+        const reviewTabsClass = (await reviewTabs.getAttribute("class")) ?? "";
+        push(
+          (await reviewTabs.getAttribute("data-route-b-review-tabs-card-free")) === "true" &&
+            (await reviewTabs.getAttribute("data-route-b-review-tabs-surface")) === "icon-rail" &&
+            reviewTabsClass.includes("border-y") &&
+            reviewTabsClass.includes("bg-background") &&
+            (await reviewTabs.locator('[data-route-b-review-tab-card-free="true"]').count()) === 2 &&
+            (await reviewTabs.locator('[data-route-b-review-tab-active="true"]').count()) === 1 &&
+            !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(reviewTabsClass),
+          `${viewportName} review browser top tabs collapse into a flat icon rail`,
+          reviewTabsClass,
+        );
         await reviewBrowser.getByRole("tab", { name: "五視角回顧" }).click();
         const feedbackInnerBrowser = reviewBrowser.locator('[data-route-b-feedback-inner-browser="true"]');
         await feedbackInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await feedbackInnerBrowser.isVisible(), `${viewportName} review tab renders focused feedback browser`);
+        const feedbackInnerTabs = feedbackInnerBrowser.locator('[data-route-b-feedback-inner-tabs="true"]');
+        const feedbackInnerTabsClass = (await feedbackInnerTabs.getAttribute("class")) ?? "";
+        push(
+          (await feedbackInnerTabs.getAttribute("data-route-b-feedback-inner-tabs-card-free")) === "true" &&
+            (await feedbackInnerTabs.getAttribute("data-route-b-feedback-inner-tabs-surface")) === "icon-rail" &&
+            feedbackInnerTabsClass.includes("border-y") &&
+            feedbackInnerTabsClass.includes("bg-background") &&
+            (await feedbackInnerTabs.locator('[data-route-b-feedback-inner-tab-card-free="true"]').count()) === 3 &&
+            !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(feedbackInnerTabsClass),
+          `${viewportName} feedback inner tabs collapse into a flat icon rail`,
+          feedbackInnerTabsClass,
+        );
         for (const [reviewLabel, reviewState] of [
           ["回顧總覽", "overview"],
           ["五視角", "perspectives"],
@@ -1078,6 +1103,18 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const complianceInnerBrowser = reviewBrowser.locator('[data-route-b-compliance-inner-browser="true"]');
         await complianceInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await complianceInnerBrowser.isVisible(), `${viewportName} review tab renders focused compliance browser`);
+        const complianceInnerTabs = complianceInnerBrowser.locator('[data-route-b-compliance-inner-tabs="true"]');
+        const complianceInnerTabsClass = (await complianceInnerTabs.getAttribute("class")) ?? "";
+        push(
+          (await complianceInnerTabs.getAttribute("data-route-b-compliance-inner-tabs-card-free")) === "true" &&
+            (await complianceInnerTabs.getAttribute("data-route-b-compliance-inner-tabs-surface")) === "icon-rail" &&
+            complianceInnerTabsClass.includes("border-y") &&
+            complianceInnerTabsClass.includes("bg-background") &&
+            (await complianceInnerTabs.locator('[data-route-b-compliance-inner-tab-card-free="true"]').count()) === 3 &&
+            !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(complianceInnerTabsClass),
+          `${viewportName} compliance inner tabs collapse into a flat icon rail`,
+          complianceInnerTabsClass,
+        );
         for (const [complianceLabel, complianceState] of [
           ["候選總覽", "overview"],
           ["候選", "candidate"],
