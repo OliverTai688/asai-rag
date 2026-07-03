@@ -1951,32 +1951,71 @@ function RouteBSevereRedLineWarningPanel({
                     </p>
                     <h3 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h3>
                   </div>
-                  <span
-                    className={cn(
-                      "shrink-0 border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5",
-                      selectedState === "ESCALATE" ? "text-destructive" : "text-muted-foreground",
-                    )}
-                    data-route-b-red-line-selected-rule-status-rail="true"
-                    data-route-b-red-line-selected-rule-status-card-free="true"
-                  >
-                    {selectedOption?.label ?? selectedState}
-                  </span>
-                </div>
-
-                <div
-                  className="mt-3 divide-y divide-hairline border-y border-hairline"
-                  data-route-b-red-line-selected-rule-signal-row-list="true"
-                  data-route-b-red-line-selected-rule-signal-card-free="true"
-                >
-                  {selectedWarning.triggerSignals.slice(0, 3).map((signal) => (
-                    <div
-                      key={`${selectedWarning.id}-${signal}`}
-                      className="py-2 text-xs leading-5 text-muted-foreground"
-                      data-route-b-red-line-selected-rule-signal-row="true"
+                  <div className="flex shrink-0 items-center gap-1">
+                    <span
+                      className={cn(
+                        "border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5",
+                        selectedState === "ESCALATE" ? "text-destructive" : "text-muted-foreground",
+                      )}
+                      data-route-b-red-line-selected-rule-status-rail="true"
+                      data-route-b-red-line-selected-rule-status-card-free="true"
                     >
-                      {signal}
-                    </div>
-                  ))}
+                      {selectedOption?.label ?? selectedState}
+                    </span>
+                    <Popover>
+                      <PopoverTrigger
+                        type="button"
+                        aria-label="Route B red-line selected rule proof"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        data-route-b-red-line-selected-rule-proof-trigger="true"
+                      >
+                        <Info className="h-4 w-4" />
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                        data-route-b-red-line-selected-rule-proof-popover="true"
+                        data-route-b-red-line-selected-rule-proof-popover-card-free="true"
+                      >
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                              Rule Proof
+                            </p>
+                            <h4 className="mt-1 text-sm font-semibold text-ink">{selectedWarning.label}</h4>
+                          </div>
+                          <div
+                            className="divide-y divide-hairline border-y border-hairline"
+                            data-route-b-red-line-selected-rule-signal-row-list="true"
+                            data-route-b-red-line-selected-rule-signal-card-free="true"
+                            data-route-b-red-line-selected-rule-signal-surface="popover-row-list"
+                          >
+                            {selectedWarning.triggerSignals.slice(0, 3).map((signal) => (
+                              <div
+                                key={`${selectedWarning.id}-${signal}`}
+                                className="py-2 text-xs leading-5 text-muted-foreground"
+                                data-route-b-red-line-selected-rule-signal-row="true"
+                              >
+                                {signal}
+                              </div>
+                            ))}
+                          </div>
+                          <div
+                            className="grid gap-2 text-xs text-muted-foreground"
+                            data-route-b-red-line-selected-rule-boundary-proof="true"
+                          >
+                            <ContextLine label="Status" value={selectedWarning.status} />
+                            <ContextLine label="Action state" value={selectedState} />
+                            <ContextLine label="Evidence" value={selectedWarning.evidencePolicy} />
+                            <ContextLine label="Reason code" value={String(Boolean(selectedOption?.requiresAdvisorReasonCode))} />
+                            <ContextLine label="Evidence ref" value={String(Boolean(selectedOption?.requiresEvidenceReference))} />
+                            <ContextLine label="Legal advice" value={String(selectedWarning.legalAdviceIncluded)} />
+                            <ContextLine label="Writes CRM fact" value={String(selectedWarning.writesConfirmedCrmFact)} />
+                          </div>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                 </div>
 
                 <p className="mt-3 text-xs leading-5 text-muted-foreground">
@@ -2043,15 +2082,6 @@ function RouteBSevereRedLineWarningPanel({
                   </div>
                 ) : null}
 
-                <div className="mt-3 grid gap-2 text-xs text-muted-foreground">
-                  <ContextLine label="Status" value={selectedWarning.status} />
-                  <ContextLine label="Action state" value={selectedState} />
-                  <ContextLine label="Evidence" value={selectedWarning.evidencePolicy} />
-                  <ContextLine label="Reason code" value={String(Boolean(selectedOption?.requiresAdvisorReasonCode))} />
-                  <ContextLine label="Evidence ref" value={String(Boolean(selectedOption?.requiresEvidenceReference))} />
-                  <ContextLine label="Legal advice" value={String(selectedWarning.legalAdviceIncluded)} />
-                  <ContextLine label="Writes CRM fact" value={String(selectedWarning.writesConfirmedCrmFact)} />
-                </div>
               </article>
             ) : null}
           </div>

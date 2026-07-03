@@ -1687,16 +1687,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} red-line selected rule status uses flat rail`,
           selectedRuleStatusRailClass,
         );
-        const selectedRuleSignalRows = selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-signal-row-list="true"]');
-        const selectedRuleSignalRowsClass = (await selectedRuleSignalRows.getAttribute("class")) ?? "";
+        const selectedRuleProofTrigger = selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-proof-trigger="true"]');
         push(
-          (await selectedRuleSignalRows.getAttribute("data-route-b-red-line-selected-rule-signal-card-free")) === "true" &&
-            selectedRuleSignalRowsClass.includes("divide-y") &&
-            selectedRuleSignalRowsClass.includes("border-y") &&
-            (await selectedRuleSignalRows.locator('[data-route-b-red-line-selected-rule-signal-row="true"]').count()) >= 1 &&
-            !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(selectedRuleSignalRowsClass),
-          `${viewportName} red-line selected rule signals use flat row list`,
-          selectedRuleSignalRowsClass,
+          (await selectedRuleProofTrigger.count()) === 1 &&
+            (await selectedRuleDetail.locator('[data-route-b-red-line-selected-rule-signal-row-list="true"]').count()) === 0,
+          `${viewportName} red-line selected rule collapses signals into proof icon`,
         );
         push(
           (await selectedRuleDetail.locator('[data-slot="badge"]').count()) === 0,
@@ -1708,6 +1703,54 @@ async function assertStageViewport(browser, viewportName, viewport) {
           const firstRuleTab = redLineRulePopover.getByRole("tab").first();
           await firstRuleTab.click();
           await redLineRulePopover.waitFor({ state: "hidden", timeout: 10000 });
+          const refreshedSelectedRuleDetail = redLineBrowser.locator('[data-route-b-red-line-selected-rule-card-free="true"]');
+          const refreshedRuleProofTrigger = refreshedSelectedRuleDetail.locator(
+            '[data-route-b-red-line-selected-rule-proof-trigger="true"]',
+          );
+          await refreshedRuleProofTrigger.click();
+          const selectedRuleProofPopover = page.locator('[data-route-b-red-line-selected-rule-proof-popover="true"]');
+          await selectedRuleProofPopover.waitFor({ state: "visible", timeout: 10000 });
+          const selectedRuleProofPopoverClass = (await selectedRuleProofPopover.getAttribute("class")) ?? "";
+          push(
+            (await selectedRuleProofPopover.getAttribute("data-route-b-red-line-selected-rule-proof-popover-card-free")) === "true" &&
+              selectedRuleProofPopoverClass.includes("rounded-none") &&
+              selectedRuleProofPopoverClass.includes("shadow-none") &&
+              !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(selectedRuleProofPopoverClass),
+            `${viewportName} red-line selected rule proof popover is card-free`,
+            selectedRuleProofPopoverClass,
+          );
+          const selectedRuleSignalRows = selectedRuleProofPopover.locator('[data-route-b-red-line-selected-rule-signal-row-list="true"]');
+          const selectedRuleSignalRowsClass = (await selectedRuleSignalRows.getAttribute("class")) ?? "";
+          const selectedRuleBoundaryProof = selectedRuleProofPopover.locator('[data-route-b-red-line-selected-rule-boundary-proof="true"]');
+          const selectedRuleBoundaryText = await selectedRuleBoundaryProof.innerText({ timeout: 10000 });
+          push(
+            (await selectedRuleSignalRows.getAttribute("data-route-b-red-line-selected-rule-signal-card-free")) === "true" &&
+              (await selectedRuleSignalRows.getAttribute("data-route-b-red-line-selected-rule-signal-surface")) === "popover-row-list" &&
+              selectedRuleSignalRowsClass.includes("divide-y") &&
+              selectedRuleSignalRowsClass.includes("border-y") &&
+              (await selectedRuleSignalRows.locator('[data-route-b-red-line-selected-rule-signal-row="true"]').count()) >= 1 &&
+              !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(selectedRuleSignalRowsClass),
+            `${viewportName} red-line selected rule proof popover uses flat signal row list`,
+            selectedRuleSignalRowsClass,
+          );
+          push(
+            ["Status", "Action state", "Evidence", "Reason code", "Evidence ref", "Legal advice", "Writes CRM fact"].every((label) =>
+              selectedRuleBoundaryText.includes(label),
+            ),
+            `${viewportName} red-line selected rule proof popover preserves boundary fields`,
+          );
+          push(
+            (await selectedRuleProofPopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0 &&
+              !(await hasElementHorizontalOverflow(selectedRuleProofPopover)),
+            `${viewportName} red-line selected rule proof popover avoids card chrome and overflow`,
+          );
+          await clearPointerState(page);
+          await page.screenshot({
+            path: resolve(screenshotDir, `route-b-session-stage-red-line-rule-proof-popover-${viewportName}.png`),
+            fullPage: true,
+          });
+          await refreshedRuleProofTrigger.click();
+          await selectedRuleProofPopover.waitFor({ state: "hidden", timeout: 10000 });
           const actionPopover = redLineBrowser.locator('[data-route-b-red-line-action-popover="true"]');
           await actionPopover.waitFor({ state: "visible", timeout: 10000 });
           push(await actionPopover.isVisible(), `${viewportName} red-line action controls stay in one icon popover trigger`);
