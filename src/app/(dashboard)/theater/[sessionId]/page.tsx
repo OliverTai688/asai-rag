@@ -3635,36 +3635,59 @@ function RouteBFeedbackReviewPanel({
                     value={familyProfileGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.familyProfiles" : "none"}
                   />
                 </div>
-                {edgeShadowGrounding ? (
-                  <div className="border-y border-hairline py-3" data-route-b-feedback-edge-shadow-grounding="true">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-xs font-semibold text-ink">關係邊候選回顧</p>
-                      <Badge variant="outline" className="rounded-full">
-                        {edgeShadowGrounding.candidateEdgeCount} edges
-                      </Badge>
-                    </div>
-                    <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
-                      <ContextLine label="Formal schema" value={String(edgeShadowGrounding.boundary.formalSchemaApproved)} />
-                      <ContextLine label="Raw draft edges" value={String(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)} />
-                      <ContextLine label="Graph write" value={String(edgeShadowGrounding.boundary.writesRelationshipGraph)} />
-                      <ContextLine label="DB write" value={String(edgeShadowGrounding.boundary.databaseWriteAttempted)} />
-                    </div>
-                  </div>
-                ) : null}
-                {familyProfileGrounding ? (
-                  <div className="border-y border-hairline py-3" data-route-b-feedback-family-profile-grounding="true">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-xs font-semibold text-ink">人物資料回顧脈絡</p>
-                      <Badge variant="outline" className="rounded-full">
-                        {familyProfileGrounding.fieldCount} fields
-                      </Badge>
-                    </div>
-                    <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
-                      <ContextLine label="Raw metadata" value={String(familyProfileGrounding.boundary.rawMetadataIncluded)} />
-                      <ContextLine label="Source refs" value={String(familyProfileGrounding.boundary.sourceReferenceIdsIncluded)} />
-                      <ContextLine label="Provider call" value={String(familyProfileGrounding.boundary.providerCallAttempted)} />
-                      <ContextLine label="CRM fact write" value={String(familyProfileGrounding.boundary.writesConfirmedCrmFact)} />
-                    </div>
+                {edgeShadowGrounding || familyProfileGrounding ? (
+                  <div
+                    className="divide-y divide-hairline border-y border-hairline"
+                    data-route-b-feedback-grounding-row-list="true"
+                    data-route-b-feedback-grounding-row-list-card-free="true"
+                    data-route-b-feedback-grounding-row-list-surface="row-list"
+                  >
+                    {edgeShadowGrounding ? (
+                      <div
+                        className="py-3"
+                        data-route-b-feedback-grounding-row="true"
+                        data-route-b-feedback-edge-shadow-grounding="true"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="min-w-0 text-xs font-semibold text-ink">關係邊候選回顧</p>
+                          <span
+                            className="shrink-0 border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5 text-muted-foreground"
+                            data-route-b-feedback-grounding-count-rail="true"
+                          >
+                            {edgeShadowGrounding.candidateEdgeCount} edges
+                          </span>
+                        </div>
+                        <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
+                          <ContextLine label="Formal schema" value={String(edgeShadowGrounding.boundary.formalSchemaApproved)} />
+                          <ContextLine label="Raw draft edges" value={String(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)} />
+                          <ContextLine label="Graph write" value={String(edgeShadowGrounding.boundary.writesRelationshipGraph)} />
+                          <ContextLine label="DB write" value={String(edgeShadowGrounding.boundary.databaseWriteAttempted)} />
+                        </div>
+                      </div>
+                    ) : null}
+                    {familyProfileGrounding ? (
+                      <div
+                        className="py-3"
+                        data-route-b-feedback-grounding-row="true"
+                        data-route-b-feedback-family-profile-grounding="true"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="min-w-0 text-xs font-semibold text-ink">人物資料回顧脈絡</p>
+                          <span
+                            className="shrink-0 border-y border-hairline bg-background px-2 py-1 text-[11px] font-semibold leading-5 text-muted-foreground"
+                            data-route-b-feedback-grounding-count-rail="true"
+                          >
+                            {familyProfileGrounding.fieldCount} fields
+                          </span>
+                        </div>
+                        <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
+                          <ContextLine label="Raw metadata" value={String(familyProfileGrounding.boundary.rawMetadataIncluded)} />
+                          <ContextLine label="Source refs" value={String(familyProfileGrounding.boundary.sourceReferenceIdsIncluded)} />
+                          <ContextLine label="Provider call" value={String(familyProfileGrounding.boundary.providerCallAttempted)} />
+                          <ContextLine label="CRM fact write" value={String(familyProfileGrounding.boundary.writesConfirmedCrmFact)} />
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
                 <p className="border-y border-hairline py-3 text-xs leading-5 text-muted-foreground">

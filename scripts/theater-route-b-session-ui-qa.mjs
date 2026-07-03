@@ -1191,6 +1191,28 @@ async function assertStageViewport(browser, viewportName, viewport) {
               (await feedbackInnerBrowser.locator('[data-route-b-inline-metrics="true"]').count()) === 1,
               `${viewportName} feedback overview uses one inline metric rail`,
             );
+            const feedbackGroundingRows = feedbackInnerBrowser.locator('[data-route-b-feedback-grounding-row-list="true"]');
+            await feedbackGroundingRows.waitFor({ state: "visible", timeout: 10000 });
+            const feedbackGroundingRowsClass = (await feedbackGroundingRows.getAttribute("class")) ?? "";
+            push(
+              (await feedbackGroundingRows.getAttribute("data-route-b-feedback-grounding-row-list-card-free")) === "true" &&
+                (await feedbackGroundingRows.getAttribute("data-route-b-feedback-grounding-row-list-surface")) === "row-list" &&
+                feedbackGroundingRowsClass.includes("divide-y") &&
+                feedbackGroundingRowsClass.includes("border-y") &&
+                (await feedbackGroundingRows.locator('[data-route-b-feedback-grounding-row="true"]').count()) >= 2 &&
+                (await feedbackGroundingRows.locator('[data-route-b-feedback-grounding-count-rail="true"]').count()) >= 2 &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(feedbackGroundingRowsClass),
+              `${viewportName} feedback overview grounding uses one flat row list`,
+              feedbackGroundingRowsClass,
+            );
+            push(
+              (await feedbackGroundingRows.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"]').count()) === 0,
+              `${viewportName} feedback overview grounding avoids badge clusters`,
+            );
+            push(
+              !(await hasElementHorizontalOverflow(feedbackGroundingRows)),
+              `${viewportName} feedback overview grounding has no internal horizontal overflow`,
+            );
             await clearPointerState(page);
             await page.screenshot({
               path: resolve(screenshotDir, `route-b-session-stage-feedback-metrics-${viewportName}.png`),
