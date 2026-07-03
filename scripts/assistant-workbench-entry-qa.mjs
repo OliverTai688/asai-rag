@@ -97,15 +97,70 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       Boolean(await assistantEntry.getAttribute("data-sidebar-boundary")),
       `${viewportName} assistant entry keeps sidebar data boundary marker`,
     );
+    const mainBoxBeforeAssistant = await page.locator("main").first().boundingBox();
     await assistantEntry.click();
 
     const panel = page.locator('[data-global-assistant-panel="true"]');
     await page.waitForFunction(() => {
       const node = document.querySelector('[data-global-assistant-panel="true"]');
-      return node?.className.includes("w-80") && node?.getAttribute("data-global-assistant-panel-card-free") === "true";
+      return node?.getAttribute("data-global-assistant-panel-state") === "open" &&
+        node?.getAttribute("data-global-assistant-panel-card-free") === "true";
     }, null, { timeout: 30000 });
+    if (isMobile) {
+      await page.waitForFunction(() => {
+        const node = document.querySelector('[data-global-assistant-panel="true"]');
+        if (!(node instanceof HTMLElement)) return false;
+        const rect = node.getBoundingClientRect();
+        return Math.abs(window.innerWidth - rect.right) < 2;
+      }, null, { timeout: 10000 });
+    }
     const panelClass = (await panel.getAttribute("class")) ?? "";
     push(panelClass.includes("border-hairline") && !panelClass.includes("shadow-xl"), `${viewportName} assistant panel is a card-free rail`);
+    const panelStyle = await panel.evaluate((node) => {
+      const style = getComputedStyle(node);
+      const rect = node.getBoundingClientRect();
+      return {
+        left: rect.left,
+        position: style.position,
+        right: window.innerWidth - rect.right,
+        height: rect.height,
+        width: rect.width,
+      };
+    });
+    const mobileBackdrop = page.locator('[data-global-assistant-mobile-backdrop="true"]');
+    if (isMobile) {
+      const mainBox = await page.locator("main").first().boundingBox();
+      await mobileBackdrop.waitFor({ state: "visible", timeout: 10000 });
+      const mobileBackdropClass = (await mobileBackdrop.getAttribute("class")) ?? "";
+      push(
+        (await panel.getAttribute("data-global-assistant-mobile-surface")) === "overlay" &&
+          (await panel.getAttribute("data-global-assistant-responsive-surface")) === "mobile-overlay desktop-rail" &&
+          panelStyle.position === "fixed" &&
+          Math.abs(panelStyle.right) < 1 &&
+          panelStyle.width <= viewport.width &&
+          panelStyle.width >= Math.min(320, viewport.width - 40) &&
+          panelStyle.height >= viewport.height - 2,
+        `${viewportName} assistant opens as a mobile overlay sheet`,
+        JSON.stringify(panelStyle),
+      );
+      push(
+        (mainBox?.width ?? 0) >= viewport.width - 4 &&
+          Math.abs((mainBox?.width ?? 0) - (mainBoxBeforeAssistant?.width ?? 0)) < 2,
+        `${viewportName} dashboard keeps full width behind assistant overlay`,
+        JSON.stringify({ before: mainBoxBeforeAssistant, after: mainBox }),
+      );
+      push(
+        (await mobileBackdrop.getAttribute("data-global-assistant-mobile-backdrop-card-free")) === "true" &&
+          mobileBackdropClass.includes("bg-background/60") &&
+          !mobileBackdropClass.includes("shadow"),
+        `${viewportName} assistant mobile backdrop is card-free`,
+      );
+    } else {
+      push(
+        !(await mobileBackdrop.isVisible().catch(() => false)),
+        `${viewportName} assistant mobile backdrop stays hidden on desktop`,
+      );
+    }
 
     const header = page.locator('[data-global-assistant-header="true"]');
     await header.waitFor({ state: "visible", timeout: 10000 });
@@ -377,10 +432,14 @@ function assertAssistantSourceGuards() {
   const globalAssistantSource = readFileSync("src/components/assistant/global-assistant.tsx", "utf8");
   push(
     globalAssistantSource.includes('data-global-assistant-info-popover-card-free="true"') &&
+      globalAssistantSource.includes('data-global-assistant-mobile-surface="overlay"') &&
+      globalAssistantSource.includes('data-global-assistant-responsive-surface="mobile-overlay desktop-rail"') &&
+      globalAssistantSource.includes('data-global-assistant-panel-state={isPanelOpen ? "open" : "closed"}') &&
+      globalAssistantSource.includes('data-global-assistant-mobile-backdrop-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-history-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-suggestions-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-tab-rail-card-free="true"'),
-    "global assistant keeps card-free popover and tab rail markers",
+    "global assistant keeps card-free overlay, popover, and tab rail markers",
   );
 
   const artifactsSource = readFileSync("src/components/assistant/assistant-artifacts.tsx", "utf8");

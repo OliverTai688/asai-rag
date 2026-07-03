@@ -343,15 +343,31 @@ export function GlobalAssistant() {
         (lastMessage.artifacts?.length ?? 0) === 0));
 
   return (
-    <div
-      className={cn(
-        "z-30 flex h-full flex-col overflow-hidden border-r border-hairline bg-background transition-all duration-300 motion-reduce:transition-none",
-        isPanelOpen ? "w-80 opacity-100" : "w-0 border-none opacity-0"
-      )}
-      data-global-assistant-panel="true"
-      data-global-assistant-panel-card-free="true"
-    >
-      <div className="flex flex-col h-full min-w-[20rem]">
+    <>
+      {isPanelOpen ? (
+        <button
+          type="button"
+          aria-label="關閉誠問 AI 助手背景"
+          className="fixed inset-0 z-40 bg-background/60 backdrop-blur-[1px] transition-opacity motion-reduce:transition-none lg:hidden"
+          onClick={() => togglePanel(false)}
+          data-global-assistant-mobile-backdrop="true"
+          data-global-assistant-mobile-backdrop-card-free="true"
+        />
+      ) : null}
+      <div
+        className={cn(
+          "z-30 flex h-full flex-col overflow-hidden border-r border-hairline bg-background transition-all duration-300 motion-reduce:transition-none lg:relative max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-lg:h-[100dvh] max-lg:max-w-[calc(100vw-2rem)] max-lg:border-l max-lg:border-r-0 max-lg:shadow-none",
+          isPanelOpen
+            ? "opacity-100 lg:w-80 max-lg:w-[min(100vw,22rem)] max-lg:translate-x-0"
+            : "border-none opacity-0 lg:w-0 max-lg:w-[min(100vw,22rem)] max-lg:translate-x-full max-lg:pointer-events-none"
+        )}
+        data-global-assistant-panel="true"
+        data-global-assistant-panel-card-free="true"
+        data-global-assistant-mobile-surface="overlay"
+        data-global-assistant-panel-state={isPanelOpen ? "open" : "closed"}
+        data-global-assistant-responsive-surface="mobile-overlay desktop-rail"
+      >
+      <div className="flex h-full w-full min-w-0 flex-col lg:min-w-[20rem]">
         {/* Header */}
         <div
           className="flex shrink-0 items-center justify-between border-b border-hairline bg-background px-4 py-3"
@@ -607,7 +623,8 @@ export function GlobalAssistant() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
