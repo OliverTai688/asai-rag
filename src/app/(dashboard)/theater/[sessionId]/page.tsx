@@ -3454,29 +3454,39 @@ function RouteBFeedbackReviewPanel({
           <BrainCircuit className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10 rounded-full"
-            disabled={isBusy}
-            onClick={() => void onRefresh()}
-            aria-label="讀取已保存的 Route B 五視角回顧"
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-grid grid-cols-2 border-y border-hairline bg-background px-1 py-0.5"
+            data-route-b-feedback-toolbar="icon-rail"
+            data-route-b-feedback-toolbar-card-free="true"
           >
-            {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-            讀取回顧
-          </Button>
-          <Button
-            type="button"
-            variant="mono"
-            className="h-10 rounded-full"
-            disabled={isBusy}
-            onClick={() => void onGenerate()}
-            aria-label="生成並保存 Route B 五視角回顧"
-          >
-            {status === "generating" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            生成回顧
-          </Button>
+            <Tooltip>
+              <TooltipTrigger
+                type="button"
+                className="inline-flex h-9 w-9 items-center justify-center border-r border-hairline text-muted-foreground transition-colors hover:bg-muted/40 hover:text-ink focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                disabled={isBusy}
+                onClick={() => void onRefresh()}
+                aria-label="讀取已保存的 Route B 五視角回顧"
+                data-route-b-feedback-toolbar-action="read"
+              >
+                {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+              </TooltipTrigger>
+              <TooltipContent>{status === "loading" ? "讀取中" : "讀取回顧"}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                type="button"
+                className="inline-flex h-9 w-9 items-center justify-center bg-ink text-paper transition-colors hover:opacity-90 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                disabled={isBusy}
+                onClick={() => void onGenerate()}
+                aria-label="生成並保存 Route B 五視角回顧"
+                data-route-b-feedback-toolbar-action="generate"
+              >
+                {status === "generating" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              </TooltipTrigger>
+              <TooltipContent>{status === "generating" ? "生成中" : "生成回顧"}</TooltipContent>
+            </Tooltip>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -3765,17 +3775,27 @@ function RouteBComplianceReviewIntakePanel({
           <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          className="h-10 w-full rounded-full"
-          disabled={isBusy}
-          onClick={() => void onRefresh()}
-          aria-label="讀取 Route B 紅線待審閱候選"
-        >
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-          讀取候選
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-grid grid-cols-1 border-y border-hairline bg-background px-1 py-0.5"
+            data-route-b-compliance-toolbar="icon-rail"
+            data-route-b-compliance-toolbar-card-free="true"
+          >
+            <Tooltip>
+              <TooltipTrigger
+                type="button"
+                className="inline-flex h-9 w-9 items-center justify-center text-muted-foreground transition-colors hover:bg-muted/40 hover:text-ink focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                disabled={isBusy}
+                onClick={() => void onRefresh()}
+                aria-label="讀取 Route B 紅線待審閱候選"
+                data-route-b-compliance-toolbar-action="read"
+              >
+                {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+              </TooltipTrigger>
+              <TooltipContent>{isBusy ? "讀取中" : "讀取候選"}</TooltipContent>
+            </Tooltip>
+          </div>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div

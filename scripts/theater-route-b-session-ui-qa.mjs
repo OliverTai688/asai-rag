@@ -1058,6 +1058,36 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const feedbackInnerBrowser = reviewBrowser.locator('[data-route-b-feedback-inner-browser="true"]');
         await feedbackInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await feedbackInnerBrowser.isVisible(), `${viewportName} review tab renders focused feedback browser`);
+        const feedbackToolbar = feedbackInnerBrowser.locator('[data-route-b-feedback-toolbar="icon-rail"]');
+        const feedbackToolbarClass = (await feedbackToolbar.getAttribute("class")) ?? "";
+        push(
+          (await feedbackToolbar.getAttribute("data-route-b-feedback-toolbar-card-free")) === "true" &&
+            feedbackToolbarClass.includes("border-y") &&
+            feedbackToolbarClass.includes("bg-background") &&
+            (await feedbackToolbar.locator('[data-route-b-feedback-toolbar-action="read"]').count()) === 1 &&
+            (await feedbackToolbar.locator('[data-route-b-feedback-toolbar-action="generate"]').count()) === 1 &&
+            !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(feedbackToolbarClass),
+          `${viewportName} feedback review actions collapse into a flat icon rail`,
+          feedbackToolbarClass,
+        );
+        push(
+          (await feedbackToolbar.getByRole("button", { name: "讀取已保存的 Route B 五視角回顧" }).count()) === 1 &&
+            (await feedbackToolbar.getByRole("button", { name: "生成並保存 Route B 五視角回顧" }).count()) === 1,
+          `${viewportName} feedback review action rail preserves aria-labelled actions`,
+        );
+        push(
+          await feedbackToolbar.locator("button").evaluateAll((nodes) =>
+            nodes.every((node) => {
+              const className = node.getAttribute("class") ?? "";
+              return (
+                className.includes("h-9") &&
+                className.includes("w-9") &&
+                !/(^|\s)w-full(\s|$)|(^|\s)h-10(\s|$)|rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(className)
+              );
+            }),
+          ),
+          `${viewportName} feedback review actions are fixed-size icon buttons`,
+        );
         const feedbackInnerTabs = feedbackInnerBrowser.locator('[data-route-b-feedback-inner-tabs="true"]');
         const feedbackInnerTabsClass = (await feedbackInnerTabs.getAttribute("class")) ?? "";
         push(
@@ -1103,6 +1133,34 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const complianceInnerBrowser = reviewBrowser.locator('[data-route-b-compliance-inner-browser="true"]');
         await complianceInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await complianceInnerBrowser.isVisible(), `${viewportName} review tab renders focused compliance browser`);
+        const complianceToolbar = complianceInnerBrowser.locator('[data-route-b-compliance-toolbar="icon-rail"]');
+        const complianceToolbarClass = (await complianceToolbar.getAttribute("class")) ?? "";
+        push(
+          (await complianceToolbar.getAttribute("data-route-b-compliance-toolbar-card-free")) === "true" &&
+            complianceToolbarClass.includes("border-y") &&
+            complianceToolbarClass.includes("bg-background") &&
+            (await complianceToolbar.locator('[data-route-b-compliance-toolbar-action="read"]').count()) === 1 &&
+            !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(complianceToolbarClass),
+          `${viewportName} compliance intake actions collapse into a flat icon rail`,
+          complianceToolbarClass,
+        );
+        push(
+          (await complianceToolbar.getByRole("button", { name: "讀取 Route B 紅線待審閱候選" }).count()) === 1,
+          `${viewportName} compliance intake action rail preserves aria-labelled read action`,
+        );
+        push(
+          await complianceToolbar.locator("button").evaluateAll((nodes) =>
+            nodes.every((node) => {
+              const className = node.getAttribute("class") ?? "";
+              return (
+                className.includes("h-9") &&
+                className.includes("w-9") &&
+                !/(^|\s)w-full(\s|$)|(^|\s)h-10(\s|$)|rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(className)
+              );
+            }),
+          ),
+          `${viewportName} compliance intake action is a fixed-size icon button`,
+        );
         const complianceInnerTabs = complianceInnerBrowser.locator('[data-route-b-compliance-inner-tabs="true"]');
         const complianceInnerTabsClass = (await complianceInnerTabs.getAttribute("class")) ?? "";
         push(
