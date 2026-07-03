@@ -278,6 +278,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
 
     const checksFromDom = await page.evaluate(() => {
       const text = document.body.innerText;
+      const stageHeaderProvider = document
+        .querySelector('[data-route-b-stage-header-provider]')
+        ?.getAttribute("data-route-b-stage-header-provider");
       return {
         hasRouteB: text.includes("Route B"),
         hasRelationshipStageMap: text.includes("客戶關係舞台") && /relationship\s+stage\s+map/i.test(text),
@@ -285,7 +288,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
         hasPrivateLane: Boolean(document.querySelector('[data-route-b-stage-lane-tabs="true"] [aria-label="私聊"]')),
         hasFocusCharacter: text.includes("林先生"),
         hasDecisionMaker: text.includes("林太太"),
-        hasProviderGuard: text.includes("guarded-disabled"),
+        hasProviderGuard: stageHeaderProvider === "guarded-disabled",
+        hidesRawProviderGuard: !text.includes("guarded-disabled"),
         hasHorizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
       };
     });
@@ -295,7 +299,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(checksFromDom.hasGroupLane, `${viewportName} stage lane switcher defaults to group`);
     push(checksFromDom.hasPrivateLane, `${viewportName} stage lane switcher exposes private icon`);
     push(checksFromDom.hasFocusCharacter && checksFromDom.hasDecisionMaker, `${viewportName} stage renders focus and decision-maker characters`);
-    push(checksFromDom.hasProviderGuard, `${viewportName} stage renders guarded-disabled provider proof`);
+    push(checksFromDom.hasProviderGuard, `${viewportName} stage keeps guarded-disabled provider proof in data marker`);
+    push(checksFromDom.hidesRawProviderGuard, `${viewportName} stage hides raw guarded-disabled provider state in default view`);
     push(!checksFromDom.hasHorizontalOverflow, `${viewportName} stage has no horizontal overflow`);
     await assertRouteBStageHeaderRail(page, viewportName);
     await assertStageWorkspaceSurface(page, viewportName);
@@ -3193,14 +3198,29 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
   await headerRail.waitFor({ state: "visible", timeout: 10000 });
   const headerRailClass = (await headerRail.getAttribute("class")) ?? "";
   const headerRailText = await headerRail.innerText({ timeout: 10000 });
+  const providerState = await headerRail
+    .locator('[data-route-b-stage-header-provider]')
+    .getAttribute("data-route-b-stage-header-provider");
+  const providerCopy = await headerRail
+    .locator('[data-route-b-stage-header-provider]')
+    .getAttribute("data-route-b-stage-header-provider-copy");
   push(
     headerRailClass.includes("border-y") &&
       headerRailClass.includes("bg-background") &&
       headerRailText.includes("Route B") &&
-      headerRailText.includes("guarded-disabled") &&
+      headerRailText.includes("provider 保護中") &&
+      !headerRailText.includes("guarded-disabled") &&
       !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(headerRailClass),
     `${viewportName} stage header metadata is a flat rail`,
     headerRailClass,
+  );
+  push(
+    providerState === "guarded-disabled" && providerCopy === "advisor",
+    `${viewportName} stage header keeps raw provider state in data proof`,
+  );
+  push(
+    !headerRailText.includes("guarded-disabled"),
+    `${viewportName} stage header hides raw provider state from metadata rail`,
   );
   push(
     (await stageHeader.locator('[data-slot="badge"], .group\\/badge').count()) === 0,
@@ -3211,6 +3231,9 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
   await summaryPopover.waitFor({ state: "visible", timeout: 10000 });
   const summaryPopoverClass = (await summaryPopover.getAttribute("class")) ?? "";
   const summaryPopoverText = await summaryPopover.innerText({ timeout: 10000 });
+  const summaryTitle = summaryPopover.locator('[data-route-b-stage-header-summary-title-copy="advisor"]');
+  await summaryTitle.waitFor({ state: "visible", timeout: 10000 });
+  const summaryTitleText = await summaryTitle.innerText({ timeout: 10000 });
   push(
     (await summaryPopover.getAttribute("data-route-b-stage-header-summary-popover-card-free")) === "true" &&
       summaryPopoverClass.includes("rounded-none") &&
@@ -3220,10 +3243,16 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
       summaryPopoverText.includes("狀態") &&
       summaryPopoverText.includes("會議") &&
       summaryPopoverText.includes("人物欄位") &&
-      summaryPopoverText.includes("edge") &&
+      summaryPopoverText.includes("線索") &&
+      !summaryPopoverText.includes("guarded-disabled") &&
       summaryPopoverText.includes("不呼叫 provider"),
     `${viewportName} stage header summary popover is card-free`,
     summaryPopoverClass,
+  );
+  push(
+    summaryTitleText.includes("provider 保護中") && !summaryTitleText.includes("guarded-disabled"),
+    `${viewportName} stage header summary uses advisor provider copy`,
+    summaryTitleText,
   );
   const summaryMetricRailWrapper = summaryPopover.locator('[data-route-b-stage-header-summary-metrics="inline-rail"]');
   await summaryMetricRailWrapper.waitFor({ state: "visible", timeout: 10000 });

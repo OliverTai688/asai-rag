@@ -921,7 +921,12 @@ function RouteBSessionStage({
               data-route-b-stage-header-rail="true"
             >
               <span className="font-semibold text-ink" data-route-b-stage-header-mode="route-b">Route B</span>
-              <span data-route-b-stage-header-provider="guarded-disabled">guarded-disabled</span>
+              <span
+                data-route-b-stage-header-provider="guarded-disabled"
+                data-route-b-stage-header-provider-copy="advisor"
+              >
+                provider 保護中
+              </span>
               <span className="tabular-nums">{snapshot.characters.length} 角色</span>
               <Popover>
                 <PopoverTrigger
@@ -941,7 +946,12 @@ function RouteBSessionStage({
                   <div className="space-y-3">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Stage Summary</p>
-                      <h2 className="mt-1 text-sm font-semibold text-ink">Route B guarded-disabled</h2>
+                      <h2
+                        className="mt-1 text-sm font-semibold text-ink"
+                        data-route-b-stage-header-summary-title-copy="advisor"
+                      >
+                        Route B provider 保護中
+                      </h2>
                     </div>
                     <div
                       data-route-b-stage-header-summary-metrics="inline-rail"
@@ -955,7 +965,7 @@ function RouteBSessionStage({
                           { label: "狀態", value: snapshot.scene.statePatchCount },
                           { label: "會議", value: meetingSignalGrounding?.cardCount ?? 0 },
                           { label: "人物欄位", value: familyProfileGrounding?.fieldCount ?? 0 },
-                          { label: "edge", value: relationshipEdgeShadowGrounding?.candidateEdgeCount ?? 0 },
+                          { label: "線索", value: relationshipEdgeShadowGrounding?.candidateEdgeCount ?? 0 },
                         ]}
                       />
                     </div>
@@ -2645,7 +2655,7 @@ function RouteBProviderGuardStrip({
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Provider guard</p>
           <p className="mt-1 text-sm font-semibold text-ink">舞台 provider 邊界</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Provider 仍維持 guarded-disabled；角色回覆必須先完成 usage log proof。
+            Provider 仍在保護模式；角色回覆必須先完成 usage log proof。
           </p>
         </div>
         <div
