@@ -1109,6 +1109,49 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser meeting signal copy avoids card language`,
             );
             push(
+              (await meetingSignalSource.locator('[data-route-b-meeting-signal-source-boundary-proof-rail="true"]').count()) === 1 &&
+                (await meetingSignalSource.locator('[data-route-b-meeting-signal-source-boundary-proof="true"]').count()) === 0 &&
+                !["Owner visit scope", "Browser session id", "Provider call", "CRM fact write"].some((label) =>
+                  meetingSignalSourceText.includes(label),
+                ),
+              `${viewportName} source browser meeting signal hides boundary proof until popover opens`,
+            );
+            await meetingSignalSource.locator('[data-route-b-meeting-signal-source-boundary-proof-trigger="true"]').click();
+            const meetingSignalBoundaryPopover = page.locator('[data-route-b-meeting-signal-source-boundary-proof-popover="true"]');
+            await meetingSignalBoundaryPopover.waitFor({ state: "visible", timeout: 10000 });
+            const meetingSignalBoundaryPopoverClass = (await meetingSignalBoundaryPopover.getAttribute("class")) ?? "";
+            push(
+              (await meetingSignalBoundaryPopover.getAttribute("data-route-b-meeting-signal-source-boundary-proof-popover-card-free")) === "true" &&
+                meetingSignalBoundaryPopoverClass.includes("rounded-none") &&
+                meetingSignalBoundaryPopoverClass.includes("shadow-none") &&
+                !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(meetingSignalBoundaryPopoverClass),
+              `${viewportName} source browser meeting signal boundary proof popover is card-free`,
+              meetingSignalBoundaryPopoverClass,
+            );
+            const meetingSignalBoundaryText = await meetingSignalBoundaryPopover
+              .locator('[data-route-b-meeting-signal-source-boundary-proof="true"]')
+              .innerText({ timeout: 10000 });
+            push(
+              ["Owner visit scope", "Browser session id", "Provider call", "CRM fact write"].every((label) =>
+                meetingSignalBoundaryText.includes(label),
+              ) &&
+                metricLineValue(meetingSignalBoundaryText, "Provider call") === "false" &&
+                metricLineValue(meetingSignalBoundaryText, "CRM fact write") === "false",
+              `${viewportName} source browser meeting signal boundary proof popover preserves no-provider fields`,
+            );
+            push(
+              (await meetingSignalBoundaryPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
+                !(await hasElementHorizontalOverflow(meetingSignalBoundaryPopover)),
+              `${viewportName} source browser meeting signal boundary proof popover avoids card chrome and overflow`,
+            );
+            await clearPointerState(page);
+            await page.screenshot({
+              path: resolve(screenshotDir, `route-b-session-stage-source-meeting-boundary-proof-popover-${viewportName}.png`),
+              fullPage: true,
+            });
+            await meetingSignalSource.locator('[data-route-b-meeting-signal-source-boundary-proof-trigger="true"]').click();
+            await meetingSignalBoundaryPopover.waitFor({ state: "hidden", timeout: 10000 });
+            push(
               (await meetingSignalSource.locator('[class*="rounded-full"][class*="border"]').count()) === 0,
               `${viewportName} source browser meeting signal view avoids pill clusters`,
             );
@@ -1142,22 +1185,60 @@ async function assertStageViewport(browser, viewportName, viewport) {
             );
             push(
               (await familyProfileSource.locator('[data-route-b-inline-metrics="true"]').count()) >=
-                familyProfileRowCount + 2,
-              `${viewportName} source browser family profile summary and boundary use inline metric rails`,
+                familyProfileRowCount + 1,
+              `${viewportName} source browser family profile summary uses one inline metric rail`,
             );
             const familyProfileSourceText = await familyProfileSource.innerText({ timeout: 10000 });
             push(
-              ["Fact status", "Source refs", "Raw metadata", "CRM fact write"].every((label) =>
+              ["Fact status", "Source refs"].every((label) =>
                 familyProfileSourceText.includes(label),
               ),
-              `${viewportName} source browser family profile keeps source boundary labels`,
+              `${viewportName} source browser family profile keeps summary labels`,
             );
             push(
-              ["Browser session id", "Browser person id", "Provider call", "Raw metadata", "Source reference ids", "DB write", "Relationship graph write", "VisitPlan write", "CRM fact write"].every(
-                (label) => includesMetricValue(familyProfileSourceText, label, "false"),
-              ),
-              `${viewportName} source browser family profile boundary false values stay visible`,
+              (await familyProfileSource.locator('[data-route-b-family-profile-source-boundary-proof-rail="true"]').count()) === 1 &&
+                (await familyProfileSource.locator('[data-route-b-family-profile-source-boundary-proof="true"]').count()) === 0 &&
+                !["Owner graph scope", "Browser session id", "Browser person id", "Provider call", "Raw metadata", "Source reference ids", "DB write", "Relationship graph write", "VisitPlan write", "CRM fact write"].some(
+                  (label) => familyProfileSourceText.includes(label),
+                ),
+              `${viewportName} source browser family profile hides boundary proof until popover opens`,
             );
+            await familyProfileSource.locator('[data-route-b-family-profile-source-boundary-proof-trigger="true"]').click();
+            const familyProfileBoundaryPopover = page.locator('[data-route-b-family-profile-source-boundary-proof-popover="true"]');
+            await familyProfileBoundaryPopover.waitFor({ state: "visible", timeout: 10000 });
+            const familyProfileBoundaryPopoverClass = (await familyProfileBoundaryPopover.getAttribute("class")) ?? "";
+            push(
+              (await familyProfileBoundaryPopover.getAttribute("data-route-b-family-profile-source-boundary-proof-popover-card-free")) === "true" &&
+                familyProfileBoundaryPopoverClass.includes("rounded-none") &&
+                familyProfileBoundaryPopoverClass.includes("shadow-none") &&
+                !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(familyProfileBoundaryPopoverClass),
+              `${viewportName} source browser family profile boundary proof popover is card-free`,
+              familyProfileBoundaryPopoverClass,
+            );
+            const familyProfileBoundaryText = await familyProfileBoundaryPopover
+              .locator('[data-route-b-family-profile-source-boundary-proof="true"]')
+              .innerText({ timeout: 10000 });
+            push(
+              ["Owner graph scope", "Browser session id", "Browser person id", "Provider call", "Raw metadata", "Source reference ids", "DB write", "Relationship graph write", "VisitPlan write", "CRM fact write"].every(
+                (label) => familyProfileBoundaryText.includes(label),
+              ) &&
+                ["Browser session id", "Browser person id", "Provider call", "Raw metadata", "Source reference ids", "DB write", "Relationship graph write", "VisitPlan write", "CRM fact write"].every(
+                  (label) => metricLineValue(familyProfileBoundaryText, label) === "false",
+                ),
+              `${viewportName} source browser family profile boundary proof popover preserves no-provider fields`,
+            );
+            push(
+              (await familyProfileBoundaryPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
+                !(await hasElementHorizontalOverflow(familyProfileBoundaryPopover)),
+              `${viewportName} source browser family profile boundary proof popover avoids card chrome and overflow`,
+            );
+            await clearPointerState(page);
+            await page.screenshot({
+              path: resolve(screenshotDir, `route-b-session-stage-source-family-boundary-proof-popover-${viewportName}.png`),
+              fullPage: true,
+            });
+            await familyProfileSource.locator('[data-route-b-family-profile-source-boundary-proof-trigger="true"]').click();
+            await familyProfileBoundaryPopover.waitFor({ state: "hidden", timeout: 10000 });
             push(
               hasNoRawSourceIdentifiers(familyProfileSourceText),
               `${viewportName} source browser family profile hides raw source identifiers`,
@@ -1196,21 +1277,59 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser edge shadow rows use inline metric rails`,
             );
             push(
-              (await edgeShadowRails.count()) >= edgeShadowRowCount + 1,
-              `${viewportName} source browser edge shadow summary and boundary use inline metric rails`,
+              (await edgeShadowRails.count()) === edgeShadowRowCount,
+              `${viewportName} source browser edge shadow rows use only visible summary rails`,
             );
             push(
-              ["Edge types", "Fact status", "Warnings", "Draft edges returned", "CRM fact write"].every((label) =>
+              ["Edge types", "Fact status", "Warnings"].every((label) =>
                 edgeShadowText.includes(label),
               ),
-              `${viewportName} source browser edge shadow keeps source boundary labels`,
+              `${viewportName} source browser edge shadow keeps summary labels`,
             );
             push(
-              ["Browser session id", "Provider call", "DB write", "Draft edges returned", "Formal schema approved", "Relationship graph write", "VisitPlan write", "CRM fact write"].every(
-                (label) => includesMetricValue(edgeShadowText, label, "false"),
-              ),
-              `${viewportName} source browser edge shadow boundary false values stay visible`,
+              (await edgeShadowSource.locator('[data-route-b-edge-shadow-source-boundary-proof-rail="true"]').count()) === 1 &&
+                (await edgeShadowSource.locator('[data-route-b-edge-shadow-source-boundary-proof="true"]').count()) === 0 &&
+                !["Owner graph scope", "Browser session id", "Provider call", "DB write", "Draft edges returned", "Formal schema approved", "Relationship graph write", "VisitPlan write", "CRM fact write"].some(
+                  (label) => edgeShadowText.includes(label),
+                ),
+              `${viewportName} source browser edge shadow hides boundary proof until popover opens`,
             );
+            await edgeShadowSource.locator('[data-route-b-edge-shadow-source-boundary-proof-trigger="true"]').click();
+            const edgeShadowBoundaryPopover = page.locator('[data-route-b-edge-shadow-source-boundary-proof-popover="true"]');
+            await edgeShadowBoundaryPopover.waitFor({ state: "visible", timeout: 10000 });
+            const edgeShadowBoundaryPopoverClass = (await edgeShadowBoundaryPopover.getAttribute("class")) ?? "";
+            push(
+              (await edgeShadowBoundaryPopover.getAttribute("data-route-b-edge-shadow-source-boundary-proof-popover-card-free")) === "true" &&
+                edgeShadowBoundaryPopoverClass.includes("rounded-none") &&
+                edgeShadowBoundaryPopoverClass.includes("shadow-none") &&
+                !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(edgeShadowBoundaryPopoverClass),
+              `${viewportName} source browser edge shadow boundary proof popover is card-free`,
+              edgeShadowBoundaryPopoverClass,
+            );
+            const edgeShadowBoundaryText = await edgeShadowBoundaryPopover
+              .locator('[data-route-b-edge-shadow-source-boundary-proof="true"]')
+              .innerText({ timeout: 10000 });
+            push(
+              ["Owner graph scope", "Browser session id", "Provider call", "DB write", "Draft edges returned", "Formal schema approved", "Relationship graph write", "VisitPlan write", "CRM fact write"].every(
+                (label) => edgeShadowBoundaryText.includes(label),
+              ) &&
+                ["Browser session id", "Provider call", "DB write", "Draft edges returned", "Formal schema approved", "Relationship graph write", "VisitPlan write", "CRM fact write"].every(
+                  (label) => metricLineValue(edgeShadowBoundaryText, label) === "false",
+                ),
+              `${viewportName} source browser edge shadow boundary proof popover preserves no-provider fields`,
+            );
+            push(
+              (await edgeShadowBoundaryPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
+                !(await hasElementHorizontalOverflow(edgeShadowBoundaryPopover)),
+              `${viewportName} source browser edge shadow boundary proof popover avoids card chrome and overflow`,
+            );
+            await clearPointerState(page);
+            await page.screenshot({
+              path: resolve(screenshotDir, `route-b-session-stage-source-edge-boundary-proof-popover-${viewportName}.png`),
+              fullPage: true,
+            });
+            await edgeShadowSource.locator('[data-route-b-edge-shadow-source-boundary-proof-trigger="true"]').click();
+            await edgeShadowBoundaryPopover.waitFor({ state: "hidden", timeout: 10000 });
             push(
               hasNoRawSourceIdentifiers(edgeShadowText),
               `${viewportName} source browser edge shadow hides raw source identifiers`,
@@ -2752,15 +2871,6 @@ async function assertRelationshipStageMapSurface(page, viewportName) {
     await page.keyboard.press("Escape");
     await detailPopover.waitFor({ state: "hidden", timeout: 10000 });
   }
-}
-
-function includesMetricValue(text, label, value) {
-  const normalized = text.replace(/\s+/g, " ");
-  const labelIndex = normalized.indexOf(label);
-  if (labelIndex === -1) return false;
-
-  const metricWindow = normalized.slice(Math.max(0, labelIndex - 32), labelIndex + label.length + 48);
-  return metricWindow.includes(String(value));
 }
 
 function metricLineValue(text, label) {

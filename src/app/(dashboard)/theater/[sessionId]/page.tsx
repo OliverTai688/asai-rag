@@ -1487,13 +1487,54 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
       data-route-b-meeting-signal-source-grounding="true"
       data-route-b-meeting-signal-source-type-summary={renderModel.sourceTypeChips.length ? "visible" : "empty"}
     >
-        <div className="flex items-start gap-3">
-          <BrainCircuit className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-ink">會議訊號來源</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {renderModel.cardCount} 則會議訊號・{renderModel.unknownCount} 個待確認・{renderModel.narratorQuestionCount} 個旁白補問
-            </p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <BrainCircuit className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-ink">會議訊號來源</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {renderModel.cardCount} 則會議訊號・{renderModel.unknownCount} 個待確認・{renderModel.narratorQuestionCount} 個旁白補問
+              </p>
+            </div>
+          </div>
+          <div
+            className="flex shrink-0 items-center border-y border-hairline bg-background"
+            data-route-b-meeting-signal-source-boundary-proof-rail="true"
+          >
+            <Popover>
+              <PopoverTrigger
+                type="button"
+                aria-label="Route B 會議訊號來源邊界 proof"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-route-b-meeting-signal-source-boundary-proof-trigger="true"
+              >
+                <Info className="h-4 w-4" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-meeting-signal-source-boundary-proof-popover="true"
+                data-route-b-meeting-signal-source-boundary-proof-popover-card-free="true"
+              >
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Source Boundary
+                    </p>
+                    <h4 className="mt-1 text-sm font-semibold text-ink">會議訊號邊界</h4>
+                  </div>
+                  <div
+                    className="grid gap-2 text-xs text-muted-foreground"
+                    data-route-b-meeting-signal-source-boundary-proof="true"
+                  >
+                    <ContextLine label="Owner visit scope" value={String(renderModel.boundary.ownerScopedVisitPlanRequired)} />
+                    <ContextLine label="Browser session id" value={String(renderModel.boundary.browserSuppliedSessionId)} />
+                    <ContextLine label="Provider call" value={String(renderModel.boundary.providerCallAttempted)} />
+                    <ContextLine label="CRM fact write" value={String(renderModel.boundary.writesConfirmedCrmFact)} />
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 
@@ -1557,15 +1598,6 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
           </div>
         ) : null}
 
-        <RouteBInlineMetricRail
-          ariaLabel="會議訊號來源邊界"
-          metrics={[
-            { label: "Owner visit scope", value: String(renderModel.boundary.ownerScopedVisitPlanRequired) },
-            { label: "Browser session id", value: String(renderModel.boundary.browserSuppliedSessionId) },
-            { label: "Provider call", value: String(renderModel.boundary.providerCallAttempted) },
-            { label: "CRM fact write", value: String(renderModel.boundary.writesConfirmedCrmFact) },
-          ]}
-        />
     </div>
   );
 }
@@ -1575,13 +1607,60 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
 
   return (
     <div className="space-y-4" data-route-b-family-profile-source-grounding="true">
-        <div className="flex items-start gap-3">
-          <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-ink">人物 profile 來源</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {grounding.memberCount} 位人物・{grounding.fieldCount} 個欄位・{grounding.unknownFieldCount} 個待確認
-            </p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-ink">人物 profile 來源</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {grounding.memberCount} 位人物・{grounding.fieldCount} 個欄位・{grounding.unknownFieldCount} 個待確認
+              </p>
+            </div>
+          </div>
+          <div
+            className="flex shrink-0 items-center border-y border-hairline bg-background"
+            data-route-b-family-profile-source-boundary-proof-rail="true"
+          >
+            <Popover>
+              <PopoverTrigger
+                type="button"
+                aria-label="Route B 人物 profile 來源邊界 proof"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-route-b-family-profile-source-boundary-proof-trigger="true"
+              >
+                <Info className="h-4 w-4" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-family-profile-source-boundary-proof-popover="true"
+                data-route-b-family-profile-source-boundary-proof-popover-card-free="true"
+              >
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Source Boundary
+                    </p>
+                    <h4 className="mt-1 text-sm font-semibold text-ink">人物 profile 邊界</h4>
+                  </div>
+                  <div
+                    className="grid gap-2 text-xs text-muted-foreground"
+                    data-route-b-family-profile-source-boundary-proof="true"
+                  >
+                    <ContextLine label="Owner graph scope" value={String(grounding.boundary.ownerScopedRelationshipGraphRequired)} />
+                    <ContextLine label="Browser session id" value={String(grounding.boundary.browserSuppliedSessionId)} />
+                    <ContextLine label="Browser person id" value={String(grounding.boundary.browserSuppliedPersonId)} />
+                    <ContextLine label="Provider call" value={String(grounding.boundary.providerCallAttempted)} />
+                    <ContextLine label="Raw metadata" value={String(grounding.boundary.rawMetadataIncluded)} />
+                    <ContextLine label="Source reference ids" value={String(grounding.boundary.sourceReferenceIdsIncluded)} />
+                    <ContextLine label="DB write" value={String(grounding.boundary.databaseWriteAttempted)} />
+                    <ContextLine label="Relationship graph write" value={String(grounding.boundary.writesRelationshipGraph)} />
+                    <ContextLine label="VisitPlan write" value={String(grounding.boundary.writesVisitPlan)} />
+                    <ContextLine label="CRM fact write" value={String(grounding.boundary.writesConfirmedCrmFact)} />
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 
@@ -1617,21 +1696,6 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
           ))}
         </div>
 
-        <RouteBInlineMetricRail
-          ariaLabel="人物 profile 來源邊界"
-          metrics={[
-            { label: "Owner graph scope", value: String(grounding.boundary.ownerScopedRelationshipGraphRequired) },
-            { label: "Browser session id", value: String(grounding.boundary.browserSuppliedSessionId) },
-            { label: "Browser person id", value: String(grounding.boundary.browserSuppliedPersonId) },
-            { label: "Provider call", value: String(grounding.boundary.providerCallAttempted) },
-            { label: "Raw metadata", value: String(grounding.boundary.rawMetadataIncluded) },
-            { label: "Source reference ids", value: String(grounding.boundary.sourceReferenceIdsIncluded) },
-            { label: "DB write", value: String(grounding.boundary.databaseWriteAttempted) },
-            { label: "Relationship graph write", value: String(grounding.boundary.writesRelationshipGraph) },
-            { label: "VisitPlan write", value: String(grounding.boundary.writesVisitPlan) },
-            { label: "CRM fact write", value: String(grounding.boundary.writesConfirmedCrmFact) },
-          ]}
-        />
     </div>
   );
 }
@@ -1643,13 +1707,59 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
 
   return (
     <div className="space-y-4" data-route-b-edge-shadow-source-grounding="true">
-        <div className="flex items-start gap-3">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-ink">關係邊 readiness</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {grounding.sourceMemberCount} 位成員・{grounding.candidateEdgeCount} 條 edge shadow・{grounding.unsupportedRelationCount} 個 unsupported
-            </p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-ink">關係邊 readiness</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {grounding.sourceMemberCount} 位成員・{grounding.candidateEdgeCount} 條 edge shadow・{grounding.unsupportedRelationCount} 個 unsupported
+              </p>
+            </div>
+          </div>
+          <div
+            className="flex shrink-0 items-center border-y border-hairline bg-background"
+            data-route-b-edge-shadow-source-boundary-proof-rail="true"
+          >
+            <Popover>
+              <PopoverTrigger
+                type="button"
+                aria-label="Route B 關係邊來源邊界 proof"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-route-b-edge-shadow-source-boundary-proof-trigger="true"
+              >
+                <Info className="h-4 w-4" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-edge-shadow-source-boundary-proof-popover="true"
+                data-route-b-edge-shadow-source-boundary-proof-popover-card-free="true"
+              >
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Source Boundary
+                    </p>
+                    <h4 className="mt-1 text-sm font-semibold text-ink">關係邊邊界</h4>
+                  </div>
+                  <div
+                    className="grid gap-2 text-xs text-muted-foreground"
+                    data-route-b-edge-shadow-source-boundary-proof="true"
+                  >
+                    <ContextLine label="Owner graph scope" value={String(grounding.boundary.ownerScopedRelationshipGraphRequired)} />
+                    <ContextLine label="Browser session id" value={String(grounding.boundary.browserSuppliedSessionId)} />
+                    <ContextLine label="Provider call" value={String(grounding.boundary.providerCallAttempted)} />
+                    <ContextLine label="DB write" value={String(grounding.boundary.databaseWriteAttempted)} />
+                    <ContextLine label="Draft edges returned" value={String(grounding.boundary.clientFacingDraftEdgesReturned)} />
+                    <ContextLine label="Formal schema approved" value={String(grounding.boundary.formalSchemaApproved)} />
+                    <ContextLine label="Relationship graph write" value={String(grounding.boundary.writesRelationshipGraph)} />
+                    <ContextLine label="VisitPlan write" value={String(grounding.boundary.writesVisitPlan)} />
+                    <ContextLine label="CRM fact write" value={String(grounding.boundary.writesConfirmedCrmFact)} />
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 
@@ -1680,20 +1790,6 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
           </article>
         </div>
 
-        <RouteBInlineMetricRail
-          ariaLabel="關係邊來源邊界"
-          metrics={[
-            { label: "Owner graph scope", value: String(grounding.boundary.ownerScopedRelationshipGraphRequired) },
-            { label: "Browser session id", value: String(grounding.boundary.browserSuppliedSessionId) },
-            { label: "Provider call", value: String(grounding.boundary.providerCallAttempted) },
-            { label: "DB write", value: String(grounding.boundary.databaseWriteAttempted) },
-            { label: "Draft edges returned", value: String(grounding.boundary.clientFacingDraftEdgesReturned) },
-            { label: "Formal schema approved", value: String(grounding.boundary.formalSchemaApproved) },
-            { label: "Relationship graph write", value: String(grounding.boundary.writesRelationshipGraph) },
-            { label: "VisitPlan write", value: String(grounding.boundary.writesVisitPlan) },
-            { label: "CRM fact write", value: String(grounding.boundary.writesConfirmedCrmFact) },
-          ]}
-        />
     </div>
   );
 }
