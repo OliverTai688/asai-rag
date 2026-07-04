@@ -200,8 +200,39 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     const composerInput = page.locator('[data-theater-legacy-composer-input="true"]');
     const composerInputClass = (await composerInput.getAttribute("class")) ?? "";
     const composerPlaceholder = (await composerInput.getAttribute("placeholder")) ?? "";
+    const composerInputStyle = await composerInput.evaluate((node) => {
+      const style = window.getComputedStyle(node);
+      return {
+        backgroundColor: style.backgroundColor,
+        borderBottomColor: style.borderBottomColor,
+        borderBottomWidth: style.borderBottomWidth,
+        borderLeftWidth: style.borderLeftWidth,
+        borderRightWidth: style.borderRightWidth,
+        borderTopWidth: style.borderTopWidth,
+        opacity: style.opacity,
+      };
+    });
     push((await composerInput.count()) === 1, `${viewportName} composer renders exactly one reply input`);
-    push(composerInputClass.includes("rounded-none") && composerInputClass.includes("border-0"), `${viewportName} composer input is unboxed inside the dock`);
+    push(
+      (await composerInput.getAttribute("data-theater-legacy-composer-input-surface")) === "writing-line" &&
+        composerInputClass.includes("rounded-none") &&
+        composerInputClass.includes("border-b") &&
+        composerInputClass.includes("border-hairline") &&
+        composerInputClass.includes("focus-visible:ring-2") &&
+        !composerInputClass.includes("dark:bg-input") &&
+        !composerInputClass.includes("bg-input") &&
+        !composerInputClass.includes("border-transparent") &&
+        !composerInputClass.includes("focus-visible:ring-0") &&
+        !composerInputClass.includes("shadow-md") &&
+        !hasOpaqueSurface(composerInputStyle) &&
+        composerInputStyle.borderBottomWidth === "1px" &&
+        !hasTransparentColor(composerInputStyle.borderBottomColor) &&
+        composerInputStyle.borderTopWidth === "0px" &&
+        composerInputStyle.borderLeftWidth === "0px" &&
+        composerInputStyle.borderRightWidth === "0px",
+      `${viewportName} composer input is a transparent writing line`,
+      JSON.stringify(composerInputStyle),
+    );
     push(composerPlaceholder === "輸入你的回應", `${viewportName} composer placeholder removes visible shortcut instructions`);
     push((await composerInput.getAttribute("aria-describedby")) === "legacy-theater-composer-help", `${viewportName} composer keeps keyboard help for assistive tech`);
 
@@ -611,7 +642,14 @@ function assertLegacySourceGuards() {
   push(
     composerBlock.includes('data-theater-legacy-composer-form-surface="command-shell"') &&
       composerBlock.includes('data-theater-legacy-composer-dock-surface="command-row"') &&
+      composerBlock.includes('data-theater-legacy-composer-input-surface="writing-line"') &&
       composerBlock.includes('data-theater-legacy-completion-strip-surface="completion-cue"') &&
+      composerBlock.includes("border-hairline") &&
+      composerBlock.includes("focus-visible:ring-2") &&
+      !composerBlock.includes("<Textarea") &&
+      !composerBlock.includes("dark:bg-input") &&
+      !composerBlock.includes("border-transparent") &&
+      !composerBlock.includes("focus-visible:ring-0") &&
       !composerBlock.includes("border-y border-hairline bg-paper py-2") &&
       !composerBlock.includes("border-y border-hairline bg-background py-3") &&
       !composerBlock.includes("rounded-lg") &&
@@ -696,6 +734,12 @@ function hasOpaqueSurface(style) {
   if (!style.backgroundColor || style.backgroundColor === "transparent") return false;
   const rgbaAlpha = style.backgroundColor.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/);
   return !rgbaAlpha || Number(rgbaAlpha[1]) >= 0.99;
+}
+
+function hasTransparentColor(value) {
+  if (!value || value === "transparent") return true;
+  const rgbaAlpha = value.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/);
+  return Boolean(rgbaAlpha && Number(rgbaAlpha[1]) < 0.01);
 }
 
 function extractSourceRange(source, startMarker, endMarker) {

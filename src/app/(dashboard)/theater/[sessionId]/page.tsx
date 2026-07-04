@@ -487,16 +487,18 @@ function TheaterSimulationContent() {
                   <span id="legacy-theater-composer-help" className="sr-only">
                     Enter 送出，Shift+Enter 換行。
                   </span>
-                  <Textarea
+                  <textarea
                     value={input}
                     onChange={(event) => setInput(event.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="輸入你的回應"
-                    className="min-h-12 max-h-28 resize-none rounded-none border-0 bg-transparent px-0 py-2 text-base leading-6 shadow-none focus-visible:border-transparent focus-visible:ring-0 disabled:bg-transparent"
+                    rows={1}
+                    className="field-sizing-content min-h-12 max-h-28 w-full resize-none rounded-none border-x-0 border-b border-t-0 border-hairline bg-transparent px-0 py-2 text-base leading-6 text-foreground shadow-none outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-60 md:text-sm"
                     disabled={isTyping}
                     aria-describedby="legacy-theater-composer-help"
                     aria-label="輸入演練回應"
                     data-theater-legacy-composer-input="true"
+                    data-theater-legacy-composer-input-surface="writing-line"
                   />
                 </div>
                 <Tooltip>
