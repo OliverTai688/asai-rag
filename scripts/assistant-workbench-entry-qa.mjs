@@ -278,12 +278,59 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     const tabRail = page.locator('[data-global-assistant-tab-rail-card-free="true"]');
     await tabRail.waitFor({ state: "visible", timeout: 10000 });
     const tabRailClass = (await tabRail.getAttribute("class")) ?? "";
+    const tabTriggers = tabRail.locator("[data-global-assistant-tab-trigger]");
     push(
       tabRailClass.includes("border-y") &&
         tabRailClass.includes("rounded-none") &&
+        (await tabRail.getAttribute("data-global-assistant-tab-rail-surface")) === "icon-tabs" &&
         !/rounded-(lg|xl|2xl)|shadow-/.test(tabRailClass),
-      `${viewportName} assistant tab rail is card-free`,
+      `${viewportName} assistant tab rail is card-free icon tabs`,
       tabRailClass,
+    );
+    push(
+      (await tabTriggers.count()) === 2 &&
+        (await tabTriggers.locator("svg").count()) === 2 &&
+        (await tabTriggers.filter({ hasText: "AI 洞察" }).getAttribute("aria-label")) === "AI 洞察" &&
+        (await tabTriggers.filter({ hasText: "智能對話" }).getAttribute("aria-label")) === "智能對話" &&
+        (await page.locator('[data-global-assistant-tab-trigger-icon-only="true"]').count()) === 2,
+      `${viewportName} assistant tab rail uses labeled icon-only triggers`,
+    );
+    const insightsTab = panel.getByRole("tab", { name: "AI 洞察" });
+    const chatTab = panel.getByRole("tab", { name: "智能對話" });
+    await insightsTab.waitFor({ state: "visible", timeout: 10000 });
+    await chatTab.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await insightsTab.count()) === 1 &&
+        (await chatTab.count()) === 1 &&
+        (await insightsTab.getAttribute("data-active")) !== null,
+      `${viewportName} assistant icon tabs expose named tab roles and active state`,
+    );
+    await insightsTab.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => {
+      return document.activeElement?.getAttribute("data-global-assistant-tab-trigger") === "chat";
+    }, null, { timeout: 10000 });
+    if ((await chatTab.getAttribute("data-active")) === null) {
+      await page.keyboard.press("Enter");
+    }
+    await page.locator('[data-global-assistant-chat="true"]').waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await chatTab.getAttribute("data-active")) !== null &&
+        (await page.locator('[data-global-assistant-chat="true"]').isVisible()),
+      `${viewportName} assistant icon tabs move to chat by keyboard`,
+    );
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(() => {
+      return document.activeElement?.getAttribute("data-global-assistant-tab-trigger") === "insights";
+    }, null, { timeout: 10000 });
+    if ((await insightsTab.getAttribute("data-active")) === null) {
+      await page.keyboard.press("Enter");
+    }
+    await page.locator('[data-global-assistant-insights="true"]').waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await insightsTab.getAttribute("data-active")) !== null &&
+        (await page.locator('[data-global-assistant-insights="true"]').isVisible()),
+      `${viewportName} assistant icon tabs return to insights by keyboard`,
     );
 
     const insights = page.locator('[data-global-assistant-insights="true"]');
@@ -604,9 +651,14 @@ function assertAssistantSourceGuards() {
       globalAssistantSource.includes('data-global-assistant-suggestions-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-workbench-switch-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-tab-rail-card-free="true"') &&
+      globalAssistantSource.includes('data-global-assistant-tab-rail-surface="icon-tabs"') &&
+      globalAssistantSource.includes('data-global-assistant-tab-trigger="insights"') &&
+      globalAssistantSource.includes('data-global-assistant-tab-trigger="chat"') &&
+      globalAssistantSource.includes('data-global-assistant-tab-trigger-icon-only="true"') &&
+      globalAssistantSource.includes("data-active:bg-ink") &&
       globalAssistantSource.includes('[data-global-assistant-heat-popover="true"]') &&
       globalAssistantSource.includes('[data-global-assistant-workbench-switch-popover="true"]'),
-    "global assistant keeps card-free overlay, popover, and tab rail markers",
+    "global assistant keeps card-free overlay, popover, and icon tab rail markers",
   );
 
   push(

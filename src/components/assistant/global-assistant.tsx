@@ -536,13 +536,42 @@ export function GlobalAssistant() {
               variant="line"
               className="mb-4 grid h-9 w-full grid-cols-2 rounded-none border-y border-hairline bg-background p-0"
               data-global-assistant-tab-rail-card-free="true"
+              data-global-assistant-tab-rail-surface="icon-tabs"
             >
-              <TabsTrigger value="insights" className="rounded-none text-xs font-semibold text-muted-foreground data-[state=active]:bg-ink data-[state=active]:text-paper">
-                AI 洞察
-              </TabsTrigger>
-              <TabsTrigger value="chat" className="rounded-none text-xs font-semibold text-muted-foreground data-[state=active]:bg-ink data-[state=active]:text-paper">
-                智能對話
-              </TabsTrigger>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <TabsTrigger
+                      value="insights"
+                      aria-label="AI 洞察"
+                      className="rounded-none text-muted-foreground data-active:bg-ink data-active:text-paper"
+                      data-global-assistant-tab-trigger="insights"
+                      data-global-assistant-tab-trigger-icon-only="true"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      <span className="sr-only">AI 洞察</span>
+                    </TabsTrigger>
+                  }
+                />
+                <TooltipContent side="bottom">AI 洞察</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <TabsTrigger
+                      value="chat"
+                      aria-label="智能對話"
+                      className="rounded-none text-muted-foreground data-active:bg-ink data-active:text-paper"
+                      data-global-assistant-tab-trigger="chat"
+                      data-global-assistant-tab-trigger-icon-only="true"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      <span className="sr-only">智能對話</span>
+                    </TabsTrigger>
+                  }
+                />
+                <TooltipContent side="bottom">智能對話</TooltipContent>
+              </Tooltip>
             </TabsList>
 
             <TabsContent value="insights" className="mt-0 animate-in fade-in slide-in-from-left-4 duration-300">
