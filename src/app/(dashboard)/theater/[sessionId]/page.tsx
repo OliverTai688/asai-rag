@@ -5506,10 +5506,10 @@ function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
         ariaLabel="下一回合會議訊號來源邊界"
         className="mt-3"
         metrics={[
-          { label: "原始拜訪 ID", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawMeetingSessionIdIncluded) },
-          { label: "人物 ID", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawPersonIdIncluded) },
+          { label: "拜訪識別", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawMeetingSessionIdIncluded) },
+          { label: "人物識別", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawPersonIdIncluded) },
           { label: "來源參照", value: routeBSourceReferenceLabel(grounding.boundary.sourceReferenceIdsIncluded) },
-          { label: "AI 原始酬載", value: routeBProviderBodyRetentionLabel(grounding.boundary.rawProviderPayloadIncluded) },
+          { label: "AI 內容保留", value: routeBProviderBodyRetentionLabel(grounding.boundary.rawProviderPayloadIncluded) },
         ]}
       />
     </div>
@@ -5560,7 +5560,7 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
         ariaLabel="下一回合關係候選來源邊界"
         className="mt-3"
         metrics={[
-          { label: "原始草稿關係", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawDraftEdgesIncluded) },
+          { label: "草稿關係顯示", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawDraftEdgesIncluded) },
           { label: "客戶可見", value: routeBExternalReturnLabel(grounding.boundary.clientFacingDraftEdgesReturned) },
           { label: "正式格式", value: routeBApprovalLabel(grounding.boundary.formalSchemaApproved) },
           { label: "關係圖寫入", value: routeBWriteBoundaryLabel(grounding.boundary.writesRelationshipGraph) },
@@ -5638,9 +5638,9 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
         ariaLabel="下一回合人物脈絡來源邊界"
         className="mt-3"
         metrics={[
-          { label: "原始中繼資料", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawMetadataIncluded) },
+          { label: "中繼資料顯示", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawMetadataIncluded) },
           { label: "來源參照", value: routeBSourceReferenceLabel(grounding.boundary.sourceReferenceIdsIncluded) },
-          { label: "AI 原始酬載", value: routeBProviderBodyRetentionLabel(grounding.boundary.rawProviderPayloadIncluded) },
+          { label: "AI 內容保留", value: routeBProviderBodyRetentionLabel(grounding.boundary.rawProviderPayloadIncluded) },
           { label: "關係圖寫入", value: routeBWriteBoundaryLabel(grounding.boundary.writesRelationshipGraph) },
           { label: "拜訪規劃寫入", value: routeBWriteBoundaryLabel(grounding.boundary.writesVisitPlan) },
           { label: "寫入 CRM 事實", value: routeBWriteBoundaryLabel(grounding.boundary.writesConfirmedCrmFact) },

@@ -1037,6 +1037,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
             runtimeSourceProofPopoverText,
           );
           push(
+            !/(?:原始|酬載|raw|payload|\bID\b)/i.test(runtimeSourceProofPopoverText) &&
+              ["拜訪識別", "人物識別", "AI 內容保留", "草稿關係顯示", "中繼資料顯示"].some((label) =>
+                runtimeSourceProofPopoverText.includes(label),
+              ),
+            `${viewportName} next-turn runtime source proof popover hides debug boundary terms`,
+            runtimeSourceProofPopoverText,
+          );
+          push(
             (await runtimeSourceProofPopover.locator('[data-route-b-next-turn-runtime-row-card-free="true"]').count()) >=
               runtimeGroundingPanelCount,
             `${viewportName} next-turn runtime source proof popover keeps card-free rows`,

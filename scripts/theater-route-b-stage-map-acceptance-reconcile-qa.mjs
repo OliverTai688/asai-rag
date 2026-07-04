@@ -441,6 +441,7 @@ function checkSessionUiProofCommand() {
     "next-turn source view renders one runtime source proof rail",
     "next-turn runtime source proof popover avoids mini-card shells",
     "next-turn runtime source proof popover exposes inline metric rails",
+    "next-turn runtime source proof popover hides debug boundary terms",
     "next-turn provider tab hides boundary field summary",
     "next-turn runtime source proof popover avoids badge chip chrome",
     "next-turn guard view uses one summary rail",
