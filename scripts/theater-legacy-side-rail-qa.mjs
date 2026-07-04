@@ -118,6 +118,8 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
       fullPage: true,
     });
     await page.keyboard.press("Escape");
+    await headerMetaPopover.waitFor({ state: "hidden", timeout: 10000 });
+    await clearActiveElement(page);
 
     const legacyHeaderText = await legacyHeader.innerText({ timeout: 10000 });
     push(legacyHeaderText.includes("緊張度") && legacyHeaderText.includes("%"), `${viewportName} legacy header keeps tension as the visible live signal`);
@@ -131,11 +133,17 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     const chatSurface = page.locator('[data-theater-legacy-chat-surface="true"]');
     await chatSurface.waitFor({ state: "visible", timeout: 10000 });
     const chatSurfaceClass = (await chatSurface.getAttribute("class")) ?? "";
+    const transcriptList = page.locator('[data-theater-legacy-transcript-list="true"]');
+    await transcriptList.waitFor({ state: "visible", timeout: 10000 });
     push(
       (await chatSurface.getAttribute("data-theater-legacy-chat-surface-card-free")) === "true",
       `${viewportName} legacy chat surface declares card-free surface`,
     );
     push(chatSurfaceClass.includes("border-y") && !chatSurfaceClass.includes("rounded-lg"), `${viewportName} chat surface uses a flat rail instead of a card`);
+    push(
+      (await transcriptList.getAttribute("data-theater-legacy-transcript-list-surface")) === "empty",
+      `${viewportName} transcript starts in empty surface mode`,
+    );
 
     const emptyChat = page.locator('[data-theater-legacy-empty-chat="true"]');
     await emptyChat.waitFor({ state: "visible", timeout: 10000 });
@@ -278,6 +286,8 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
       fullPage: true,
     });
     await page.keyboard.press("Escape");
+    await contextPopover.waitFor({ state: "hidden", timeout: 10000 });
+    await clearActiveElement(page);
     push(pendingText.includes("結束演練後會生成摘要分數"), `${viewportName} side rail keeps pending feedback copy`);
     push((await sideRail.locator('[class*="rounded-lg"][class*="border"]').count()) === 0, `${viewportName} side rail avoids nested card boxes`);
     push((await page.locator('[data-route-b-stage-workspace="single-surface"]').count()) === 0, `${viewportName} legacy proof does not enter Route B surface`);
@@ -307,6 +317,63 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
 
     await page.getByText("我需要先知道你會不會一直推銷。").waitFor({ timeout: 30000 });
     push((await typingRow.count()) === 0, `${viewportName} typing row clears after provider response`);
+    const transcriptText = await transcriptList.innerText({ timeout: 10000 });
+    const turnRows = transcriptList.locator('[data-theater-legacy-transcript-turn="true"]');
+    const turnContents = transcriptList.locator('[data-theater-legacy-transcript-turn-content="true"]');
+    const turnRoles = await turnRows.evaluateAll((nodes) =>
+      nodes.map((node) => (node instanceof HTMLElement ? node.getAttribute("data-theater-legacy-transcript-turn-role") : "")),
+    );
+    push(
+      (await transcriptList.getAttribute("data-theater-legacy-transcript-list-surface")) === "row-list" &&
+        ((await transcriptList.getAttribute("class")) ?? "").includes("divide-y") &&
+        ((await transcriptList.getAttribute("class")) ?? "").includes("border-y"),
+      `${viewportName} transcript switches to a row-list after turns exist`,
+    );
+    push(
+      (await turnRows.count()) === 2 &&
+        (await turnContents.count()) === 2 &&
+        turnRoles[0] === "agent" &&
+        turnRoles[1] === "client",
+      `${viewportName} transcript renders agent and client rows in order`,
+    );
+    push(
+      (await turnRows.evaluateAll((nodes) =>
+        nodes.every((node) => {
+          const element = node instanceof HTMLElement ? node : null;
+          const className = element?.getAttribute("class") ?? "";
+          return (
+            element?.getAttribute("data-theater-legacy-transcript-turn-card-free") === "true" &&
+            !className.includes("rounded") &&
+            !className.includes("border") &&
+            !className.includes("bg-card") &&
+            !className.includes("bg-ink")
+          );
+        }),
+      )) &&
+        (await turnContents.evaluateAll((nodes) =>
+          nodes.every((node) => {
+            const element = node instanceof HTMLElement ? node : null;
+            const className = element?.getAttribute("class") ?? "";
+            return (
+              !className.includes("rounded") &&
+              !className.includes("border") &&
+              !className.includes("bg-card") &&
+              !className.includes("bg-ink")
+            );
+          }),
+        )),
+      `${viewportName} transcript turn content is card-free`,
+    );
+    push(
+      transcriptText.includes("顧問") &&
+        transcriptText.includes("客戶") &&
+        transcriptText.includes("我想先確認你最擔心的是預算") &&
+        transcriptText.includes("我需要先知道你會不會一直推銷") &&
+        transcriptText.includes("緊張度 +5%") &&
+        (await transcriptList.locator('[class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
+        !(await hasElementHorizontalOverflow(transcriptList)),
+      `${viewportName} transcript rows avoid chat bubble chrome and overflow`,
+    );
     push(!(await scoreAction.isDisabled()), `${viewportName} score action enables after at least one turn`);
 
     await page.getByRole("button", { name: /結束並評分/ }).click();
@@ -334,6 +401,8 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     const completedHeaderMetaText = await headerMetaPopover.innerText({ timeout: 10000 });
     push(completedHeaderMetaText.includes("已完成"), `${viewportName} header popover updates to completed status`);
     await page.keyboard.press("Escape");
+    await headerMetaPopover.waitFor({ state: "hidden", timeout: 10000 });
+    await clearActiveElement(page);
     push(readyText.includes("評分摘要") && readyText.includes("8"), `${viewportName} side rail renders score summary`);
     for (const label of ["同理心", "提問力", "清晰度", "異議處理", "締結感"]) {
       push(readyText.includes(label), `${viewportName} side rail keeps score row ${label}`);
@@ -410,6 +479,8 @@ async function assertFeedbackDetailPopover(page, viewportName, id, title, expect
     fullPage: true,
   });
   await page.keyboard.press("Escape");
+  await popover.waitFor({ state: "hidden", timeout: 10000 });
+  await clearActiveElement(page);
 }
 
 function assertLegacySourceGuards() {
@@ -423,6 +494,11 @@ function assertLegacySourceGuards() {
     pageSource,
     "function LegacySessionSideRail",
     "function QuickstartTheaterView",
+  );
+  const conversationBlock = extractSourceRange(
+    pageSource,
+    "function ConversationTurn",
+    "function TypingTurn",
   );
 
   push(
@@ -459,6 +535,26 @@ function assertLegacySourceGuards() {
       !sideRailBlock.includes("/api/ai/theater/score") &&
       !sideRailBlock.includes("data-route-b-stage-workspace"),
     "legacy theater side rail source does not depend on scoring or Route B surface",
+  );
+  push(
+    pageSource.includes('data-theater-legacy-transcript-list="true"') &&
+      pageSource.includes('data-theater-legacy-transcript-list-surface="empty"') &&
+      pageSource.includes('data-theater-legacy-transcript-list-surface="row-list"') &&
+      conversationBlock.includes('data-theater-legacy-transcript-turn="true"') &&
+      conversationBlock.includes('data-theater-legacy-transcript-turn-card-free="true"') &&
+      conversationBlock.includes("data-theater-legacy-transcript-turn-role={turn.role}") &&
+      conversationBlock.includes('data-theater-legacy-transcript-turn-content="true"') &&
+      !conversationBlock.includes("rounded-lg") &&
+      !conversationBlock.includes("bg-card") &&
+      !conversationBlock.includes("max-w-[88%]") &&
+      !conversationBlock.includes("justify-end"),
+    "legacy theater transcript source keeps row-list card-free markers",
+  );
+  push(
+    !conversationBlock.includes("/api/ai/theater") &&
+      !conversationBlock.includes("/api/ai/theater/score") &&
+      !conversationBlock.includes("data-route-b-stage-workspace"),
+    "legacy theater transcript source does not depend on scoring or Route B surface",
   );
 }
 
@@ -516,6 +612,13 @@ function push(condition, label, detail = "") {
 
 async function hasElementHorizontalOverflow(locator) {
   return locator.evaluate((node) => node.scrollWidth > node.clientWidth + 1);
+}
+
+async function clearActiveElement(page) {
+  await page.mouse.move(20, 20);
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
 }
 
 function hasOnlyZeroBoxShadow(value) {

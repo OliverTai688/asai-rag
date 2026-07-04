@@ -447,13 +447,26 @@ function TheaterSimulationContent() {
           data-theater-legacy-chat-surface-card-free="true"
         >
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-            <div className="mx-auto flex max-w-3xl flex-col gap-4">
-              {turns.length === 0 ? <EmptyConversation personaLabel={personaInfo.label} /> : null}
-              {turns.map((turn) => (
-                <ConversationTurn key={turn.id} turn={turn} />
-              ))}
-              {isTyping ? <TypingTurn /> : null}
-            </div>
+            {turns.length === 0 ? (
+              <div
+                className="mx-auto flex max-w-3xl flex-col gap-4"
+                data-theater-legacy-transcript-list="true"
+                data-theater-legacy-transcript-list-surface="empty"
+              >
+                <EmptyConversation personaLabel={personaInfo.label} />
+              </div>
+            ) : (
+              <ol
+                className="mx-auto flex max-w-3xl flex-col divide-y divide-hairline border-y border-hairline"
+                data-theater-legacy-transcript-list="true"
+                data-theater-legacy-transcript-list-surface="row-list"
+              >
+                {turns.map((turn) => (
+                  <ConversationTurn key={turn.id} turn={turn} />
+                ))}
+                {isTyping ? <TypingTurn /> : null}
+              </ol>
+            )}
           </div>
 
           <form
@@ -6313,39 +6326,48 @@ function EmptyConversation({ personaLabel }: { personaLabel: string }) {
 function ConversationTurn({ turn }: { turn: TheaterTurn }) {
   const isAgent = turn.role === "agent";
   return (
-    <div className={cn("flex", isAgent ? "justify-end" : "justify-start")}>
-      <div className={cn("flex max-w-[88%] gap-3", isAgent ? "flex-row-reverse" : "flex-row")}>
-        <div
-          className={cn(
-            "mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline",
-            isAgent ? "bg-ink text-paper" : "bg-background text-muted-foreground",
-          )}
-        >
-          {isAgent ? <UserRound className="h-4 w-4" /> : <BrainCircuit className="h-4 w-4" />}
-        </div>
-        <div>
-          <div
-            className={cn(
-              "whitespace-pre-wrap rounded-lg border border-hairline px-4 py-3 text-sm leading-6",
-              isAgent ? "bg-ink text-paper" : "bg-card text-ink",
-            )}
-          >
-            {turn.content}
-          </div>
+    <li
+      className="flex gap-3 py-4"
+      data-theater-legacy-transcript-turn="true"
+      data-theater-legacy-transcript-turn-card-free="true"
+      data-theater-legacy-transcript-turn-role={turn.role}
+    >
+      <div
+        className={cn(
+          "mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline",
+          isAgent ? "bg-ink text-paper" : "bg-background text-muted-foreground",
+        )}
+      >
+        {isAgent ? <UserRound className="h-4 w-4" aria-hidden="true" /> : <BrainCircuit className="h-4 w-4" aria-hidden="true" />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            {isAgent ? "顧問" : "客戶"}
+          </p>
           {turn.tensionDelta !== undefined && turn.tensionDelta !== 0 ? (
-            <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+            <p className="text-xs tabular-nums text-muted-foreground">
               緊張度 {turn.tensionDelta > 0 ? `+${turn.tensionDelta}` : turn.tensionDelta}%
             </p>
           ) : null}
         </div>
+        <p
+          className={cn(
+            "mt-2 whitespace-pre-wrap text-sm leading-6",
+            isAgent ? "text-ink" : "text-muted-foreground",
+          )}
+          data-theater-legacy-transcript-turn-content="true"
+        >
+          {turn.content}
+        </p>
       </div>
-    </div>
+    </li>
   );
 }
 
 function TypingTurn() {
   return (
-    <div className="flex justify-start" data-theater-legacy-typing-row="true">
+    <li className="flex py-4" data-theater-legacy-typing-row="true" data-theater-legacy-transcript-typing-row="true">
       <div className="flex gap-3">
         <div className="mt-1 flex h-8 w-8 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
           <BrainCircuit className="h-4 w-4" />
@@ -6362,7 +6384,7 @@ function TypingTurn() {
           </div>
         </div>
       </div>
-    </div>
+    </li>
   );
 }
 
