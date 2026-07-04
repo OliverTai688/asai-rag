@@ -153,7 +153,17 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
       (await emptyChat.getAttribute("data-theater-legacy-empty-chat-card-free")) === "true",
       `${viewportName} empty chat state declares card-free strip`,
     );
-    push(emptyChatClass.includes("border-y") && !emptyChatClass.includes("rounded-lg"), `${viewportName} empty chat state avoids card styling`);
+    push(
+      (await emptyChat.getAttribute("data-theater-legacy-empty-chat-surface")) === "opening-cue" &&
+        emptyChatClass.includes("border-y") &&
+        emptyChatClass.includes("text-left") &&
+        !emptyChatClass.includes("border-dashed") &&
+        !emptyChatClass.includes("bg-muted") &&
+        !emptyChatClass.includes("rounded-lg") &&
+        !emptyChatClass.includes("text-center") &&
+        !emptyChatClass.includes("py-8"),
+      `${viewportName} empty chat state uses a flat opening cue`,
+    );
     push(emptyChatText.includes("模擬開始") && emptyChatText.includes("先用一句開場"), `${viewportName} empty chat keeps starter guidance`);
 
     const composerForm = page.locator('[data-theater-legacy-composer-form="true"]');
@@ -500,6 +510,11 @@ function assertLegacySourceGuards() {
     "function ConversationTurn",
     "function TypingTurn",
   );
+  const emptyConversationBlock = extractSourceRange(
+    pageSource,
+    "function EmptyConversation",
+    "function ConversationTurn",
+  );
 
   push(
     headerMetaBlock.includes('data-theater-legacy-header-meta-popover-card-free="true"') &&
@@ -555,6 +570,19 @@ function assertLegacySourceGuards() {
       !conversationBlock.includes("/api/ai/theater/score") &&
       !conversationBlock.includes("data-route-b-stage-workspace"),
     "legacy theater transcript source does not depend on scoring or Route B surface",
+  );
+  push(
+    emptyConversationBlock.includes('data-theater-legacy-empty-chat-surface="opening-cue"') &&
+      emptyConversationBlock.includes("text-left") &&
+      !emptyConversationBlock.includes("border-dashed") &&
+      !emptyConversationBlock.includes("bg-muted") &&
+      !emptyConversationBlock.includes("rounded-lg") &&
+      !emptyConversationBlock.includes("text-center") &&
+      !emptyConversationBlock.includes("py-8") &&
+      !emptyConversationBlock.includes("/api/ai/theater") &&
+      !emptyConversationBlock.includes("/api/ai/theater/score") &&
+      !emptyConversationBlock.includes("data-route-b-stage-workspace"),
+    "legacy theater empty transcript source keeps flat opening cue markers",
   );
 }
 

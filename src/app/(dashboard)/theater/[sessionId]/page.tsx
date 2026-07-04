@@ -6310,15 +6310,18 @@ function TensionPill({ value }: { value: number }) {
 function EmptyConversation({ personaLabel }: { personaLabel: string }) {
   return (
     <div
-      className="border-y border-dashed border-hairline bg-muted/20 py-8 text-center"
+      className="flex items-start gap-3 border-y border-hairline py-4 text-left"
       data-theater-legacy-empty-chat="true"
       data-theater-legacy-empty-chat-card-free="true"
+      data-theater-legacy-empty-chat-surface="opening-cue"
     >
-      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-background">
-        <MessageSquare className="h-5 w-5 text-muted-foreground" />
+      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+        <MessageSquare className="h-4 w-4" aria-hidden="true" />
       </div>
-      <p className="mt-4 text-sm font-semibold text-ink">模擬開始，客戶是{personaLabel}</p>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">先用一句開場或核心問題切入，觀察緊張度如何變化。</p>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-ink">模擬開始，客戶是{personaLabel}</p>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">先用一句開場或核心問題切入，觀察緊張度如何變化。</p>
+      </div>
     </div>
   );
 }
