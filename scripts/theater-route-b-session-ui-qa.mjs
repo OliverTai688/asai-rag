@@ -3991,6 +3991,9 @@ async function assertStageWorkspaceSurface(page, viewportName) {
   const stageWorkspace = page.locator('[data-route-b-stage-workspace="single-surface"]');
   await stageWorkspace.waitFor({ state: "visible", timeout: 10000 });
   const workspaceClass = await stageWorkspace.getAttribute("class");
+  const stageExperienceHeader = stageWorkspace.locator('[data-route-b-stage-experience-header="true"]');
+  const stageCommandRail = stageWorkspace.locator('[data-route-b-stage-command-rail="true"]');
+  const stageCommandActions = stageWorkspace.locator('[data-route-b-stage-command-actions="true"]');
   const stageViewTabs = stageWorkspace.locator('[data-route-b-stage-view-tabs="true"]');
   const activePanels = stageWorkspace.locator('[data-route-b-stage-experience-panel]');
   push((await stageWorkspace.count()) === 1, `${viewportName} stage workspace renders one shell`);
@@ -4001,11 +4004,28 @@ async function assertStageWorkspaceSurface(page, viewportName) {
     `${viewportName} stage workspace declares card-free single-tab surface`,
   );
   push(
+    (await stageExperienceHeader.count()) === 1 &&
+      (await stageExperienceHeader.getAttribute("data-route-b-stage-experience-header-card-free")) === "true" &&
+      (await stageExperienceHeader.getAttribute("data-route-b-stage-experience-header-density")) === "mobile-command-rail" &&
+      (await stageCommandRail.count()) === 1,
+    `${viewportName} stage workspace uses one mobile command rail`,
+  );
+  push(
+    !(await hasElementHorizontalOverflow(stageExperienceHeader)),
+    `${viewportName} stage workspace command rail has no horizontal overflow`,
+  );
+  push(
     (await stageViewTabs.count()) === 1 &&
       (await stageViewTabs.getAttribute("data-route-b-stage-view-tabs-card-free")) === "true" &&
       (await stageViewTabs.getAttribute("data-route-b-stage-view-tabs-surface")) === "icon-rail" &&
       (await stageViewTabs.locator("[data-route-b-stage-view-tab]").count()) === 2,
     `${viewportName} stage workspace uses one chat/map icon tab rail`,
+  );
+  push(
+    (await stageCommandActions.count()) === 1 &&
+      (await stageCommandActions.locator("button").count()) === 4 &&
+      !(await hasElementHorizontalOverflow(stageCommandActions)),
+    `${viewportName} stage workspace command rail keeps four compact tool actions`,
   );
   push(
     (await activePanels.count()) === 1 &&

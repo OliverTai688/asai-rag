@@ -1004,11 +1004,13 @@ function RouteBSessionStage({
         data-route-b-stage-experience-active={activeStageView.toLowerCase()}
       >
         <div
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3"
+          className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-2 sm:flex-wrap sm:gap-3 sm:px-4 sm:py-3"
           data-route-b-stage-experience-header="true"
           data-route-b-stage-experience-header-card-free="true"
+          data-route-b-stage-experience-header-density="mobile-command-rail"
+          data-route-b-stage-command-rail="true"
         >
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <div
               className="inline-flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
               role="tablist"
@@ -1032,7 +1034,7 @@ function RouteBSessionStage({
                 tabId="map"
               />
             </div>
-            <div className="min-w-0">
+            <div className="sr-only min-w-0 sm:not-sr-only">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 {activeStageView === "MAP" ? "Relationship Stage Map" : "Theater Chat"}
               </p>
@@ -1041,7 +1043,11 @@ function RouteBSessionStage({
               </h2>
             </div>
           </div>
-          <div className="flex items-center gap-1.5" aria-label="舞台工具列">
+          <div
+            className="flex shrink-0 items-center gap-1 sm:gap-1.5"
+            aria-label="舞台工具列"
+            data-route-b-stage-command-actions="true"
+          >
             <RouteBCharacterPopover snapshot={snapshot} />
             <RouteBRelationshipEvidencePopover relationships={relationships} />
             <RouteBProviderProofPopover provider={provider} snapshot={snapshot} />
@@ -2487,7 +2493,7 @@ function RouteBIconButton({
     <Tooltip>
       <TooltipTrigger
         aria-label={label}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:w-10"
         onClick={onClick}
         type="button"
       >
@@ -2573,7 +2579,7 @@ function RouteBCharacterPopover({ snapshot }: { snapshot: RouteBSessionSnapshot 
     <Popover>
       <PopoverTrigger
         aria-label="舞台角色"
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:w-10"
         title="舞台角色"
       >
         <Users className="h-4 w-4" />
@@ -2604,7 +2610,7 @@ function RouteBRelationshipEvidencePopover({ relationships }: { relationships: A
     <Popover>
       <PopoverTrigger
         aria-label="關係證據"
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:w-10"
         title="關係證據"
       >
         <BrainCircuit className="h-4 w-4" />
@@ -2673,7 +2679,7 @@ function RouteBProviderProofPopover({
     <Popover>
       <PopoverTrigger
         aria-label="AI 回覆邊界"
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:w-10"
         data-route-b-provider-proof-trigger="true"
         title="AI 回覆邊界"
       >

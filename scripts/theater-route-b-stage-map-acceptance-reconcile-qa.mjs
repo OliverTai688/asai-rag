@@ -80,6 +80,9 @@ function checkStageMapSourceMarkers() {
     "data-route-b-stage-workspace=\"single-surface\"",
     "data-route-b-stage-experience=\"single-tabs\"",
     "data-route-b-stage-experience-active={activeStageView.toLowerCase()}",
+    "data-route-b-stage-experience-header-density=\"mobile-command-rail\"",
+    "data-route-b-stage-command-rail=\"true\"",
+    "data-route-b-stage-command-actions=\"true\"",
     "data-route-b-stage-view-tabs=\"true\"",
     "data-route-b-stage-view-tabs-card-free=\"true\"",
     "data-route-b-stage-view-tabs-surface=\"icon-rail\"",
@@ -668,6 +671,9 @@ function checkSessionUiProofCommand() {
     "stage header summary uses one inline metric rail",
     "stage header summary removes mini metric grids",
     "stage header summary metric rail has no internal horizontal overflow",
+    "stage workspace uses one mobile command rail",
+    "stage workspace command rail has no horizontal overflow",
+    "stage workspace command rail keeps four compact tool actions",
   ];
 
   for (const marker of requiredMarkers) {
