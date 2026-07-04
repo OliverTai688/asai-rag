@@ -1923,6 +1923,38 @@ function routeBProviderBodyRetentionLabel(value: boolean): string {
   return value ? "保留" : "不保留";
 }
 
+function routeBGeneratedTextLabel(value: boolean): string {
+  return value ? "可產生" : "不可產生";
+}
+
+function routeBWriteBoundaryLabel(value: boolean): string {
+  return value ? "會寫入" : "不寫入";
+}
+
+function routeBAdvisorConfirmationLabel(value: boolean): string {
+  return value ? "需要" : "不需要";
+}
+
+function routeBPrivateDialogReturnLabel(value: boolean): string {
+  return value ? "已回傳" : "未回傳";
+}
+
+function routeBRawIdentifierExposureLabel(value: boolean): string {
+  return value ? "會顯示" : "不顯示";
+}
+
+function routeBSourceReferenceLabel(value: boolean): string {
+  return value ? "已帶入" : "未帶入";
+}
+
+function routeBExternalReturnLabel(value: boolean): string {
+  return value ? "會回傳" : "不回傳";
+}
+
+function routeBApprovalLabel(value: boolean): string {
+  return value ? "已核可" : "未核可";
+}
+
 function routeBProviderUsageLogRoleListLabel(roles: string[]): string {
   if (!roles.length) return "未指定";
   return roles.map((role) => routeBProviderUsageLogRoleLabels[role] ?? "待確認項目").join("、");
@@ -4951,13 +4983,19 @@ function RouteBNextTurnPreviewPanel({
                           <div
                             className="grid gap-2 text-xs text-muted-foreground"
                             data-route-b-next-turn-preview-proof="true"
+                            data-generated-text-allowed={String(draft.nextTurn.generatedTextAllowed)}
+                            data-state-patch-count={String(draft.persistenceEnvelope.statePatchCount)}
+                            data-writes-confirmed-crm-fact={String(draft.persistenceEnvelope.writesConfirmedCrmFact)}
+                            data-provider-call-attempted={String(draft.providerBoundary.providerCallAttempted)}
+                            data-ai-usage-log-written={String(draft.providerBoundary.aiUsageLogWritten)}
+                            data-direct-private-dialog-returned={String(draft.privacyProof.directPrivateDialogReturned)}
                           >
-                            <ContextLine label="可產生台詞" value={String(draft.nextTurn.generatedTextAllowed)} />
+                            <ContextLine label="可產生台詞" value={routeBGeneratedTextLabel(draft.nextTurn.generatedTextAllowed)} />
                             <ContextLine label="狀態提案" value={String(draft.persistenceEnvelope.statePatchCount)} />
-                            <ContextLine label="寫入 CRM 事實" value={String(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
-                            <ContextLine label="AI 呼叫嘗試" value={String(draft.providerBoundary.providerCallAttempted)} />
-                            <ContextLine label="回覆紀錄" value={String(draft.providerBoundary.aiUsageLogWritten)} />
-                            <ContextLine label="私聊內容" value={String(draft.privacyProof.directPrivateDialogReturned)} />
+                            <ContextLine label="寫入 CRM 事實" value={routeBWriteBoundaryLabel(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
+                            <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(draft.providerBoundary.providerCallAttempted)} />
+                            <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(draft.providerBoundary.aiUsageLogWritten)} />
+                            <ContextLine label="私聊內容" value={routeBPrivateDialogReturnLabel(draft.privacyProof.directPrivateDialogReturned)} />
                           </div>
                         </div>
                       </PopoverContent>
@@ -5067,19 +5105,36 @@ function RouteBNextTurnPreviewPanel({
                             </p>
                             <h4 className="mt-1 text-sm font-semibold text-ink">候選寫入邊界</h4>
                           </div>
-                          <div className="grid gap-2 text-xs text-muted-foreground">
-                            <ContextLine label="AI 呼叫嘗試" value={String(draft.providerBoundary.providerCallAttempted)} />
-                            <ContextLine label="回覆紀錄" value={String(draft.providerBoundary.aiUsageLogWritten)} />
-                            <ContextLine label="需顧問確認" value={String(appendCandidate?.requiresAdvisorConfirmation ?? true)} />
+                          <div
+                            className="grid gap-2 text-xs text-muted-foreground"
+                            data-route-b-next-turn-provider-proof="true"
+                            data-provider-call-attempted={String(draft.providerBoundary.providerCallAttempted)}
+                            data-ai-usage-log-written={String(draft.providerBoundary.aiUsageLogWritten)}
+                            data-requires-advisor-confirmation={String(appendCandidate?.requiresAdvisorConfirmation ?? true)}
+                            data-stores-raw-provider-payload={String(
+                              appendCandidate?.storesRawProviderPayload ?? draft.providerBoundary.storesRawProviderPayload,
+                            )}
+                            data-writes-confirmed-crm-fact={String(
+                              appendCandidate?.writesConfirmedCrmFact ?? draft.persistenceEnvelope.writesConfirmedCrmFact,
+                            )}
+                            data-direct-private-dialog-returned={String(draft.privacyProof.directPrivateDialogReturned)}
+                          >
+                            <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(draft.providerBoundary.providerCallAttempted)} />
+                            <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(draft.providerBoundary.aiUsageLogWritten)} />
+                            <ContextLine label="需顧問確認" value={routeBAdvisorConfirmationLabel(appendCandidate?.requiresAdvisorConfirmation ?? true)} />
                             <ContextLine
                               label="保留原始 AI 內容"
-                              value={String(appendCandidate?.storesRawProviderPayload ?? draft.providerBoundary.storesRawProviderPayload)}
+                              value={routeBProviderBodyRetentionLabel(
+                                appendCandidate?.storesRawProviderPayload ?? draft.providerBoundary.storesRawProviderPayload,
+                              )}
                             />
                             <ContextLine
                               label="寫入 CRM 事實"
-                              value={String(appendCandidate?.writesConfirmedCrmFact ?? draft.persistenceEnvelope.writesConfirmedCrmFact)}
+                              value={routeBWriteBoundaryLabel(
+                                appendCandidate?.writesConfirmedCrmFact ?? draft.persistenceEnvelope.writesConfirmedCrmFact,
+                              )}
                             />
-                            <ContextLine label="私聊內容" value={String(draft.privacyProof.directPrivateDialogReturned)} />
+                            <ContextLine label="私聊內容" value={routeBPrivateDialogReturnLabel(draft.privacyProof.directPrivateDialogReturned)} />
                           </div>
                         </div>
                       </PopoverContent>
@@ -5100,9 +5155,9 @@ function RouteBNextTurnPreviewPanel({
                       className="mt-2"
                       metrics={[
                         { label: "回覆紀錄", value: "已記錄" },
-                        { label: "需確認", value: String(appendCandidate.requiresAdvisorConfirmation) },
-                        { label: "原始內容", value: String(appendCandidate.storesRawProviderPayload) },
-                        { label: "CRM 事實", value: String(appendCandidate.writesConfirmedCrmFact) },
+                        { label: "需確認", value: routeBAdvisorConfirmationLabel(appendCandidate.requiresAdvisorConfirmation) },
+                        { label: "原始內容", value: routeBProviderBodyRetentionLabel(appendCandidate.storesRawProviderPayload) },
+                        { label: "CRM 事實", value: routeBWriteBoundaryLabel(appendCandidate.writesConfirmedCrmFact) },
                       ]}
                     />
                   </div>
@@ -5170,12 +5225,17 @@ function RouteBNextTurnPreviewPanel({
                           <div
                             className="grid gap-2 text-xs text-muted-foreground"
                             data-route-b-next-turn-guard-proof="true"
+                            data-auto-write-blocked="true"
+                            data-provider-call-attempted={String(draft.providerBoundary.providerCallAttempted)}
+                            data-ai-usage-log-written={String(draft.providerBoundary.aiUsageLogWritten)}
+                            data-writes-confirmed-crm-fact={String(draft.persistenceEnvelope.writesConfirmedCrmFact)}
+                            data-direct-private-dialog-returned={String(draft.privacyProof.directPrivateDialogReturned)}
                           >
                             <ContextLine label="自動寫入" value="已阻擋" />
-                            <ContextLine label="AI 呼叫嘗試" value={String(draft.providerBoundary.providerCallAttempted)} />
-                            <ContextLine label="回覆紀錄" value={String(draft.providerBoundary.aiUsageLogWritten)} />
-                            <ContextLine label="寫入 CRM 事實" value={String(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
-                            <ContextLine label="私聊內容" value={String(draft.privacyProof.directPrivateDialogReturned)} />
+                            <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(draft.providerBoundary.providerCallAttempted)} />
+                            <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(draft.providerBoundary.aiUsageLogWritten)} />
+                            <ContextLine label="寫入 CRM 事實" value={routeBWriteBoundaryLabel(draft.persistenceEnvelope.writesConfirmedCrmFact)} />
+                            <ContextLine label="私聊內容" value={routeBPrivateDialogReturnLabel(draft.privacyProof.directPrivateDialogReturned)} />
                           </div>
                         </div>
                       </PopoverContent>
@@ -5315,6 +5375,10 @@ function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
       data-route-b-next-turn-meeting-signal-runtime-grounding="true"
       data-route-b-next-turn-meeting-signal-runtime-grounding-card-free="true"
       data-route-b-next-turn-runtime-grounding-card-free="true"
+      data-raw-meeting-session-id-included={String(grounding.boundary.rawMeetingSessionIdIncluded)}
+      data-raw-person-id-included={String(grounding.boundary.rawPersonIdIncluded)}
+      data-source-reference-ids-included={String(grounding.boundary.sourceReferenceIdsIncluded)}
+      data-raw-provider-payload-included={String(grounding.boundary.rawProviderPayloadIncluded)}
     >
       <RouteBInlineMetricRail
         ariaLabel="下一回合會議訊號來源"
@@ -5346,10 +5410,10 @@ function RouteBNextTurnMeetingSignalRuntimeGroundingPanel({
         ariaLabel="下一回合會議訊號來源邊界"
         className="mt-3"
         metrics={[
-          { label: "原始拜訪 ID", value: String(grounding.boundary.rawMeetingSessionIdIncluded) },
-          { label: "人物 ID", value: String(grounding.boundary.rawPersonIdIncluded) },
-          { label: "來源參照", value: String(grounding.boundary.sourceReferenceIdsIncluded) },
-          { label: "AI 原始酬載", value: String(grounding.boundary.rawProviderPayloadIncluded) },
+          { label: "原始拜訪 ID", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawMeetingSessionIdIncluded) },
+          { label: "人物 ID", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawPersonIdIncluded) },
+          { label: "來源參照", value: routeBSourceReferenceLabel(grounding.boundary.sourceReferenceIdsIncluded) },
+          { label: "AI 原始酬載", value: routeBProviderBodyRetentionLabel(grounding.boundary.rawProviderPayloadIncluded) },
         ]}
       />
     </div>
@@ -5371,6 +5435,10 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
       data-route-b-next-turn-edge-shadow-runtime-grounding="true"
       data-route-b-next-turn-edge-shadow-runtime-grounding-card-free="true"
       data-route-b-next-turn-runtime-grounding-card-free="true"
+      data-raw-draft-edges-included={String(grounding.boundary.rawDraftEdgesIncluded)}
+      data-client-facing-draft-edges-returned={String(grounding.boundary.clientFacingDraftEdgesReturned)}
+      data-formal-schema-approved={String(grounding.boundary.formalSchemaApproved)}
+      data-writes-relationship-graph={String(grounding.boundary.writesRelationshipGraph)}
     >
       <RouteBInlineMetricRail
         ariaLabel="下一回合關係候選來源"
@@ -5396,10 +5464,10 @@ function RouteBNextTurnRelationshipEdgeShadowRuntimeGroundingPanel({
         ariaLabel="下一回合關係候選來源邊界"
         className="mt-3"
         metrics={[
-          { label: "原始草稿關係", value: String(grounding.boundary.rawDraftEdgesIncluded) },
-          { label: "客戶可見", value: String(grounding.boundary.clientFacingDraftEdgesReturned) },
-          { label: "正式格式", value: String(grounding.boundary.formalSchemaApproved) },
-          { label: "關係圖寫入", value: String(grounding.boundary.writesRelationshipGraph) },
+          { label: "原始草稿關係", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawDraftEdgesIncluded) },
+          { label: "客戶可見", value: routeBExternalReturnLabel(grounding.boundary.clientFacingDraftEdgesReturned) },
+          { label: "正式格式", value: routeBApprovalLabel(grounding.boundary.formalSchemaApproved) },
+          { label: "關係圖寫入", value: routeBWriteBoundaryLabel(grounding.boundary.writesRelationshipGraph) },
         ]}
       />
     </div>
@@ -5419,6 +5487,12 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
       data-route-b-next-turn-family-profile-runtime-grounding="true"
       data-route-b-next-turn-family-profile-runtime-grounding-card-free="true"
       data-route-b-next-turn-runtime-grounding-card-free="true"
+      data-raw-metadata-included={String(grounding.boundary.rawMetadataIncluded)}
+      data-source-reference-ids-included={String(grounding.boundary.sourceReferenceIdsIncluded)}
+      data-raw-provider-payload-included={String(grounding.boundary.rawProviderPayloadIncluded)}
+      data-writes-relationship-graph={String(grounding.boundary.writesRelationshipGraph)}
+      data-writes-visit-plan={String(grounding.boundary.writesVisitPlan)}
+      data-writes-confirmed-crm-fact={String(grounding.boundary.writesConfirmedCrmFact)}
     >
       <RouteBInlineMetricRail
         ariaLabel="下一回合人物脈絡來源"
@@ -5468,12 +5542,12 @@ function RouteBNextTurnFamilyProfileRuntimeGroundingPanel({
         ariaLabel="下一回合人物脈絡來源邊界"
         className="mt-3"
         metrics={[
-          { label: "原始中繼資料", value: String(grounding.boundary.rawMetadataIncluded) },
-          { label: "來源參照", value: String(grounding.boundary.sourceReferenceIdsIncluded) },
-          { label: "AI 原始酬載", value: String(grounding.boundary.rawProviderPayloadIncluded) },
-          { label: "關係圖寫入", value: String(grounding.boundary.writesRelationshipGraph) },
-          { label: "拜訪規劃寫入", value: String(grounding.boundary.writesVisitPlan) },
-          { label: "寫入 CRM 事實", value: String(grounding.boundary.writesConfirmedCrmFact) },
+          { label: "原始中繼資料", value: routeBRawIdentifierExposureLabel(grounding.boundary.rawMetadataIncluded) },
+          { label: "來源參照", value: routeBSourceReferenceLabel(grounding.boundary.sourceReferenceIdsIncluded) },
+          { label: "AI 原始酬載", value: routeBProviderBodyRetentionLabel(grounding.boundary.rawProviderPayloadIncluded) },
+          { label: "關係圖寫入", value: routeBWriteBoundaryLabel(grounding.boundary.writesRelationshipGraph) },
+          { label: "拜訪規劃寫入", value: routeBWriteBoundaryLabel(grounding.boundary.writesVisitPlan) },
+          { label: "寫入 CRM 事實", value: routeBWriteBoundaryLabel(grounding.boundary.writesConfirmedCrmFact) },
         ]}
       />
     </div>

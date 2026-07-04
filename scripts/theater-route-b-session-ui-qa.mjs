@@ -24,6 +24,7 @@ const seededCommentTextsByViewport = {
   desktop: "QA 情境注記 desktop",
   mobile: "QA 情境注記 mobile",
 };
+const rawBooleanTokenPattern = /\b(?:true|false)\b/;
 const checks = [];
 const consoleErrors = [];
 
@@ -914,19 +915,31 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} next-turn preview boundary proof popover is card-free`,
       nextTurnPreviewProofPopoverClass,
     );
-    const nextTurnPreviewProofText = await nextTurnPreviewProofPopover
-      .locator('[data-route-b-next-turn-preview-proof="true"]')
-      .innerText({ timeout: 10000 });
+    const nextTurnPreviewProof = nextTurnPreviewProofPopover.locator('[data-route-b-next-turn-preview-proof="true"]');
+    const nextTurnPreviewProofText = await nextTurnPreviewProof.innerText({ timeout: 10000 });
+    const nextTurnPreviewProofAttrs = await nextTurnPreviewProof.evaluate((node) => ({
+      directPrivateDialogReturned: node.getAttribute("data-direct-private-dialog-returned"),
+      providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+      usageLogWritten: node.getAttribute("data-ai-usage-log-written"),
+      writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+    }));
     const nextTurnPreviewProofPopoverText = await nextTurnPreviewProofPopover.innerText({ timeout: 10000 });
     push(
       ["可產生台詞", "狀態提案", "寫入 CRM 事實", "AI 呼叫嘗試", "回覆紀錄", "私聊內容"].every((label) =>
         nextTurnPreviewProofText.includes(label),
       ) &&
-        metricLineValue(nextTurnPreviewProofText, "寫入 CRM 事實") === "false" &&
-        metricLineValue(nextTurnPreviewProofText, "AI 呼叫嘗試") === "false" &&
-        metricLineValue(nextTurnPreviewProofText, "回覆紀錄") === "false" &&
+        ["可產生", "不可產生"].includes(metricLineValue(nextTurnPreviewProofText, "可產生台詞")) &&
+        metricLineValue(nextTurnPreviewProofText, "寫入 CRM 事實") === "不寫入" &&
+        metricLineValue(nextTurnPreviewProofText, "AI 呼叫嘗試") === "未嘗試" &&
+        metricLineValue(nextTurnPreviewProofText, "回覆紀錄") === "未寫入" &&
+        metricLineValue(nextTurnPreviewProofText, "私聊內容") === "未回傳" &&
+        nextTurnPreviewProofAttrs.directPrivateDialogReturned === "false" &&
+        nextTurnPreviewProofAttrs.providerCallAttempted === "false" &&
+        nextTurnPreviewProofAttrs.usageLogWritten === "false" &&
+        nextTurnPreviewProofAttrs.writesConfirmedCrmFact === "false" &&
+        !rawBooleanTokenPattern.test(nextTurnPreviewProofText) &&
         !/Preview Boundary|Status|Scope/i.test(nextTurnPreviewProofPopoverText),
-      `${viewportName} next-turn preview boundary proof popover preserves no-provider fields`,
+      `${viewportName} next-turn preview boundary proof popover preserves no-provider fields as advisor copy`,
       nextTurnPreviewProofText,
     );
     push(
@@ -992,6 +1005,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           const runtimeSourceProofPopover = page.locator('[data-route-b-next-turn-runtime-source-proof-popover="true"]');
           await runtimeSourceProofPopover.waitFor({ state: "visible", timeout: 10000 });
           const runtimeSourceProofPopoverClass = (await runtimeSourceProofPopover.getAttribute("class")) ?? "";
+          const runtimeSourceProofPopoverText = await runtimeSourceProofPopover.innerText({ timeout: 10000 });
           push(
             (await runtimeSourceProofPopover.getAttribute("data-route-b-next-turn-runtime-source-proof-popover-card-free")) === "true" &&
               runtimeSourceProofPopoverClass.includes("rounded-none") &&
@@ -1018,6 +1032,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
             runtimeSourceProofRowListClass,
           );
           push(
+            !rawBooleanTokenPattern.test(runtimeSourceProofPopoverText),
+            `${viewportName} next-turn runtime source proof popover uses advisor-facing boundary labels`,
+            runtimeSourceProofPopoverText,
+          );
+          push(
             (await runtimeSourceProofPopover.locator('[data-route-b-next-turn-runtime-row-card-free="true"]').count()) >=
               runtimeGroundingPanelCount,
             `${viewportName} next-turn runtime source proof popover keeps card-free rows`,
@@ -1026,6 +1045,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
             nodes.map((node) => ({
               metricRailCount: node.querySelectorAll('[data-route-b-inline-metrics="true"]').length,
               badgeOrChipCount: node.querySelectorAll('[data-slot="badge"], [class*="rounded-full"][class*="border"]').length,
+              rawBooleanText: /\b(?:true|false)\b/.test(node.textContent ?? ""),
+              rawBooleanDataAttributeCount: Array.from(node.attributes).filter((attribute) => /^(true|false)$/.test(attribute.value)).length,
             })),
           );
           push(
@@ -1036,6 +1057,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
           push(
             runtimePanelProofs.every((proof) => proof.badgeOrChipCount === 0),
             `${viewportName} next-turn runtime source proof popover avoids badge chip chrome`,
+            JSON.stringify(runtimePanelProofs),
+          );
+          push(
+            runtimePanelProofs.every((proof) => !proof.rawBooleanText && proof.rawBooleanDataAttributeCount >= 1),
+            `${viewportName} next-turn runtime source proof panels preserve raw booleans only as data markers`,
             JSON.stringify(runtimePanelProofs),
           );
           const runtimePanelClasses = await runtimeGroundingPanels.evaluateAll((nodes) =>
@@ -1131,7 +1157,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
         await nextTurnProviderView.getByRole("button", { name: "Route B 候選證明" }).click();
         const nextTurnProviderProof = page.locator('[data-route-b-next-turn-provider-proof-popover="true"]');
         await nextTurnProviderProof.waitFor({ state: "visible", timeout: 10000 });
-        const nextTurnProviderProofText = await nextTurnProviderProof.innerText({ timeout: 10000 });
+        const nextTurnProviderProofBody = nextTurnProviderProof.locator('[data-route-b-next-turn-provider-proof="true"]');
+        const nextTurnProviderProofText = await nextTurnProviderProofBody.innerText({ timeout: 10000 });
+        const nextTurnProviderProofAttrs = await nextTurnProviderProofBody.evaluate((node) => ({
+          providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+          requiresAdvisorConfirmation: node.getAttribute("data-requires-advisor-confirmation"),
+          storesRawProviderPayload: node.getAttribute("data-stores-raw-provider-payload"),
+          usageLogWritten: node.getAttribute("data-ai-usage-log-written"),
+          writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+        }));
         const nextTurnProviderProofClass = (await nextTurnProviderProof.getAttribute("class")) ?? "";
         push(
           (await nextTurnProviderProof.getAttribute("data-route-b-next-turn-provider-proof-card-free")) === "true" &&
@@ -1141,11 +1175,19 @@ async function assertStageViewport(browser, viewportName, viewport) {
           nextTurnProviderProofClass,
         );
         push(
-          /回覆紀錄\s+false/.test(nextTurnProviderProofText) &&
-            /需顧問確認\s+true/.test(nextTurnProviderProofText) &&
-            /保留原始 AI 內容\s+false/.test(nextTurnProviderProofText) &&
-            /寫入 CRM 事實\s+false/.test(nextTurnProviderProofText),
-          `${viewportName} next-turn provider proof popover exposes guarded append boundary`,
+          metricLineValue(nextTurnProviderProofText, "AI 呼叫嘗試") === "未嘗試" &&
+            metricLineValue(nextTurnProviderProofText, "回覆紀錄") === "未寫入" &&
+            metricLineValue(nextTurnProviderProofText, "需顧問確認") === "需要" &&
+            metricLineValue(nextTurnProviderProofText, "保留原始 AI 內容") === "不保留" &&
+            metricLineValue(nextTurnProviderProofText, "寫入 CRM 事實") === "不寫入" &&
+            metricLineValue(nextTurnProviderProofText, "私聊內容") === "未回傳" &&
+            nextTurnProviderProofAttrs.providerCallAttempted === "false" &&
+            nextTurnProviderProofAttrs.requiresAdvisorConfirmation === "true" &&
+            nextTurnProviderProofAttrs.storesRawProviderPayload === "false" &&
+            nextTurnProviderProofAttrs.usageLogWritten === "false" &&
+            nextTurnProviderProofAttrs.writesConfirmedCrmFact === "false" &&
+            !rawBooleanTokenPattern.test(nextTurnProviderProofText),
+          `${viewportName} next-turn provider proof popover exposes guarded append boundary as advisor copy`,
           nextTurnProviderProofText,
         );
         await clearPointerState(page);
@@ -1197,18 +1239,31 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} next-turn guard proof popover is card-free`,
           nextTurnGuardProofPopoverClass,
         );
-        const nextTurnGuardProofText = await nextTurnGuardProofPopover
-          .locator('[data-route-b-next-turn-guard-proof="true"]')
-          .innerText({ timeout: 10000 });
+        const nextTurnGuardProof = nextTurnGuardProofPopover.locator('[data-route-b-next-turn-guard-proof="true"]');
+        const nextTurnGuardProofText = await nextTurnGuardProof.innerText({ timeout: 10000 });
+        const nextTurnGuardProofAttrs = await nextTurnGuardProof.evaluate((node) => ({
+          autoWriteBlocked: node.getAttribute("data-auto-write-blocked"),
+          directPrivateDialogReturned: node.getAttribute("data-direct-private-dialog-returned"),
+          providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+          usageLogWritten: node.getAttribute("data-ai-usage-log-written"),
+          writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+        }));
         push(
           ["自動寫入", "AI 呼叫嘗試", "回覆紀錄", "寫入 CRM 事實", "私聊內容"].every((label) =>
             nextTurnGuardProofText.includes(label),
           ) &&
             metricLineValue(nextTurnGuardProofText, "自動寫入") === "已阻擋" &&
-            metricLineValue(nextTurnGuardProofText, "AI 呼叫嘗試") === "false" &&
-            metricLineValue(nextTurnGuardProofText, "回覆紀錄") === "false" &&
-            metricLineValue(nextTurnGuardProofText, "寫入 CRM 事實") === "false",
-          `${viewportName} next-turn guard proof popover preserves no-provider fields`,
+            metricLineValue(nextTurnGuardProofText, "AI 呼叫嘗試") === "未嘗試" &&
+            metricLineValue(nextTurnGuardProofText, "回覆紀錄") === "未寫入" &&
+            metricLineValue(nextTurnGuardProofText, "寫入 CRM 事實") === "不寫入" &&
+            metricLineValue(nextTurnGuardProofText, "私聊內容") === "未回傳" &&
+            nextTurnGuardProofAttrs.autoWriteBlocked === "true" &&
+            nextTurnGuardProofAttrs.directPrivateDialogReturned === "false" &&
+            nextTurnGuardProofAttrs.providerCallAttempted === "false" &&
+            nextTurnGuardProofAttrs.usageLogWritten === "false" &&
+            nextTurnGuardProofAttrs.writesConfirmedCrmFact === "false" &&
+            !rawBooleanTokenPattern.test(nextTurnGuardProofText),
+          `${viewportName} next-turn guard proof popover preserves no-provider fields as advisor copy`,
           nextTurnGuardProofText,
         );
         push(
