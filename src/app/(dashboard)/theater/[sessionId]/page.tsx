@@ -1931,6 +1931,22 @@ function routeBWriteBoundaryLabel(value: boolean): string {
   return value ? "會寫入" : "不寫入";
 }
 
+function routeBAdviceGenerationLabel(value: boolean): string {
+  return value ? "會產生" : "不產生";
+}
+
+function routeBFormalFindingLabel(value: boolean): string {
+  return value ? "會建立" : "不建立";
+}
+
+function routeBNotificationLabel(value: boolean): string {
+  return value ? "會發送" : "不發送";
+}
+
+function routeBAutoBlockLabel(value: boolean): string {
+  return value ? "會阻擋" : "不阻擋";
+}
+
 function routeBAdvisorConfirmationLabel(value: boolean): string {
   return value ? "需要" : "不需要";
 }
@@ -2122,15 +2138,22 @@ function RouteBSevereRedLineWarningPanel({
                     data-route-b-red-line-boundary-proof="true"
                     data-route-b-red-line-boundary-workflow-id={actionWorkflow.actionId}
                     data-route-b-red-line-boundary-persistence={actionWorkflow.persistenceEnvelope.currentPersistence}
+                    data-provider-call-attempted={String(warningPreview.providerBoundary.providerCallAttempted)}
+                    data-ai-usage-log-written={String(warningPreview.providerBoundary.aiUsageLogWritten)}
+                    data-auto-blocks-conversation={String(!warningPreview.displayRules.doNotBlockConversationAutomatically)}
+                    data-creates-formal-finding={String(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)}
                   >
                     <ContextLine label="工作流" value="紅線處置流程" />
                     <ContextLine label="目前保存" value="舞台狀態保存" />
                     <ContextLine label="已保存筆數" value={String(actionPersistence?.recordCount ?? 0)} />
                     <ContextLine label="最近更新" value={persistedAt ?? "未讀取"} />
-                    <ContextLine label="AI 呼叫嘗試" value={String(warningPreview.providerBoundary.providerCallAttempted)} />
-                    <ContextLine label="回覆紀錄" value={String(warningPreview.providerBoundary.aiUsageLogWritten)} />
-                    <ContextLine label="自動阻擋" value={String(!warningPreview.displayRules.doNotBlockConversationAutomatically)} />
-                    <ContextLine label="正式法遵處置" value={String(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)} />
+                    <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(warningPreview.providerBoundary.providerCallAttempted)} />
+                    <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(warningPreview.providerBoundary.aiUsageLogWritten)} />
+                    <ContextLine label="自動阻擋" value={routeBAutoBlockLabel(!warningPreview.displayRules.doNotBlockConversationAutomatically)} />
+                    <ContextLine
+                      label="正式法遵處置"
+                      value={routeBFormalFindingLabel(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)}
+                    />
                   </div>
                 </div>
               </PopoverContent>
@@ -2293,6 +2316,10 @@ function RouteBSevereRedLineWarningPanel({
                               data-route-b-red-line-selected-rule-detection-mode={selectedWarning.detectionMode}
                               data-route-b-red-line-selected-rule-action-state={selectedState}
                               data-route-b-red-line-selected-rule-evidence-policy={selectedWarning.evidencePolicy}
+                              data-requires-advisor-reason-code={String(Boolean(selectedOption?.requiresAdvisorReasonCode))}
+                              data-requires-evidence-reference={String(Boolean(selectedOption?.requiresEvidenceReference))}
+                              data-legal-advice-included={String(selectedWarning.legalAdviceIncluded)}
+                              data-writes-confirmed-crm-fact={String(selectedWarning.writesConfirmedCrmFact)}
                             >
                             <ContextLine label="規則狀態" value={routeBRedLineStatusLabel(selectedWarning.status)} />
                             <ContextLine label="嚴重度" value={routeBRedLineSeverityLabel(selectedWarning.severity)} />
@@ -2300,10 +2327,10 @@ function RouteBSevereRedLineWarningPanel({
                             <ContextLine label="處置狀態" value={routeBRedLineActionStateLabel(selectedState)} />
                             <ContextLine label="處置標籤" value={selectedOption?.label ?? selectedState} />
                             <ContextLine label="佐證要求" value={routeBRedLineEvidencePolicyLabel(selectedWarning.evidencePolicy)} />
-                            <ContextLine label="原因代碼" value={String(Boolean(selectedOption?.requiresAdvisorReasonCode))} />
-                            <ContextLine label="佐證參照" value={String(Boolean(selectedOption?.requiresEvidenceReference))} />
-                            <ContextLine label="法律建議" value={String(selectedWarning.legalAdviceIncluded)} />
-                            <ContextLine label="寫入 CRM 事實" value={String(selectedWarning.writesConfirmedCrmFact)} />
+                            <ContextLine label="原因代碼" value={routeBAdvisorConfirmationLabel(Boolean(selectedOption?.requiresAdvisorReasonCode))} />
+                            <ContextLine label="佐證參照" value={routeBAdvisorConfirmationLabel(Boolean(selectedOption?.requiresEvidenceReference))} />
+                            <ContextLine label="法律建議" value={routeBAdviceGenerationLabel(selectedWarning.legalAdviceIncluded)} />
+                            <ContextLine label="寫入 CRM 事實" value={routeBWriteBoundaryLabel(selectedWarning.writesConfirmedCrmFact)} />
                           </div>
                         </div>
                       </PopoverContent>
@@ -4339,6 +4366,10 @@ function RouteBFeedbackReviewPanel({
                               data-route-b-feedback-red-line-severity={selectedRedLine.severity}
                               data-route-b-feedback-red-line-action-state={selectedRedLine.actionContext?.state ?? "none"}
                               data-route-b-feedback-red-line-reason-code={selectedRedLine.actionContext?.advisorReasonCode ?? "none"}
+                              data-legal-advice-included="false"
+                              data-creates-formal-finding="false"
+                              data-writes-confirmed-crm-fact="false"
+                              data-triggers-external-notification="false"
                             >
                               {[
                                 { label: "嚴重度", value: routeBRedLineSeverityLabel(selectedRedLine.severity) },
@@ -4348,10 +4379,10 @@ function RouteBFeedbackReviewPanel({
                                   label: "原因代碼",
                                   value: routeBRedLineReasonCodeLabel(selectedRedLine.actionContext?.advisorReasonCode ?? ""),
                                 },
-                                { label: "法律建議", value: "false" },
-                                { label: "正式法遵處置", value: "false" },
-                                { label: "寫入 CRM 事實", value: "false" },
-                                { label: "通知", value: "false" },
+                                { label: "法律建議", value: "不產生" },
+                                { label: "正式法遵處置", value: "不建立" },
+                                { label: "寫入 CRM 事實", value: "不寫入" },
+                                { label: "通知", value: "不發送" },
                               ].map((item) => (
                                 <div key={item.label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3 py-2">
                                   <span className="min-w-0 break-words text-muted-foreground">{item.label}</span>
@@ -4574,10 +4605,12 @@ function RouteBComplianceReviewIntakePanel({
                           className="grid gap-2 text-xs text-muted-foreground"
                           data-route-b-compliance-overview-boundary-proof="true"
                           data-route-b-compliance-overview-source-surface={intake.sourceSurface}
+                          data-provider-call-attempted={String(intake.providerBoundary.providerCallAttempted)}
+                          data-ai-usage-log-written={String(intake.providerBoundary.aiUsageLogWritten)}
                         >
                           <ContextLine label="來源" value={routeBComplianceSourceSurfaceLabel(intake.sourceSurface)} />
-                          <ContextLine label="AI 呼叫嘗試" value={String(intake.providerBoundary.providerCallAttempted)} />
-                          <ContextLine label="回覆紀錄" value={String(intake.providerBoundary.aiUsageLogWritten)} />
+                          <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(intake.providerBoundary.providerCallAttempted)} />
+                          <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(intake.providerBoundary.aiUsageLogWritten)} />
                         </div>
                       </div>
                     </PopoverContent>
@@ -4663,6 +4696,11 @@ function RouteBComplianceReviewIntakePanel({
                                 data-route-b-compliance-candidate-rule-id={selectedCandidate.ruleId}
                                 data-route-b-compliance-candidate-action-state={selectedCandidate.actionState}
                                 data-route-b-compliance-candidate-reason-code={selectedCandidate.advisorReasonCode}
+                                data-legal-advice-included={String(!selectedCandidate.proof.noLegalAdvice)}
+                                data-creates-formal-finding={String(!selectedCandidate.proof.noFormalFinding)}
+                                data-provider-call-attempted={String(selectedCandidate.proof.providerCallAttempted)}
+                                data-writes-confirmed-crm-fact={String(selectedCandidate.proof.writesConfirmedCrmFact)}
+                                data-triggers-external-notification={String(selectedCandidate.proof.triggersExternalNotification)}
                               >
                                 <ContextLine label="審閱狀態" value={routeBComplianceCandidateReviewStatusLabel(selectedCandidate.reviewStatus)} />
                                 <ContextLine label="嚴重度" value={routeBRedLineSeverityLabel(selectedCandidate.severity)} />
@@ -4670,11 +4708,11 @@ function RouteBComplianceReviewIntakePanel({
                                 <ContextLine label="處置狀態" value={routeBRedLineActionStateLabel(selectedCandidate.actionState)} />
                                 <ContextLine label="原因" value={routeBRedLineReasonCodeLabel(selectedCandidate.advisorReasonCode)} />
                                 <ContextLine label="更新時間" value={selectedCandidate.updatedAt} />
-                                <ContextLine label="法律建議" value={String(!selectedCandidate.proof.noLegalAdvice)} />
-                                <ContextLine label="正式法遵處置" value={String(!selectedCandidate.proof.noFormalFinding)} />
-                                <ContextLine label="AI 呼叫嘗試" value={String(selectedCandidate.proof.providerCallAttempted)} />
-                                <ContextLine label="寫入 CRM 事實" value={String(selectedCandidate.proof.writesConfirmedCrmFact)} />
-                                <ContextLine label="通知" value={String(selectedCandidate.proof.triggersExternalNotification)} />
+                                <ContextLine label="法律建議" value={routeBAdviceGenerationLabel(!selectedCandidate.proof.noLegalAdvice)} />
+                                <ContextLine label="正式法遵處置" value={routeBFormalFindingLabel(!selectedCandidate.proof.noFormalFinding)} />
+                                <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(selectedCandidate.proof.providerCallAttempted)} />
+                                <ContextLine label="寫入 CRM 事實" value={routeBWriteBoundaryLabel(selectedCandidate.proof.writesConfirmedCrmFact)} />
+                                <ContextLine label="通知" value={routeBNotificationLabel(selectedCandidate.proof.triggersExternalNotification)} />
                               </div>
                               <div
                                 className="divide-y divide-hairline border-y border-hairline"
@@ -4760,10 +4798,13 @@ function RouteBComplianceReviewIntakePanel({
                         <div
                           className="grid gap-2 text-xs text-muted-foreground"
                           data-route-b-compliance-boundary-proof="true"
+                          data-creates-formal-finding={String(intake.reviewBoundary.createsFormalFinding)}
+                          data-triggers-external-notification={String(intake.reviewBoundary.triggersExternalNotification)}
+                          data-writes-confirmed-crm-fact={String(intake.reviewBoundary.writesConfirmedCrmFact)}
                         >
-                          <ContextLine label="正式法遵處置" value={String(intake.reviewBoundary.createsFormalFinding)} />
-                          <ContextLine label="真實通知" value={String(intake.reviewBoundary.triggersExternalNotification)} />
-                          <ContextLine label="寫入 CRM 事實" value={String(intake.reviewBoundary.writesConfirmedCrmFact)} />
+                          <ContextLine label="正式法遵處置" value={routeBFormalFindingLabel(intake.reviewBoundary.createsFormalFinding)} />
+                          <ContextLine label="真實通知" value={routeBNotificationLabel(intake.reviewBoundary.triggersExternalNotification)} />
+                          <ContextLine label="寫入 CRM 事實" value={routeBWriteBoundaryLabel(intake.reviewBoundary.writesConfirmedCrmFact)} />
                         </div>
                       </div>
                     </PopoverContent>

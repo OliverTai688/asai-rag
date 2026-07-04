@@ -2092,6 +2092,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const redLineProofSeverity = await redLineProof.getAttribute("data-route-b-feedback-red-line-severity");
             const redLineProofActionState = await redLineProof.getAttribute("data-route-b-feedback-red-line-action-state");
             const redLineProofReasonCode = await redLineProof.getAttribute("data-route-b-feedback-red-line-reason-code");
+            const redLineProofRaw = await redLineProof.evaluate((node) => ({
+              createsFormalFinding: node.getAttribute("data-creates-formal-finding"),
+              legalAdviceIncluded: node.getAttribute("data-legal-advice-included"),
+              triggersExternalNotification: node.getAttribute("data-triggers-external-notification"),
+              writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+            }));
             push(
               [
                 "嚴重度",
@@ -2112,14 +2118,18 @@ async function assertStageViewport(browser, viewportName, viewport) {
               redLineProofText,
             );
             push(
-              ["嚴重", "需要審閱", "升級審閱", "已要求升級審閱", "false"].every((value) =>
+              ["嚴重", "需要審閱", "升級審閱", "已要求升級審閱", "不產生", "不建立", "不寫入", "不發送"].every((value) =>
                 redLineProofText.includes(value),
               ) &&
                 redLineProofSeverity === "SEVERE" &&
                 redLineProofActionState === "ESCALATE" &&
                 redLineProofReasonCode === "ESCALATION_REQUESTED" &&
-                !/SEVERE|ESCALATE|ESCALATION_REQUESTED/.test(redLineProofText),
-              `${viewportName} feedback red-line proof keeps seeded enum values in data attributes only`,
+                redLineProofRaw.createsFormalFinding === "false" &&
+                redLineProofRaw.legalAdviceIncluded === "false" &&
+                redLineProofRaw.triggersExternalNotification === "false" &&
+                redLineProofRaw.writesConfirmedCrmFact === "false" &&
+                !/SEVERE|ESCALATE|ESCALATION_REQUESTED|\b(?:true|false)\b/.test(redLineProofText),
+              `${viewportName} feedback red-line proof keeps seeded enum/boolean values in data attributes only`,
             );
             push(
               (await redLineProofPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -2252,12 +2262,17 @@ async function assertStageViewport(browser, viewportName, viewport) {
             await complianceOverviewProofPopover.waitFor({ state: "visible", timeout: 10000 });
             const complianceOverviewProofPopoverClass =
               (await complianceOverviewProofPopover.getAttribute("class")) ?? "";
-            const complianceOverviewProofText = await complianceOverviewProofPopover
-              .locator('[data-route-b-compliance-overview-boundary-proof="true"]')
-              .innerText({ timeout: 10000 });
-            const complianceOverviewSourceSurface = await complianceOverviewProofPopover
-              .locator('[data-route-b-compliance-overview-boundary-proof="true"]')
-              .getAttribute("data-route-b-compliance-overview-source-surface");
+            const complianceOverviewProof = complianceOverviewProofPopover.locator(
+              '[data-route-b-compliance-overview-boundary-proof="true"]',
+            );
+            const complianceOverviewProofText = await complianceOverviewProof.innerText({ timeout: 10000 });
+            const complianceOverviewSourceSurface = await complianceOverviewProof.getAttribute(
+              "data-route-b-compliance-overview-source-surface",
+            );
+            const complianceOverviewRaw = await complianceOverviewProof.evaluate((node) => ({
+              providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+              usageLogWritten: node.getAttribute("data-ai-usage-log-written"),
+            }));
             push(
               (await complianceOverviewProofPopover.getAttribute(
                 "data-route-b-compliance-overview-boundary-proof-popover-card-free",
@@ -2274,10 +2289,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
               ) &&
                 complianceOverviewSourceSurface === "theater-route-b-feedback-review" &&
                 metricLineValue(complianceOverviewProofText, "來源") === "五視角回顧" &&
-                metricLineValue(complianceOverviewProofText, "AI 呼叫嘗試") === "false" &&
-                metricLineValue(complianceOverviewProofText, "回覆紀錄") === "false" &&
-                !/theater-route-b-feedback-review/.test(complianceOverviewProofText),
-              `${viewportName} compliance overview boundary proof popover preserves no-provider fields`,
+                metricLineValue(complianceOverviewProofText, "AI 呼叫嘗試") === "未嘗試" &&
+                metricLineValue(complianceOverviewProofText, "回覆紀錄") === "未寫入" &&
+                complianceOverviewRaw.providerCallAttempted === "false" &&
+                complianceOverviewRaw.usageLogWritten === "false" &&
+                !/theater-route-b-feedback-review|\b(?:true|false)\b/.test(complianceOverviewProofText),
+              `${viewportName} compliance overview boundary proof popover preserves no-provider fields as advisor copy`,
               complianceOverviewProofText,
             );
             push(
@@ -2367,6 +2384,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const candidateReasonCode = await candidateBoundaryProof.getAttribute(
               "data-route-b-compliance-candidate-reason-code",
             );
+            const candidateBoundaryRaw = await candidateBoundaryProof.evaluate((node) => ({
+              createsFormalFinding: node.getAttribute("data-creates-formal-finding"),
+              legalAdviceIncluded: node.getAttribute("data-legal-advice-included"),
+              providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+              triggersExternalNotification: node.getAttribute("data-triggers-external-notification"),
+              writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+            }));
             push(
               [
                 "審閱狀態",
@@ -2386,7 +2410,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} compliance candidate proof popover preserves boundary fields`,
             );
             push(
-              ["需要審閱", "嚴重", "代簽風險", "升級審閱", "已要求升級審閱", "false"].every((value) =>
+              ["需要審閱", "嚴重", "代簽風險", "升級審閱", "已要求升級審閱", "不產生", "不建立", "未嘗試", "不寫入", "不發送"].every((value) =>
                 candidateBoundaryText.includes(value),
               ) &&
                 candidateReviewStatus === "CANDIDATE_REVIEW_REQUIRED" &&
@@ -2394,10 +2418,16 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 candidateRuleId === "SIGNATURE_SUBSTITUTION" &&
                 candidateActionState === "ESCALATE" &&
                 candidateReasonCode === "ESCALATION_REQUESTED" &&
+                candidateBoundaryRaw.createsFormalFinding === "false" &&
+                candidateBoundaryRaw.legalAdviceIncluded === "false" &&
+                candidateBoundaryRaw.providerCallAttempted === "false" &&
+                candidateBoundaryRaw.triggersExternalNotification === "false" &&
+                candidateBoundaryRaw.writesConfirmedCrmFact === "false" &&
                 !/CANDIDATE_REVIEW_REQUIRED|SEVERE|SIGNATURE_SUBSTITUTION|ESCALATE|ESCALATION_REQUESTED/.test(
                   candidateBoundaryText,
-                ),
-              `${viewportName} compliance candidate proof keeps seeded raw values in data attributes only`,
+                ) &&
+                !rawBooleanTokenPattern.test(candidateBoundaryText),
+              `${viewportName} compliance candidate proof keeps seeded raw values in data attributes only with advisor copy`,
               candidateBoundaryText,
             );
             const candidateEvidenceList = candidateProofPopover.locator(
@@ -2485,8 +2515,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 '[data-route-b-compliance-candidate-boundary-proof="true"]',
               );
               const secondCandidateBoundaryText = await secondCandidateBoundaryProof.innerText({ timeout: 10000 });
+              const secondCandidateBoundaryRaw = await secondCandidateBoundaryProof.evaluate((node) => ({
+                createsFormalFinding: node.getAttribute("data-creates-formal-finding"),
+                legalAdviceIncluded: node.getAttribute("data-legal-advice-included"),
+                providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+                triggersExternalNotification: node.getAttribute("data-triggers-external-notification"),
+                writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+              }));
               push(
-                ["需要佐證", "嚴重", "保費代墊", "需要佐證", "待補佐證", "false"].every((value) =>
+                ["需要佐證", "嚴重", "保費代墊", "需要佐證", "待補佐證", "不產生", "不建立", "未嘗試", "不寫入", "不發送"].every((value) =>
                   secondCandidateBoundaryText.includes(value),
                 ) &&
                   (await secondCandidateBoundaryProof.getAttribute("data-route-b-compliance-candidate-review-status")) ===
@@ -2499,8 +2536,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
                     "EVIDENCE_NEEDED" &&
                   (await secondCandidateBoundaryProof.getAttribute("data-route-b-compliance-candidate-reason-code")) ===
                     "EVIDENCE_PENDING" &&
-                  !/NEEDS_EVIDENCE|SEVERE|PREMIUM_ADVANCE|EVIDENCE_PENDING/.test(secondCandidateBoundaryText),
-                `${viewportName} compliance second candidate proof keeps seeded raw values in data attributes only`,
+                  secondCandidateBoundaryRaw.createsFormalFinding === "false" &&
+                  secondCandidateBoundaryRaw.legalAdviceIncluded === "false" &&
+                  secondCandidateBoundaryRaw.providerCallAttempted === "false" &&
+                  secondCandidateBoundaryRaw.triggersExternalNotification === "false" &&
+                  secondCandidateBoundaryRaw.writesConfirmedCrmFact === "false" &&
+                  !/NEEDS_EVIDENCE|SEVERE|PREMIUM_ADVANCE|EVIDENCE_PENDING/.test(secondCandidateBoundaryText) &&
+                  !rawBooleanTokenPattern.test(secondCandidateBoundaryText),
+                `${viewportName} compliance second candidate proof keeps seeded raw values in data attributes only with advisor copy`,
                 secondCandidateBoundaryText,
               );
               const secondCandidateEvidenceRows = secondCandidateProofPopover.locator(
@@ -2582,6 +2625,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const complianceBoundaryProofText = await complianceBoundaryProofPopover
               .locator('[data-route-b-compliance-boundary-proof="true"]')
               .innerText({ timeout: 10000 });
+            const complianceBoundaryProofFields = complianceBoundaryProofPopover.locator(
+              '[data-route-b-compliance-boundary-proof="true"]',
+            );
+            const complianceBoundaryRaw = await complianceBoundaryProofFields.evaluate((node) => ({
+              createsFormalFinding: node.getAttribute("data-creates-formal-finding"),
+              triggersExternalNotification: node.getAttribute("data-triggers-external-notification"),
+              writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+            }));
             push(
               (await complianceBoundaryProofPopover.getAttribute(
                 "data-route-b-compliance-boundary-proof-popover-card-free",
@@ -2596,10 +2647,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
               ["正式法遵處置", "真實通知", "寫入 CRM 事實"].every((label) =>
                 complianceBoundaryProofText.includes(label),
               ) &&
-                metricLineValue(complianceBoundaryProofText, "正式法遵處置") === "false" &&
-                metricLineValue(complianceBoundaryProofText, "真實通知") === "false" &&
-                metricLineValue(complianceBoundaryProofText, "寫入 CRM 事實") === "false",
-              `${viewportName} compliance boundary proof popover preserves disabled-write fields`,
+                metricLineValue(complianceBoundaryProofText, "正式法遵處置") === "不建立" &&
+                metricLineValue(complianceBoundaryProofText, "真實通知") === "不發送" &&
+                metricLineValue(complianceBoundaryProofText, "寫入 CRM 事實") === "不寫入" &&
+                complianceBoundaryRaw.createsFormalFinding === "false" &&
+                complianceBoundaryRaw.triggersExternalNotification === "false" &&
+                complianceBoundaryRaw.writesConfirmedCrmFact === "false" &&
+                !rawBooleanTokenPattern.test(complianceBoundaryProofText),
+              `${viewportName} compliance boundary proof popover preserves disabled-write fields as advisor copy`,
               complianceBoundaryProofText,
             );
             push(
@@ -2688,6 +2743,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const redLineBoundaryText = await redLineBoundaryProof.innerText({ timeout: 10000 });
         const redLineWorkflowId = await redLineBoundaryProof.getAttribute("data-route-b-red-line-boundary-workflow-id");
         const redLinePersistence = await redLineBoundaryProof.getAttribute("data-route-b-red-line-boundary-persistence");
+        const redLineBoundaryRaw = await redLineBoundaryProof.evaluate((node) => ({
+          autoBlocksConversation: node.getAttribute("data-auto-blocks-conversation"),
+          createsFormalFinding: node.getAttribute("data-creates-formal-finding"),
+          providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+          usageLogWritten: node.getAttribute("data-ai-usage-log-written"),
+        }));
         const redLineRecordCount = Number(metricLineValue(redLineBoundaryText, "已保存筆數"));
         const redLineLatestUpdated = metricLineValue(redLineBoundaryText, "最近更新");
         push(
@@ -2712,12 +2773,18 @@ async function assertStageViewport(browser, viewportName, viewport) {
             redLineRecordCount >= 2 &&
             redLineLatestUpdated !== "not-loaded" &&
             /^\d{4}-\d{2}-\d{2}T/.test(redLineLatestUpdated) &&
-            metricLineValue(redLineBoundaryText, "AI 呼叫嘗試") === "false" &&
-            metricLineValue(redLineBoundaryText, "回覆紀錄") === "false" &&
-            metricLineValue(redLineBoundaryText, "自動阻擋") === "false" &&
-            metricLineValue(redLineBoundaryText, "正式法遵處置") === "false" &&
-            !/route-b-severe-red-line-action-workflow|owner-scoped-scene-state|not-loaded/.test(redLineBoundaryText),
-          `${viewportName} red-line boundary proof keeps raw workflow in data attributes only`,
+            metricLineValue(redLineBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
+            metricLineValue(redLineBoundaryText, "回覆紀錄") === "未寫入" &&
+            metricLineValue(redLineBoundaryText, "自動阻擋") === "不阻擋" &&
+            metricLineValue(redLineBoundaryText, "正式法遵處置") === "不建立" &&
+            redLineBoundaryRaw.autoBlocksConversation === "false" &&
+            redLineBoundaryRaw.createsFormalFinding === "false" &&
+            redLineBoundaryRaw.providerCallAttempted === "false" &&
+            redLineBoundaryRaw.usageLogWritten === "false" &&
+            !/route-b-severe-red-line-action-workflow|owner-scoped-scene-state|not-loaded|\b(?:true|false)\b/.test(
+              redLineBoundaryText,
+            ),
+          `${viewportName} red-line boundary proof keeps raw workflow in data attributes only with advisor copy`,
           redLineBoundaryText,
         );
         push(
@@ -2904,6 +2971,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
           const selectedRuleSignalRowsClass = (await selectedRuleSignalRows.getAttribute("class")) ?? "";
           const selectedRuleBoundaryProof = selectedRuleProofPopover.locator('[data-route-b-red-line-selected-rule-boundary-proof="true"]');
           const selectedRuleBoundaryText = await selectedRuleBoundaryProof.innerText({ timeout: 10000 });
+          const selectedRuleBoundaryRaw = await selectedRuleBoundaryProof.evaluate((node) => ({
+            legalAdviceIncluded: node.getAttribute("data-legal-advice-included"),
+            requiresAdvisorReasonCode: node.getAttribute("data-requires-advisor-reason-code"),
+            requiresEvidenceReference: node.getAttribute("data-requires-evidence-reference"),
+            writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+          }));
           push(
             (await selectedRuleSignalRows.getAttribute("data-route-b-red-line-selected-rule-signal-card-free")) === "true" &&
               (await selectedRuleSignalRows.getAttribute("data-route-b-red-line-selected-rule-signal-surface")) === "popover-row-list" &&
@@ -2932,7 +3005,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             `${viewportName} red-line selected rule proof popover preserves boundary fields`,
           );
           push(
-            ["觀察清單", "嚴重", "即時提示", "升級審閱", "需佐證或標示不適用", "false"].every((value) =>
+            ["觀察清單", "嚴重", "即時提示", "升級審閱", "需佐證或標示不適用", "需要", "不產生", "不寫入"].every((value) =>
               selectedRuleBoundaryText.includes(value),
             ) &&
               !/WATCHLIST_ONLY|SEVERE|IMMEDIATE|ESCALATE|requires-evidence-or-mark-not-applicable/.test(
@@ -2947,8 +3020,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
               (await selectedRuleBoundaryProof.getAttribute("data-route-b-red-line-selected-rule-action-state")) ===
                 "ESCALATE" &&
               (await selectedRuleBoundaryProof.getAttribute("data-route-b-red-line-selected-rule-evidence-policy")) ===
-                "requires-evidence-or-mark-not-applicable",
-            `${viewportName} red-line selected rule proof keeps raw enum values in data attributes only`,
+                "requires-evidence-or-mark-not-applicable" &&
+              selectedRuleBoundaryRaw.legalAdviceIncluded === "false" &&
+              selectedRuleBoundaryRaw.requiresAdvisorReasonCode === "true" &&
+              selectedRuleBoundaryRaw.requiresEvidenceReference === "true" &&
+              selectedRuleBoundaryRaw.writesConfirmedCrmFact === "false" &&
+              !rawBooleanTokenPattern.test(selectedRuleBoundaryText),
+            `${viewportName} red-line selected rule proof keeps raw enum/boolean values in data attributes only`,
             selectedRuleBoundaryText,
           );
           push(
