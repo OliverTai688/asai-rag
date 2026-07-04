@@ -173,16 +173,29 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
       (await composerForm.getAttribute("data-theater-legacy-composer-form-card-free")) === "true",
       `${viewportName} composer form declares card-free surface`,
     );
-    push(!composerFormClass.includes("rounded-lg"), `${viewportName} composer form avoids rounded card styling`);
+    push(
+      (await composerForm.getAttribute("data-theater-legacy-composer-form-surface")) === "command-shell" &&
+        composerFormClass.includes("border-y") &&
+        !composerFormClass.includes("rounded-lg") &&
+        !composerFormClass.includes("shadow"),
+      `${viewportName} composer form is the single command shell`,
+    );
 
     const composerDock = page.locator('[data-theater-legacy-composer-dock="true"]');
     await composerDock.waitFor({ state: "visible", timeout: 10000 });
     const composerDockClass = (await composerDock.getAttribute("class")) ?? "";
     push(
       (await composerDock.getAttribute("data-theater-legacy-composer-dock-card-free")) === "true",
-      `${viewportName} composer dock declares card-free command strip`,
+      `${viewportName} composer dock declares card-free command row`,
     );
-    push(composerDockClass.includes("border-y") && !composerDockClass.includes("rounded-lg"), `${viewportName} composer dock uses a flat command strip`);
+    push(
+      (await composerDock.getAttribute("data-theater-legacy-composer-dock-surface")) === "command-row" &&
+        !composerDockClass.includes("border-y") &&
+        !composerDockClass.includes("bg-paper") &&
+        !composerDockClass.includes("rounded-lg"),
+      `${viewportName} composer dock stays an unframed command row`,
+    );
+    push(!(await hasElementHorizontalOverflow(composerDock)), `${viewportName} composer command row has no horizontal overflow`);
 
     const composerInput = page.locator('[data-theater-legacy-composer-input="true"]');
     const composerInputClass = (await composerInput.getAttribute("class")) ?? "";
@@ -401,7 +414,13 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
       (await completionStrip.getAttribute("data-theater-legacy-completion-strip-card-free")) === "true",
       `${viewportName} completion state declares card-free strip`,
     );
-    push(completionStripClass.includes("border-y") && !completionStripClass.includes("rounded-lg"), `${viewportName} completion state avoids card styling`);
+    push(
+      (await completionStrip.getAttribute("data-theater-legacy-completion-strip-surface")) === "completion-cue" &&
+        !completionStripClass.includes("border-y") &&
+        !completionStripClass.includes("bg-paper") &&
+        !completionStripClass.includes("rounded-lg"),
+      `${viewportName} completion state uses the composer shell instead of a nested card`,
+    );
     push(completionStripText.includes("這場演練已完成"), `${viewportName} completion strip keeps finished-state copy`);
     push((await page.getByLabel("輸入演練回應").count()) === 0, `${viewportName} completed session hides the reply input`);
     push((await page.locator('[data-theater-legacy-composer-send="true"]').count()) === 0, `${viewportName} completed session hides the send control`);
@@ -515,6 +534,11 @@ function assertLegacySourceGuards() {
     "function EmptyConversation",
     "function ConversationTurn",
   );
+  const composerBlock = extractSourceRange(
+    pageSource,
+    'data-theater-legacy-composer-form="true"',
+    "</form>",
+  );
 
   push(
     headerMetaBlock.includes('data-theater-legacy-header-meta-popover-card-free="true"') &&
@@ -583,6 +607,18 @@ function assertLegacySourceGuards() {
       !emptyConversationBlock.includes("/api/ai/theater/score") &&
       !emptyConversationBlock.includes("data-route-b-stage-workspace"),
     "legacy theater empty transcript source keeps flat opening cue markers",
+  );
+  push(
+    composerBlock.includes('data-theater-legacy-composer-form-surface="command-shell"') &&
+      composerBlock.includes('data-theater-legacy-composer-dock-surface="command-row"') &&
+      composerBlock.includes('data-theater-legacy-completion-strip-surface="completion-cue"') &&
+      !composerBlock.includes("border-y border-hairline bg-paper py-2") &&
+      !composerBlock.includes("border-y border-hairline bg-background py-3") &&
+      !composerBlock.includes("rounded-lg") &&
+      !composerBlock.includes("/api/ai/theater") &&
+      !composerBlock.includes("/api/ai/theater/score") &&
+      !composerBlock.includes("data-route-b-stage-workspace"),
+    "legacy theater composer source keeps one command-shell surface",
   );
 }
 

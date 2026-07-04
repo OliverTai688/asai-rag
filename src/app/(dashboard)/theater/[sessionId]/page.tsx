@@ -471,15 +471,17 @@ function TheaterSimulationContent() {
 
           <form
             onSubmit={handleSubmit}
-            className="border-t border-hairline bg-background px-4 py-2 sm:px-6"
+            className="border-y border-hairline bg-background px-4 py-2 sm:px-6"
             data-theater-legacy-composer-form="true"
             data-theater-legacy-composer-form-card-free="true"
+            data-theater-legacy-composer-form-surface="command-shell"
           >
             {!isCompleted ? (
               <div
-                className="mx-auto flex max-w-3xl items-end gap-3 border-y border-hairline bg-paper py-2"
+                className="mx-auto flex max-w-3xl items-end gap-3 py-1"
                 data-theater-legacy-composer-dock="true"
                 data-theater-legacy-composer-dock-card-free="true"
+                data-theater-legacy-composer-dock-surface="command-row"
               >
                 <div className="min-w-0 flex-1">
                   <span id="legacy-theater-composer-help" className="sr-only">
@@ -516,9 +518,10 @@ function TheaterSimulationContent() {
               </div>
             ) : (
               <div
-                className="mx-auto flex max-w-3xl items-start gap-3 border-y border-hairline bg-background py-3 text-sm leading-6 text-muted-foreground"
+                className="mx-auto flex max-w-3xl items-start gap-3 py-3 text-sm leading-6 text-muted-foreground"
                 data-theater-legacy-completion-strip="true"
                 data-theater-legacy-completion-strip-card-free="true"
+                data-theater-legacy-completion-strip-surface="completion-cue"
               >
                 <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground">
                   <Trophy className="h-4 w-4" />
