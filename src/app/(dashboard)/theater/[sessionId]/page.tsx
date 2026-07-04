@@ -203,7 +203,7 @@ function TheaterSimulationContent() {
 
         if (!response.ok || !payload || !("session" in payload)) {
           setRouteBStatus("error");
-          setRouteBError(payload && "message" in payload && payload.message ? payload.message : "Route B session read failed.");
+          setRouteBError(payload && "message" in payload && payload.message ? payload.message : "劇場舞台讀取失敗。");
           setRouteBSession(null);
           return;
         }
@@ -213,7 +213,7 @@ function TheaterSimulationContent() {
       } catch (caught) {
         if (!active) return;
         setRouteBStatus("error");
-        setRouteBError(caught instanceof Error ? caught.message : "Route B session read failed.");
+        setRouteBError(caught instanceof Error ? caught.message : "劇場舞台讀取失敗。");
         setRouteBSession(null);
       }
     })();
@@ -242,7 +242,7 @@ function TheaterSimulationContent() {
       return <TheaterSessionLoading />;
     }
     if (activeRouteBStatus === "error") {
-      return <TheaterSessionReadError message={routeBError ?? "Route B session read failed."} />;
+      return <TheaterSessionReadError message={routeBError ?? "劇場舞台讀取失敗。"} />;
     }
     return <TheaterSessionMissing isQuickstart={isQuickstart} />;
   }
@@ -620,7 +620,7 @@ function RouteBSessionStage({
       const payload = (await response.json().catch(() => null)) as TheaterRouteBNextTurnDraft | { error?: string; message?: string } | null;
 
       if (!response.ok || !payload || !("agentId" in payload)) {
-        const message = payload && "message" in payload && payload.message ? payload.message : "Route B 下一回合預覽失敗。";
+        const message = payload && "message" in payload && payload.message ? payload.message : "下一回合預覽失敗。";
         throw new Error(message);
       }
 
@@ -629,7 +629,7 @@ function RouteBSessionStage({
     } catch (error) {
       setNextTurnDraft(null);
       setNextTurnStatus("error");
-      setNextTurnError(error instanceof Error ? error.message : "Route B 下一回合預覽失敗。");
+      setNextTurnError(error instanceof Error ? error.message : "下一回合預覽失敗。");
     }
   };
 
@@ -660,11 +660,11 @@ function RouteBSessionStage({
         | null;
 
       if (!response.ok || !payload || !payload.candidate || !payload.usageLogId || payload.result?.status !== "SUCCESS") {
-        throw new Error(payload?.error ?? "Route B 角色候選產生失敗。");
+        throw new Error(payload?.error ?? "角色候選產生失敗。");
       }
 
       if (!isSafeRouteBProviderCandidate(payload.candidate)) {
-        throw new Error("Route B 角色候選缺少必要安全證明。");
+        throw new Error("角色候選缺少必要安全證明。");
       }
 
       setPendingAppendCandidate(payload.candidate);
@@ -673,8 +673,8 @@ function RouteBSessionStage({
       toast.success("已產生候選角色回覆，請確認後寫入舞台");
     } catch (error) {
       setProviderCandidateStatus("error");
-      setProviderCandidateError(error instanceof Error ? error.message : "Route B 角色候選產生失敗。");
-      toast.error(error instanceof Error ? error.message : "Route B 角色候選產生失敗。");
+      setProviderCandidateError(error instanceof Error ? error.message : "角色候選產生失敗。");
+      toast.error(error instanceof Error ? error.message : "角色候選產生失敗。");
     }
   };
 
@@ -693,7 +693,7 @@ function RouteBSessionStage({
         | null;
 
       if (!response.ok || !payload) {
-        const message = payload && "message" in payload && payload.message ? payload.message : "Route B feedback review read failed.";
+        const message = payload && "message" in payload && payload.message ? payload.message : "五視角回顧讀取失敗。";
         throw new Error(message);
       }
 
@@ -704,7 +704,7 @@ function RouteBSessionStage({
       }
 
       if (!("actionId" in payload) || payload.actionId !== "route-b-feedback-persistence") {
-        throw new Error("Route B feedback review payload is invalid.");
+        throw new Error("五視角回顧資料格式不正確。");
       }
 
       setFeedbackReview(payload);
@@ -712,7 +712,7 @@ function RouteBSessionStage({
     } catch (error) {
       setFeedbackReview(null);
       setFeedbackReviewStatus("error");
-      setFeedbackReviewError(error instanceof Error ? error.message : "Route B feedback review read failed.");
+      setFeedbackReviewError(error instanceof Error ? error.message : "五視角回顧讀取失敗。");
     }
   };
 
@@ -732,17 +732,17 @@ function RouteBSessionStage({
       const payload = (await response.json().catch(() => null)) as TheaterRouteBFeedbackReview | { error?: string; message?: string } | null;
 
       if (!response.ok || !payload || !("actionId" in payload) || payload.actionId !== "route-b-feedback-persistence") {
-        const message = payload && "message" in payload && payload.message ? payload.message : "Route B feedback review generation failed.";
+        const message = payload && "message" in payload && payload.message ? payload.message : "五視角回顧生成失敗。";
         throw new Error(message);
       }
 
       setFeedbackReview(payload);
       setFeedbackReviewStatus("ready");
-      toast.success("已保存 Route B 五視角回顧");
+      toast.success("已保存五視角回顧");
     } catch (error) {
       setFeedbackReview(null);
       setFeedbackReviewStatus("error");
-      setFeedbackReviewError(error instanceof Error ? error.message : "Route B feedback review generation failed.");
+      setFeedbackReviewError(error instanceof Error ? error.message : "五視角回顧生成失敗。");
     }
   };
 
@@ -766,7 +766,7 @@ function RouteBSessionStage({
       if (!response.ok || !payload) {
         const message = payload && "message" in payload && payload.message
           ? payload.message
-          : "Route B compliance-review intake read failed.";
+          : "紅線待審閱候選讀取失敗。";
         throw new Error(message);
       }
 
@@ -777,7 +777,7 @@ function RouteBSessionStage({
       }
 
       if (!isRouteBComplianceReviewIntakePayload(payload)) {
-        throw new Error("Route B compliance-review intake payload is invalid.");
+        throw new Error("紅線待審閱候選資料格式不正確。");
       }
 
       setComplianceReviewIntake(payload);
@@ -785,7 +785,7 @@ function RouteBSessionStage({
     } catch (error) {
       setComplianceReviewIntake(null);
       setComplianceReviewIntakeStatus("error");
-      setComplianceReviewIntakeError(error instanceof Error ? error.message : "Route B compliance-review intake read failed.");
+      setComplianceReviewIntakeError(error instanceof Error ? error.message : "紅線待審閱候選讀取失敗。");
     }
   };
 
@@ -805,7 +805,7 @@ function RouteBSessionStage({
       if (!response.ok || !isRouteBRedLineActionPersistencePayload(payload)) {
         const message = payload && "message" in payload && payload.message
           ? payload.message
-          : "Route B red-line action state read failed.";
+          : "紅線處置狀態讀取失敗。";
         throw new Error(message);
       }
 
@@ -815,7 +815,7 @@ function RouteBSessionStage({
     } catch (error) {
       setRedLineActionPersistence(null);
       setRedLineActionPersistenceStatus("error");
-      setRedLineActionPersistenceError(error instanceof Error ? error.message : "Route B red-line action state read failed.");
+      setRedLineActionPersistenceError(error instanceof Error ? error.message : "紅線處置狀態讀取失敗。");
     }
   };
 
@@ -838,18 +838,18 @@ function RouteBSessionStage({
       if (!response.ok || !isRouteBRedLineActionPersistencePayload(payload)) {
         const message = payload && "message" in payload && payload.message
           ? payload.message
-          : "Route B red-line action state save failed.";
+          : "紅線處置狀態保存失敗。";
         throw new Error(message);
       }
 
       setRedLineActionStates(Object.fromEntries(payload.records.map((record) => [record.ruleId, record.state])));
       setRedLineActionPersistence(payload);
       setRedLineActionPersistenceStatus("ready");
-      toast.success("已保存 Route B 紅線處置狀態");
+      toast.success("已保存紅線處置狀態");
     } catch (error) {
       setRedLineActionPersistence(null);
       setRedLineActionPersistenceStatus("error");
-      setRedLineActionPersistenceError(error instanceof Error ? error.message : "Route B red-line action state save failed.");
+      setRedLineActionPersistenceError(error instanceof Error ? error.message : "紅線處置狀態保存失敗。");
     }
   };
 
@@ -875,7 +875,7 @@ function RouteBSessionStage({
       const payload = (await response.json().catch(() => null)) as RouteBSessionSnapshot | { error?: string; message?: string } | null;
 
       if (!response.ok || !payload || !("session" in payload)) {
-        const message = payload && "message" in payload && payload.message ? payload.message : "Route B next-turn append failed.";
+        const message = payload && "message" in payload && payload.message ? payload.message : "角色回合寫入失敗。";
         throw new Error(message);
       }
 
@@ -884,9 +884,9 @@ function RouteBSessionStage({
       setPendingAppendCandidate(null);
       setPendingAppendUsageLogId(null);
       setProviderCandidateStatus("idle");
-      toast.success("已確認並寫入 Route B 角色回合");
+      toast.success("已確認並寫入角色回合");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Route B next-turn append failed.");
+      toast.error(error instanceof Error ? error.message : "角色回合寫入失敗。");
     } finally {
       setIsConfirmingNextTurnAppend(false);
     }
@@ -909,7 +909,7 @@ function RouteBSessionStage({
           </Link>
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Route B Theater Stage
+              多角色劇場舞台
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate text-xl font-semibold tracking-tight text-ink">
@@ -920,7 +920,7 @@ function RouteBSessionStage({
               className="mt-2 flex w-fit max-w-full items-center gap-2 border-y border-hairline bg-background py-1.5 pr-1 text-xs text-muted-foreground"
               data-route-b-stage-header-rail="true"
             >
-              <span className="font-semibold text-ink" data-route-b-stage-header-mode="route-b">Route B</span>
+              <span className="font-semibold text-ink" data-route-b-stage-header-mode="route-b">舞台模式</span>
               <span
                 data-route-b-stage-header-provider="guarded-disabled"
                 data-route-b-stage-header-provider-copy="advisor"
@@ -931,7 +931,7 @@ function RouteBSessionStage({
               <Popover>
                 <PopoverTrigger
                   type="button"
-                  aria-label="Route B 舞台摘要"
+                  aria-label="舞台摘要"
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   data-route-b-stage-header-summary-trigger="true"
                 >
@@ -950,7 +950,7 @@ function RouteBSessionStage({
                         className="mt-1 text-sm font-semibold text-ink"
                         data-route-b-stage-header-summary-title-copy="advisor"
                       >
-                        Route B AI 回覆保護中
+                        AI 回覆保護中
                       </h2>
                     </div>
                     <div
@@ -958,7 +958,7 @@ function RouteBSessionStage({
                       data-route-b-stage-header-summary-metrics-card-free="true"
                     >
                       <RouteBInlineMetricRail
-                        ariaLabel="Route B 舞台摘要指標"
+                        ariaLabel="舞台摘要指標"
                         metrics={[
                           { label: "角色", value: snapshot.characters.length },
                           { label: "關係", value: relationships.length },
@@ -970,7 +970,7 @@ function RouteBSessionStage({
                       />
                     </div>
                     <p className="border-y border-hairline py-2 text-[11px] leading-5 text-muted-foreground">
-                      不呼叫外部 AI、不寫 CRM 既成事實；舞台資訊只來自交接包與已保存 Route B 狀態。
+                      不呼叫外部 AI、不寫 CRM 既成事實；舞台資訊只來自交接包與已保存舞台狀態。
                     </p>
                   </div>
                 </PopoverContent>
@@ -1458,7 +1458,7 @@ function RouteBSourceEvidenceBrowser({
               {selectedSource.summary}
             </p>
           </div>
-          <div className="flex shrink-0 gap-1" role="tablist" aria-label="Route B 來源證據分類">
+          <div className="flex shrink-0 gap-1" role="tablist" aria-label="來源證據分類">
             {availableSources.map((source) => (
               <Tooltip key={source.id}>
                 <TooltipTrigger
@@ -1524,7 +1524,7 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
             <Popover>
               <PopoverTrigger
                 type="button"
-                aria-label="Route B 會議訊號來源邊界 proof"
+                aria-label="會議訊號來源邊界"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-route-b-meeting-signal-source-boundary-proof-trigger="true"
               >
@@ -1648,7 +1648,7 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
             <Popover>
               <PopoverTrigger
                 type="button"
-                aria-label="Route B 人物脈絡來源邊界 proof"
+                aria-label="人物脈絡來源邊界"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-route-b-family-profile-source-boundary-proof-trigger="true"
               >
@@ -1685,7 +1685,7 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
                     <ContextLine label="瀏覽器工作階段" value={routeBBrowserIdentifierBoundaryLabel(grounding.boundary.browserSuppliedSessionId)} />
                     <ContextLine label="瀏覽器人物識別" value={routeBBrowserIdentifierBoundaryLabel(grounding.boundary.browserSuppliedPersonId)} />
                     <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(grounding.boundary.providerCallAttempted)} />
-                    <ContextLine label="原始中繼資料" value={routeBRawIdentifierExposureLabel(grounding.boundary.rawMetadataIncluded)} />
+                    <ContextLine label="中繼資料顯示" value={routeBRawIdentifierExposureLabel(grounding.boundary.rawMetadataIncluded)} />
                     <ContextLine label="來源參照" value={routeBSourceReferenceLabel(grounding.boundary.sourceReferenceIdsIncluded)} />
                     <ContextLine label="資料庫寫入" value={routeBAttemptBoundaryLabel(grounding.boundary.databaseWriteAttempted)} />
                     <ContextLine label="關係圖寫入" value={routeBWriteBoundaryLabel(grounding.boundary.writesRelationshipGraph)} />
@@ -1758,7 +1758,7 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
             <Popover>
               <PopoverTrigger
                 type="button"
-                aria-label="Route B 關係邊來源邊界 proof"
+                aria-label="關係來源邊界"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-route-b-edge-shadow-source-boundary-proof-trigger="true"
               >
@@ -1939,7 +1939,7 @@ function routeBRelationshipGraphScopeLabel(value: boolean): string {
 }
 
 function routeBBrowserIdentifierBoundaryLabel(value: boolean): string {
-  return value ? "會採用瀏覽器 ID" : "不採用瀏覽器 ID";
+  return value ? "會採用瀏覽器識別碼" : "不採用瀏覽器識別碼";
 }
 
 function routeBAttemptBoundaryLabel(value: boolean): string {
@@ -2120,7 +2120,7 @@ function RouteBSevereRedLineWarningPanel({
             </p>
             <h2 className="mt-1 text-sm font-semibold text-ink">守門紅線</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              從 provider prompt context 同源顯示嚴重即時項；一次聚焦一條規則，可標示觀察、佐證、不適用或升級審閱。
+              沿用系統整理的紅線脈絡顯示嚴重即時項；一次聚焦一條規則，可標示觀察、佐證、不適用或升級審閱。
             </p>
           </div>
           <div
@@ -2133,7 +2133,7 @@ function RouteBSevereRedLineWarningPanel({
                 type="button"
                 disabled={isBusy}
                 onClick={() => void onRefresh()}
-                aria-label="讀取已保存的 Route B 紅線處置狀態"
+                aria-label="讀取已保存的紅線處置狀態"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
                 data-route-b-red-line-toolbar-action="read"
               >
@@ -2146,7 +2146,7 @@ function RouteBSevereRedLineWarningPanel({
                 type="button"
                 disabled={isBusy}
                 onClick={() => void onSave()}
-                aria-label="保存 Route B 紅線處置狀態"
+                aria-label="保存紅線處置狀態"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
                 data-route-b-red-line-toolbar-action="save"
               >
@@ -2157,7 +2157,7 @@ function RouteBSevereRedLineWarningPanel({
             <Popover>
               <PopoverTrigger
                 type="button"
-                aria-label="Route B 紅線工作流邊界證明"
+                aria-label="紅線工作流邊界證明"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-route-b-red-line-boundary-proof-trigger="true"
               >
@@ -2214,7 +2214,7 @@ function RouteBSevereRedLineWarningPanel({
 
         {status === "error" ? (
           <p className="border-y border-hairline bg-background py-2 text-sm leading-6 text-muted-foreground">
-            {error ?? "Route B red-line action state failed."}
+            {error ?? "紅線處置狀態讀取失敗。"}
           </p>
         ) : null}
 
@@ -2223,7 +2223,7 @@ function RouteBSevereRedLineWarningPanel({
             <Popover open={isRuleSelectorOpen} onOpenChange={setIsRuleSelectorOpen}>
               <PopoverTrigger
                 type="button"
-                aria-label="選擇 Route B 紅線規則"
+                aria-label="選擇紅線規則"
                 className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-y border-hairline bg-background px-2 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 data-route-b-red-line-rule-selector-trigger="true"
                 data-route-b-red-line-rule-selector-trigger-surface="popover"
@@ -2249,7 +2249,7 @@ function RouteBSevereRedLineWarningPanel({
                 <div
                   className="divide-y divide-hairline border-y border-hairline bg-background"
                   role="tablist"
-                  aria-label="Route B 紅線規則"
+                  aria-label="紅線規則"
                   data-route-b-red-line-rule-selector="true"
                   data-route-b-red-line-rule-selector-surface="row-list"
                   data-route-b-red-line-rule-tabs-card-free="true"
@@ -2310,7 +2310,7 @@ function RouteBSevereRedLineWarningPanel({
                     <Popover>
                       <PopoverTrigger
                         type="button"
-                        aria-label="Route B red-line selected rule proof"
+                        aria-label="紅線規則證明"
                         className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         data-route-b-red-line-selected-rule-proof-trigger="true"
                       >
@@ -2405,7 +2405,7 @@ function RouteBSevereRedLineWarningPanel({
                               </div>
                               <div
                                 className="divide-y divide-hairline border-y border-hairline"
-                                aria-label="Route B 紅線處置狀態"
+                                aria-label="紅線處置狀態"
                                 data-route-b-red-line-action-row-list="true"
                                 data-route-b-red-line-action-row-list-card-free="true"
                                 data-route-b-red-line-action-row-list-surface="popover-row-list"
@@ -2646,7 +2646,7 @@ function RouteBProviderProofPopover({
             <ContextLine label="寫入 CRM 事實" value="不寫入" />
             <ContextLine label="使用者可讀" value={routeBProviderVisibilityLabel(snapshot.visibilityProof.ownerOnlyRead)} />
             <ContextLine label="回合欄位隔離" value={routeBProviderScopedColumnsLabel(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
-            <ContextLine label="保留原始 AI 內容" value={routeBProviderBodyRetentionLabel(provider.storesProviderBody)} />
+            <ContextLine label="AI 內容保留" value={routeBProviderBodyRetentionLabel(provider.storesProviderBody)} />
           </div>
         </div>
       </PopoverContent>
@@ -2795,7 +2795,7 @@ function RouteBContextBrowser({
               {selectedContext.summary}
             </p>
           </div>
-          <div className="flex shrink-0 gap-1" role="tablist" aria-label="Route B 舞台脈絡分類">
+          <div className="flex shrink-0 gap-1" role="tablist" aria-label="舞台脈絡分類">
             {contexts.map((context) => (
               <Tooltip key={context.id}>
                 <TooltipTrigger
@@ -2886,7 +2886,7 @@ function RouteBProviderGuardStrip({
           <Popover>
             <PopoverTrigger
               type="button"
-              aria-label="Route B 進階 AI 回覆證明"
+              aria-label="AI 回覆進階證明"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-route-b-advanced-provider-proof-trigger="true"
             >
@@ -2921,7 +2921,7 @@ function RouteBProviderGuardStrip({
                   <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(provider.usageLogWritten)} />
                   <ContextLine label="使用者可讀" value={routeBProviderVisibilityLabel(snapshot.visibilityProof.ownerOnlyRead)} />
                   <ContextLine label="回合欄位隔離" value={routeBProviderScopedColumnsLabel(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
-                  <ContextLine label="保留原始 AI 內容" value={routeBProviderBodyRetentionLabel(provider.storesProviderBody)} />
+                  <ContextLine label="AI 內容保留" value={routeBProviderBodyRetentionLabel(provider.storesProviderBody)} />
                   <ContextLine label="需紀錄的 AI 動作" value={routeBProviderUsageLogRoleListLabel(provider.usageLogRequiredFor)} />
                 </div>
               </div>
@@ -3055,7 +3055,7 @@ function RouteBGameChatHud({
           <Popover>
             <PopoverTrigger
               type="button"
-              aria-label="Route B 聊天邊界證明"
+              aria-label="聊天邊界證明"
               className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-route-b-game-chat-hud-info-trigger="true"
               data-route-b-game-chat-hud-boundary-proof-trigger="true"
@@ -3165,7 +3165,7 @@ function RouteBAdvisorComposer({
       const payload = (await response.json().catch(() => null)) as RouteBSessionSnapshot | { error?: string; message?: string } | null;
 
       if (!response.ok || !payload || !("session" in payload)) {
-        const message = payload && "message" in payload && payload.message ? payload.message : "Route B interaction write failed.";
+        const message = payload && "message" in payload && payload.message ? payload.message : "顧問互動寫入失敗。";
         throw new Error(message);
       }
 
@@ -3173,9 +3173,9 @@ function RouteBAdvisorComposer({
       onAdvisorTurnCommitted?.();
       setContent("");
       setStatePatchSummary("");
-      toast.success("已寫入 Route B 舞台");
+      toast.success("已寫入舞台");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Route B interaction write failed.");
+      toast.error(error instanceof Error ? error.message : "顧問互動寫入失敗。");
     } finally {
       setIsSubmitting(false);
     }
@@ -3208,7 +3208,7 @@ function RouteBAdvisorComposer({
             placeholder="輸入顧問要放進群聊或私聊的訊息"
             className="min-h-14 resize-y rounded-none border-0 bg-transparent px-0 py-1 text-sm leading-6 shadow-none focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-ring disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
             disabled={isSubmitting}
-            aria-label="Route B 顧問訊息"
+            aria-label="顧問訊息"
             data-route-b-advisor-input="true"
           />
         </div>
@@ -3228,7 +3228,7 @@ function RouteBAdvisorComposer({
           variant="mono"
           className="mt-1 h-10 w-10 shrink-0 rounded-full p-0"
           disabled={!content.trim() || !defaultCharacterId || isSubmitting}
-          aria-label="寫入 Route B 顧問互動"
+          aria-label="寫入顧問互動"
         >
           {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           <span className="sr-only">寫入舞台</span>
@@ -3335,7 +3335,7 @@ function RouteBAdvisorComposerSettingsPopover({
       <PopoverTrigger
         type="button"
         className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label="Route B 發話設定"
+        aria-label="發話設定"
         data-route-b-composer-settings-trigger="advisor"
       >
         <SlidersHorizontal className="h-4 w-4" />
@@ -3362,7 +3362,7 @@ function RouteBAdvisorComposerSettingsPopover({
             <div
               className="inline-grid grid-cols-2 border-y border-hairline bg-background px-1 py-0.5"
               role="group"
-              aria-label="選擇 Route B 發話範圍"
+              aria-label="選擇發話範圍"
               data-route-b-advisor-scope-tabs="true"
               data-route-b-advisor-scope-tabs-card-free="true"
               data-route-b-advisor-scope-tabs-surface="icon-rail"
@@ -3394,7 +3394,7 @@ function RouteBAdvisorComposerSettingsPopover({
             <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
               <span>私聊對象</span>
               <RouteBCharacterSelectorRows
-                ariaLabel="選擇 Route B 私聊對象"
+                ariaLabel="選擇私聊對象"
                 characters={snapshot.characters}
                 icon="user"
                 idDataAttribute="data-route-b-advisor-addressee-id"
@@ -3412,7 +3412,7 @@ function RouteBAdvisorComposerSettingsPopover({
           <div className="grid gap-1 text-xs font-medium text-muted-foreground">
             <span>狀態對象</span>
             <RouteBCharacterSelectorRows
-              ariaLabel="選擇 Route B 狀態更新對象"
+              ariaLabel="選擇狀態更新對象"
               characters={snapshot.characters}
               icon="note"
               idDataAttribute="data-route-b-advisor-state-target-id"
@@ -3428,7 +3428,7 @@ function RouteBAdvisorComposerSettingsPopover({
             onChange={(event) => onStatePatchSummaryChange(event.target.value)}
             placeholder="新增待確認狀態筆記；留空則只寫入對話"
             className="min-h-20 resize-y rounded-none border-x-0 border-y border-hairline bg-transparent text-sm leading-6 shadow-none focus-visible:ring-ring"
-            aria-label="Route B 待確認狀態筆記"
+            aria-label="待確認狀態筆記"
             data-route-b-advisor-state-note-card-free="true"
           />
 
@@ -3500,7 +3500,7 @@ function RouteBCommentComposer({
       const payload = (await response.json().catch(() => null)) as RouteBSessionSnapshot | { error?: string; message?: string } | null;
 
       if (!response.ok || !payload || !("session" in payload)) {
-        const message = payload && "message" in payload && payload.message ? payload.message : "Route B 情境注記保存失敗。";
+        const message = payload && "message" in payload && payload.message ? payload.message : "情境注記保存失敗。";
         throw new Error(message);
       }
 
@@ -3508,7 +3508,7 @@ function RouteBCommentComposer({
       setComment("");
       toast.success("已保存情境注記");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Route B 情境注記保存失敗。");
+      toast.error(error instanceof Error ? error.message : "情境注記保存失敗。");
     } finally {
       setIsSubmitting(false);
     }
@@ -3554,7 +3554,7 @@ function RouteBCommentComposer({
             maxLength={480}
             className="block min-h-14 w-full resize-y border-0 bg-transparent px-0 py-1 text-sm leading-6 text-ink outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
             disabled={isSubmitting}
-            aria-label="Route B 情境注記"
+            aria-label="情境注記"
             data-route-b-comment-input="true"
           />
         </div>
@@ -3572,7 +3572,7 @@ function RouteBCommentComposer({
           variant="mono"
           className="mt-1 h-10 w-10 shrink-0 rounded-full p-0"
           disabled={!trimmedComment || trimmedComment.length < 3 || isCommentTooLong || !defaultCharacterId || isSubmitting}
-          aria-label="保存 Route B 情境注記"
+          aria-label="保存情境注記"
           data-route-b-comment-submit="true"
         >
           {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <StickyNote className="h-4 w-4" />}
@@ -3629,7 +3629,7 @@ function RouteBCommentComposerSettingsPopover({
       <PopoverTrigger
         type="button"
         className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label="Route B 注記設定"
+        aria-label="注記設定"
         data-route-b-composer-settings-trigger="comment"
       >
         <SlidersHorizontal className="h-4 w-4" />
@@ -3656,7 +3656,7 @@ function RouteBCommentComposerSettingsPopover({
             <div
               className="inline-grid grid-cols-2 border-y border-hairline bg-background px-1 py-0.5"
               role="group"
-              aria-label="選擇 Route B 注記範圍"
+              aria-label="選擇注記範圍"
               data-route-b-comment-scope-tabs="true"
               data-route-b-comment-scope-tabs-card-free="true"
               data-route-b-comment-scope-tabs-surface="icon-rail"
@@ -3687,7 +3687,7 @@ function RouteBCommentComposerSettingsPopover({
           <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
             <span>{visibilityScope === "PRIVATE" ? "指定人物" : "注記對象"}</span>
             <RouteBCharacterSelectorRows
-              ariaLabel={visibilityScope === "PRIVATE" ? "選擇 Route B 注記指定人物" : "選擇 Route B 注記對象"}
+              ariaLabel={visibilityScope === "PRIVATE" ? "選擇注記指定人物" : "選擇注記對象"}
               characters={snapshot.characters}
               icon="user"
               idDataAttribute="data-route-b-comment-target-id"
@@ -3819,7 +3819,7 @@ function RouteBReviewBrowser({
           <div
             className="inline-grid shrink-0 grid-cols-2 border-y border-hairline bg-background px-1 py-0.5"
             role="tablist"
-            aria-label="Route B 質化回顧分類"
+            aria-label="質化回顧分類"
             data-route-b-review-tabs="true"
             data-route-b-review-tabs-card-free="true"
             data-route-b-review-tabs-surface="icon-rail"
@@ -3964,7 +3964,7 @@ function RouteBFeedbackReviewPanel({
                 className="inline-flex h-9 w-9 items-center justify-center border-r border-hairline text-muted-foreground transition-colors hover:bg-muted/40 hover:text-ink focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
                 disabled={isBusy}
                 onClick={() => void onRefresh()}
-                aria-label="讀取已保存的 Route B 五視角回顧"
+                aria-label="讀取已保存的五視角回顧"
                 data-route-b-feedback-toolbar-action="read"
               >
                 {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
@@ -3977,7 +3977,7 @@ function RouteBFeedbackReviewPanel({
                 className="inline-flex h-9 w-9 items-center justify-center bg-ink text-paper transition-colors hover:opacity-90 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
                 disabled={isBusy}
                 onClick={() => void onGenerate()}
-                aria-label="生成並保存 Route B 五視角回顧"
+                aria-label="生成並保存五視角回顧"
                 data-route-b-feedback-toolbar-action="generate"
               >
                 {status === "generating" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -3991,7 +3991,7 @@ function RouteBFeedbackReviewPanel({
           <div
             className="inline-grid grid-cols-3 border-y border-hairline bg-background px-1 py-0.5"
             role="tablist"
-            aria-label="Route B 五視角回顧內層分類"
+            aria-label="五視角回顧內層分類"
             data-route-b-feedback-inner-tabs="true"
             data-route-b-feedback-inner-tabs-card-free="true"
             data-route-b-feedback-inner-tabs-surface="icon-rail"
@@ -4035,7 +4035,7 @@ function RouteBFeedbackReviewPanel({
 
         {status === "error" ? (
           <p className="border-y border-hairline py-2 text-sm leading-6 text-muted-foreground">
-            {error ?? "Route B feedback review failed."}
+            {error ?? "五視角回顧讀取失敗。"}
           </p>
         ) : null}
 
@@ -4077,7 +4077,7 @@ function RouteBFeedbackReviewPanel({
                   <Popover>
                     <PopoverTrigger
                       type="button"
-                      aria-label="Route B feedback boundary proof"
+                      aria-label="五視角回顧邊界證明"
                       className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       data-route-b-feedback-boundary-proof-trigger="true"
                     >
@@ -4160,7 +4160,7 @@ function RouteBFeedbackReviewPanel({
                     <Popover>
                       <PopoverTrigger
                         type="button"
-                        aria-label="Route B feedback source proof"
+                        aria-label="五視角來源證明"
                         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         data-route-b-feedback-source-proof-trigger="true"
                       >
@@ -4206,7 +4206,7 @@ function RouteBFeedbackReviewPanel({
                                 </div>
                                 <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
                                   <ContextLine label="正式格式" value={routeBApprovalLabel(edgeShadowGrounding.boundary.formalSchemaApproved)} />
-                                  <ContextLine label="原始草稿關係" value={routeBRawIdentifierExposureLabel(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)} />
+                                  <ContextLine label="草稿關係顯示" value={routeBRawIdentifierExposureLabel(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)} />
                                   <ContextLine label="關係圖寫入" value={routeBWriteBoundaryLabel(edgeShadowGrounding.boundary.writesRelationshipGraph)} />
                                   <ContextLine label="資料庫寫入" value={routeBAttemptBoundaryLabel(edgeShadowGrounding.boundary.databaseWriteAttempted)} />
                                 </div>
@@ -4232,7 +4232,7 @@ function RouteBFeedbackReviewPanel({
                                   </span>
                                 </div>
                                 <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
-                                  <ContextLine label="原始中繼資料" value={routeBRawIdentifierExposureLabel(familyProfileGrounding.boundary.rawMetadataIncluded)} />
+                                  <ContextLine label="中繼資料顯示" value={routeBRawIdentifierExposureLabel(familyProfileGrounding.boundary.rawMetadataIncluded)} />
                                   <ContextLine label="來源參照" value={routeBSourceReferenceLabel(familyProfileGrounding.boundary.sourceReferenceIdsIncluded)} />
                                   <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(familyProfileGrounding.boundary.providerCallAttempted)} />
                                   <ContextLine label="寫入 CRM 事實" value={routeBWriteBoundaryLabel(familyProfileGrounding.boundary.writesConfirmedCrmFact)} />
@@ -4256,7 +4256,7 @@ function RouteBFeedbackReviewPanel({
                 <div
                   className="divide-y divide-hairline border-y border-hairline bg-background"
                   role="tablist"
-                  aria-label="Route B 五視角項目"
+                  aria-label="五視角項目"
                   data-route-b-feedback-perspective-selector="true"
                   data-route-b-feedback-perspective-selector-surface="row-list"
                   data-route-b-feedback-perspective-row-list-card-free="true"
@@ -4297,7 +4297,7 @@ function RouteBFeedbackReviewPanel({
                       <Popover>
                         <PopoverTrigger
                           type="button"
-                          aria-label="Route B feedback perspective proof"
+                          aria-label="五視角項目佐證"
                           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           data-route-b-feedback-perspective-proof-trigger="true"
                         >
@@ -4322,7 +4322,7 @@ function RouteBFeedbackReviewPanel({
                               data-route-b-feedback-perspective-evidence-surface="popover-inline-metrics"
                             >
                               <RouteBInlineMetricRail
-                                ariaLabel="Route B 五視角佐證摘要"
+                                ariaLabel="五視角佐證摘要"
                                 metrics={selectedPerspective.evidenceBasis.map((item) => ({
                                   label: item.label,
                                   value: item.count,
@@ -4352,7 +4352,7 @@ function RouteBFeedbackReviewPanel({
                 <div
                   className="divide-y divide-hairline border-y border-hairline bg-background"
                   role="tablist"
-                  aria-label="Route B 紅線項目"
+                  aria-label="紅線項目"
                   data-route-b-feedback-red-line-selector="true"
                   data-route-b-feedback-red-line-selector-surface="row-list"
                   data-route-b-feedback-red-line-row-list-card-free="true"
@@ -4395,7 +4395,7 @@ function RouteBFeedbackReviewPanel({
                       <Popover>
                         <PopoverTrigger
                           type="button"
-                          aria-label="Route B feedback red-line proof"
+                          aria-label="紅線回顧證明"
                           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           data-route-b-feedback-red-line-proof-trigger="true"
                         >
@@ -4547,7 +4547,7 @@ function RouteBComplianceReviewIntakePanel({
                 className="inline-flex h-9 w-9 items-center justify-center text-muted-foreground transition-colors hover:bg-muted/40 hover:text-ink focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
                 disabled={isBusy}
                 onClick={() => void onRefresh()}
-                aria-label="讀取 Route B 紅線待審閱候選"
+                aria-label="讀取紅線待審閱候選"
                 data-route-b-compliance-toolbar-action="read"
               >
                 {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
@@ -4561,7 +4561,7 @@ function RouteBComplianceReviewIntakePanel({
           <div
             className="inline-grid grid-cols-3 border-y border-hairline bg-background px-1 py-0.5"
             role="tablist"
-            aria-label="Route B 待審閱候選內層分類"
+            aria-label="待審閱候選內層分類"
             data-route-b-compliance-inner-tabs="true"
             data-route-b-compliance-inner-tabs-card-free="true"
             data-route-b-compliance-inner-tabs-surface="icon-rail"
@@ -4596,7 +4596,7 @@ function RouteBComplianceReviewIntakePanel({
 
         {status === "error" ? (
           <p className="border-y border-hairline py-2 text-sm leading-6 text-muted-foreground">
-            {error ?? "Route B compliance-review intake failed."}
+            {error ?? "紅線待審閱候選讀取失敗。"}
           </p>
         ) : null}
 
@@ -4637,7 +4637,7 @@ function RouteBComplianceReviewIntakePanel({
                   <Popover>
                     <PopoverTrigger
                       type="button"
-                      aria-label="Route B compliance overview boundary proof"
+                      aria-label="合規總覽邊界證明"
                       className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       data-route-b-compliance-overview-boundary-proof-trigger="true"
                     >
@@ -4679,7 +4679,7 @@ function RouteBComplianceReviewIntakePanel({
                 <div
                   className="divide-y divide-hairline border-y border-hairline bg-background"
                   role="tablist"
-                  aria-label="Route B 待審閱候選項目"
+                  aria-label="待審閱候選項目"
                   data-route-b-compliance-candidate-selector="true"
                   data-route-b-compliance-candidate-selector-surface="row-list"
                   data-route-b-compliance-candidate-row-list-card-free="true"
@@ -4724,7 +4724,7 @@ function RouteBComplianceReviewIntakePanel({
                         <Popover>
                           <PopoverTrigger
                             type="button"
-                            aria-label="Route B compliance candidate proof"
+                            aria-label="合規候選證明"
                             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             data-route-b-compliance-candidate-proof-trigger="true"
                           >
@@ -4831,7 +4831,7 @@ function RouteBComplianceReviewIntakePanel({
                   <Popover>
                     <PopoverTrigger
                       type="button"
-                      aria-label="Route B compliance boundary proof"
+                      aria-label="合規邊界證明"
                       className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       data-route-b-compliance-boundary-proof-trigger="true"
                     >
@@ -4981,7 +4981,7 @@ function RouteBNextTurnPreviewPanel({
             </p>
           </div>
           <div className="flex items-center gap-1">
-            <div className="flex shrink-0 gap-1" role="tablist" aria-label="Route B 下一回合預覽分類">
+            <div className="flex shrink-0 gap-1" role="tablist" aria-label="下一回合預覽分類">
               {views.map((view) => (
                 <Tooltip key={view.id}>
                   <TooltipTrigger
@@ -5005,7 +5005,7 @@ function RouteBNextTurnPreviewPanel({
             </div>
             <Tooltip>
               <TooltipTrigger
-                aria-label="讀取 Route B 下一回合預覽"
+                aria-label="讀取下一回合預覽"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                 disabled={isLoading}
                 onClick={() => void onRefresh()}
@@ -5022,7 +5022,7 @@ function RouteBNextTurnPreviewPanel({
 
       {status === "error" ? (
         <p className="m-3 border-y border-hairline py-2 text-sm leading-6 text-muted-foreground">
-          {error ?? "Route B 下一回合預覽失敗。"}
+          {error ?? "下一回合預覽失敗。"}
         </p>
       ) : null}
 
@@ -5057,7 +5057,7 @@ function RouteBNextTurnPreviewPanel({
                     <Popover>
                       <PopoverTrigger
                         type="button"
-                        aria-label="Route B 下一回合預覽邊界證明"
+                        aria-label="下一回合預覽邊界證明"
                         className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         data-route-b-next-turn-preview-proof-trigger="true"
                       >
@@ -5153,7 +5153,7 @@ function RouteBNextTurnPreviewPanel({
                         type="button"
                         disabled={!canGenerateProviderCandidate}
                         aria-disabled={!canGenerateProviderCandidate}
-                        aria-label={appendCandidate ? "重新產生 Route B 角色候選" : "產生 Route B 角色候選"}
+                        aria-label={appendCandidate ? "重新產生角色候選" : "產生角色候選"}
                         onClick={() => void onGenerateProviderCandidate()}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
                         data-route-b-next-turn-provider-action="generate"
@@ -5167,7 +5167,7 @@ function RouteBNextTurnPreviewPanel({
                         type="button"
                         disabled={!canConfirmAppend || isAppending}
                         aria-disabled={!canConfirmAppend || isAppending}
-                        aria-label="確認並寫入 Route B 回合"
+                        aria-label="確認並寫入角色回合"
                         onClick={() => {
                           if (!appendCandidate || !appendUsageLogId) return;
                           void onConfirmAppend(appendCandidate, appendUsageLogId);
@@ -5182,7 +5182,7 @@ function RouteBNextTurnPreviewPanel({
                     <Popover>
                       <PopoverTrigger
                         type="button"
-                        aria-label="Route B 候選證明"
+                        aria-label="角色候選證明"
                         className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         data-route-b-next-turn-provider-proof-trigger="true"
                       >
@@ -5219,7 +5219,7 @@ function RouteBNextTurnPreviewPanel({
                             <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(draft.providerBoundary.aiUsageLogWritten)} />
                             <ContextLine label="需顧問確認" value={routeBAdvisorConfirmationLabel(appendCandidate?.requiresAdvisorConfirmation ?? true)} />
                             <ContextLine
-                              label="保留原始 AI 內容"
+                              label="AI 內容保留"
                               value={routeBProviderBodyRetentionLabel(
                                 appendCandidate?.storesRawProviderPayload ?? draft.providerBoundary.storesRawProviderPayload,
                               )}
@@ -5247,12 +5247,12 @@ function RouteBNextTurnPreviewPanel({
                       候選已就緒
                     </p>
                     <RouteBInlineMetricRail
-                      ariaLabel="Route B 候選寫入證明"
+                      ariaLabel="角色候選寫入證明"
                       className="mt-2"
                       metrics={[
                         { label: "回覆紀錄", value: "已記錄" },
                         { label: "需確認", value: routeBAdvisorConfirmationLabel(appendCandidate.requiresAdvisorConfirmation) },
-                        { label: "原始內容", value: routeBProviderBodyRetentionLabel(appendCandidate.storesRawProviderPayload) },
+                        { label: "AI 內容保留", value: routeBProviderBodyRetentionLabel(appendCandidate.storesRawProviderPayload) },
                         { label: "CRM 事實", value: routeBWriteBoundaryLabel(appendCandidate.writesConfirmedCrmFact) },
                       ]}
                     />
@@ -5267,7 +5267,7 @@ function RouteBNextTurnPreviewPanel({
                 )}
                 {providerCandidateStatus === "error" ? (
                   <p className="border-y border-hairline py-2 text-xs leading-5 text-muted-foreground">
-                    {providerCandidateError ?? "Route B 角色候選產生失敗。"}
+                    {providerCandidateError ?? "角色候選產生失敗。"}
                   </p>
                 ) : null}
               </div>
@@ -5285,7 +5285,7 @@ function RouteBNextTurnPreviewPanel({
                   data-route-b-next-turn-guard-proof-fields="popover"
                 >
                   <RouteBInlineMetricRail
-                    ariaLabel="Route B next-turn guard summary"
+                    ariaLabel="下一回合守門摘要"
                     className="min-w-0 flex-1"
                     metrics={[
                       { label: "防護", value: guardLines.length },
@@ -5299,7 +5299,7 @@ function RouteBNextTurnPreviewPanel({
                     <Popover>
                       <PopoverTrigger
                         type="button"
-                        aria-label="Route B next-turn guard proof"
+                        aria-label="下一回合守門證明"
                         className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         data-route-b-next-turn-guard-proof-trigger="true"
                       >
@@ -5418,7 +5418,7 @@ function RouteBNextTurnRuntimeSourceProofRail({
       <Popover>
         <PopoverTrigger
           type="button"
-          aria-label="Route B next-turn runtime source proof"
+          aria-label="下一回合來源證明"
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-route-b-next-turn-runtime-source-proof-trigger="true"
         >
@@ -5783,7 +5783,7 @@ function RouteBTurnBubble({ snapshot, turn }: { snapshot: RouteBSessionSnapshot;
               <Popover>
                 <PopoverTrigger
                   type="button"
-                  aria-label="Route B 注記邊界"
+                  aria-label="注記邊界"
                   className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   data-route-b-comment-boundary-popover="true"
                 >
@@ -6460,7 +6460,7 @@ function TheaterSessionReadError({ message }: { message: string }) {
       <div className="flex h-12 w-12 items-center justify-center rounded-full border border-hairline">
         <CircleAlert className="h-5 w-5 text-muted-foreground" />
       </div>
-      <h1 className="mt-5 text-lg font-semibold text-ink">Route B 舞台暫時無法讀取</h1>
+      <h1 className="mt-5 text-lg font-semibold text-ink">劇場舞台暫時無法讀取</h1>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">{message}</p>
       <Button type="button" variant="mono" className="mt-5 rounded-full" onClick={() => window.location.assign("/theater")}>
         回 AI 劇場演練

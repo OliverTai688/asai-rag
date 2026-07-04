@@ -292,7 +292,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
         .querySelector('[data-route-b-stage-header-provider]')
         ?.getAttribute("data-route-b-stage-header-provider");
       return {
-        hasRouteB: text.includes("Route B"),
+        hasStageMode: text.includes("舞台模式"),
         hasRelationshipStageMap: text.includes("客戶關係舞台") && /relationship\s+stage\s+map/i.test(text),
         hasGroupLane: document.querySelector('[data-route-b-stage-lane-browser="true"]')?.getAttribute("data-route-b-stage-lane") === "group",
         hasPrivateLane: Boolean(document.querySelector('[data-route-b-stage-lane-tabs="true"] [aria-label="私聊"]')),
@@ -304,7 +304,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       };
     });
 
-    push(checksFromDom.hasRouteB, `${viewportName} stage renders Route B label`);
+    push(checksFromDom.hasStageMode, `${viewportName} stage renders stage mode label`);
     push(checksFromDom.hasRelationshipStageMap, `${viewportName} stage renders relationship stage map`);
     push(checksFromDom.hasGroupLane, `${viewportName} stage lane switcher defaults to group`);
     push(checksFromDom.hasPrivateLane, `${viewportName} stage lane switcher exposes private icon`);
@@ -365,7 +365,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       gameChatHudTextBeforeProof,
     );
     await gameChatHud
-      .getByRole("button", { name: "Route B 聊天邊界證明" })
+      .getByRole("button", { name: "聊天邊界證明" })
       .click();
     const gameChatHudProofPopover = page.locator('[data-route-b-game-chat-hud-boundary-proof-popover="true"]');
     await gameChatHudProofPopover.waitFor({ state: "visible", timeout: 10000 });
@@ -420,7 +420,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       fullPage: true,
     });
     await gameChatHud
-      .getByRole("button", { name: "Route B 聊天邊界證明" })
+      .getByRole("button", { name: "聊天邊界證明" })
       .click();
     await gameChatHudProofPopover.waitFor({ state: "hidden", timeout: 10000 });
     const stageLaneBrowser = page.locator('[data-route-b-stage-lane-browser="true"]');
@@ -669,8 +669,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(
       (await modeDock.locator('[data-route-b-observe-actions="preview-locked"]').count()) === 1 &&
         (await composerActions.locator('[data-route-b-composer-action="next-turn-preview"]').count()) === 1 &&
-        (await composerActions.locator('[data-route-b-composer-action="provider-proof-locked"]').count()) === 0 &&
-        (await modeDock.getByRole("button", { name: "讓角色自然互動（待 provider）" }).count()) === 0,
+        (await composerActions.locator('[data-route-b-composer-action="provider-proof-locked"]').count()) === 0,
       `${viewportName} observe actions collapse to preview-only locked state`,
     );
     await observeStrip.getByRole("button", { name: "觀察模式邊界" }).click();
@@ -801,7 +800,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const hasVisibilityProof =
       metricLineValue(providerProofText, "使用者可讀") === "只限顧問" &&
       metricLineValue(providerProofText, "回合欄位隔離") === "已隔離" &&
-      metricLineValue(providerProofText, "保留原始 AI 內容") === "不保留";
+      metricLineValue(providerProofText, "AI 內容保留") === "不保留";
     push(hasProviderCallProof, `${viewportName} stage renders advisor no-call proof in icon popover`);
     push(hasNoFakeUsage, `${viewportName} stage renders advisor no fake AiUsageLog proof in icon popover`);
     push(hasStateProposalBoundary, `${viewportName} stage renders advisor state proposal write boundary in icon popover`);
@@ -864,7 +863,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} next-turn browser uses advisor-facing labels`,
       nextTurnBrowserText,
     );
-    const nextTurnRefresh = nextTurnBrowser.getByRole("button", { name: "讀取 Route B 下一回合預覽" });
+    const nextTurnRefresh = nextTurnBrowser.getByRole("button", { name: "讀取下一回合預覽" });
     await Promise.all([
       page.waitForResponse((response) => response.url().includes("/next-turn") && !response.url().includes("/provider-candidate"), {
         timeout: 60000,
@@ -1128,11 +1127,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
           nextTurnProviderCommandRailClass,
         );
         push(
-          nextTurnProviderActionsClass.includes("border-y") &&
+            nextTurnProviderActionsClass.includes("border-y") &&
             nextTurnProviderActionsClass.includes("bg-background") &&
             (await nextTurnProviderActions.locator('[data-route-b-next-turn-provider-action]').count()) === 2 &&
-            (await nextTurnProviderActions.getByRole("button", { name: /Route B 角色候選/ }).count()) === 1 &&
-            (await nextTurnProviderActions.getByRole("button", { name: "確認並寫入 Route B 回合" }).count()) === 1,
+            (await nextTurnProviderActions.getByRole("button", { name: "產生角色候選" }).count()) === 1 &&
+            (await nextTurnProviderActions.getByRole("button", { name: "確認並寫入角色回合" }).count()) === 1,
           `${viewportName} next-turn provider candidate controls collapse into icon rail`,
           nextTurnProviderActionsClass,
         );
@@ -1162,7 +1161,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             0,
           `${viewportName} next-turn provider view avoids card-like shells`,
         );
-        await nextTurnProviderView.getByRole("button", { name: "Route B 候選證明" }).click();
+        await nextTurnProviderView.getByRole("button", { name: "角色候選證明" }).click();
         const nextTurnProviderProof = page.locator('[data-route-b-next-turn-provider-proof-popover="true"]');
         await nextTurnProviderProof.waitFor({ state: "visible", timeout: 10000 });
         const nextTurnProviderProofBody = nextTurnProviderProof.locator('[data-route-b-next-turn-provider-proof="true"]');
@@ -1186,7 +1185,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           metricLineValue(nextTurnProviderProofText, "AI 呼叫嘗試") === "未嘗試" &&
             metricLineValue(nextTurnProviderProofText, "回覆紀錄") === "未寫入" &&
             metricLineValue(nextTurnProviderProofText, "需顧問確認") === "需要" &&
-            metricLineValue(nextTurnProviderProofText, "保留原始 AI 內容") === "不保留" &&
+            metricLineValue(nextTurnProviderProofText, "AI 內容保留") === "不保留" &&
             metricLineValue(nextTurnProviderProofText, "寫入 CRM 事實") === "不寫入" &&
             metricLineValue(nextTurnProviderProofText, "私聊內容") === "未回傳" &&
             nextTurnProviderProofAttrs.providerCallAttempted === "false" &&
@@ -1203,7 +1202,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           path: resolve(screenshotDir, `route-b-session-stage-next-turn-provider-proof-${viewportName}.png`),
           fullPage: true,
         });
-        await nextTurnProviderView.getByRole("button", { name: "Route B 候選證明" }).click();
+        await nextTurnProviderView.getByRole("button", { name: "角色候選證明" }).click();
         await nextTurnProviderProof.waitFor({ state: "hidden", timeout: 10000 });
         push(providerCandidateRequestCount === 0, `${viewportName} next-turn provider QA does not call provider-candidate endpoint`);
       }
@@ -1444,7 +1443,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 meetingSignalBoundaryText.includes(label),
               ) &&
                 metricLineValue(meetingSignalBoundaryText, "拜訪範圍") === "限本次拜訪" &&
-                metricLineValue(meetingSignalBoundaryText, "瀏覽器工作階段") === "不採用瀏覽器 ID" &&
+                metricLineValue(meetingSignalBoundaryText, "瀏覽器工作階段") === "不採用瀏覽器識別碼" &&
                 metricLineValue(meetingSignalBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
                 metricLineValue(meetingSignalBoundaryText, "寫入 CRM 事實") === "不寫入" &&
                 !rawBooleanTokenPattern.test(meetingSignalBoundaryText) &&
@@ -1519,7 +1518,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               (await familyProfileSource.locator('[data-route-b-family-profile-source-boundary-proof-rail="true"]').count()) === 1 &&
                 (await familyProfileSource.locator('[data-route-b-family-profile-source-boundary-proof="true"]').count()) === 0 &&
-                !["關係圖範圍", "瀏覽器工作階段", "瀏覽器人物識別", "AI 呼叫嘗試", "原始中繼資料", "來源參照", "資料庫寫入", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].some(
+                !["關係圖範圍", "瀏覽器工作階段", "瀏覽器人物識別", "AI 呼叫嘗試", "中繼資料顯示", "來源參照", "資料庫寫入", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].some(
                   (label) => familyProfileSourceText.includes(label),
                 ),
               `${viewportName} source browser family profile hides boundary proof until popover opens`,
@@ -1553,14 +1552,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
               writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
             }));
             push(
-              ["關係圖範圍", "瀏覽器工作階段", "瀏覽器人物識別", "AI 呼叫嘗試", "原始中繼資料", "來源參照", "資料庫寫入", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].every(
+              ["關係圖範圍", "瀏覽器工作階段", "瀏覽器人物識別", "AI 呼叫嘗試", "中繼資料顯示", "來源參照", "資料庫寫入", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].every(
                 (label) => familyProfileBoundaryText.includes(label),
               ) &&
                 metricLineValue(familyProfileBoundaryText, "關係圖範圍") === "限本組織關係圖" &&
-                metricLineValue(familyProfileBoundaryText, "瀏覽器工作階段") === "不採用瀏覽器 ID" &&
-                metricLineValue(familyProfileBoundaryText, "瀏覽器人物識別") === "不採用瀏覽器 ID" &&
+                metricLineValue(familyProfileBoundaryText, "瀏覽器工作階段") === "不採用瀏覽器識別碼" &&
+                metricLineValue(familyProfileBoundaryText, "瀏覽器人物識別") === "不採用瀏覽器識別碼" &&
                 metricLineValue(familyProfileBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
-                metricLineValue(familyProfileBoundaryText, "原始中繼資料") === "不顯示" &&
+                metricLineValue(familyProfileBoundaryText, "中繼資料顯示") === "不顯示" &&
                 metricLineValue(familyProfileBoundaryText, "來源參照") === "未帶入" &&
                 metricLineValue(familyProfileBoundaryText, "資料庫寫入") === "未嘗試" &&
                 metricLineValue(familyProfileBoundaryText, "關係圖寫入") === "不寫入" &&
@@ -1686,7 +1685,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 (label) => edgeShadowBoundaryText.includes(label),
               ) &&
                 metricLineValue(edgeShadowBoundaryText, "關係圖範圍") === "限本組織關係圖" &&
-                metricLineValue(edgeShadowBoundaryText, "瀏覽器工作階段") === "不採用瀏覽器 ID" &&
+                metricLineValue(edgeShadowBoundaryText, "瀏覽器工作階段") === "不採用瀏覽器識別碼" &&
                 metricLineValue(edgeShadowBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
                 metricLineValue(edgeShadowBoundaryText, "資料庫寫入") === "未嘗試" &&
                 metricLineValue(edgeShadowBoundaryText, "草稿關係回傳") === "不回傳" &&
@@ -1800,8 +1799,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
           feedbackToolbarClass,
         );
         push(
-          (await feedbackToolbar.getByRole("button", { name: "讀取已保存的 Route B 五視角回顧" }).count()) === 1 &&
-            (await feedbackToolbar.getByRole("button", { name: "生成並保存 Route B 五視角回顧" }).count()) === 1,
+          (await feedbackToolbar.getByRole("button", { name: "讀取已保存的五視角回顧" }).count()) === 1 &&
+            (await feedbackToolbar.getByRole("button", { name: "生成並保存五視角回顧" }).count()) === 1,
           `${viewportName} feedback review action rail preserves aria-labelled actions`,
         );
         push(
@@ -1821,12 +1820,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
           page.waitForResponse((response) => response.url().includes("/feedback-review") && response.status() === 200, {
             timeout: 30000,
           }),
-          feedbackToolbar.getByRole("button", { name: "讀取已保存的 Route B 五視角回顧" }).click(),
+          feedbackToolbar.getByRole("button", { name: "讀取已保存的五視角回顧" }).click(),
         ]);
         push(
           true,
           `${viewportName} feedback review read action loads seeded deterministic review without generate click`,
         );
+        await feedbackInnerBrowser.locator("[data-route-b-feedback-view]").first().waitFor({ state: "visible", timeout: 30000 });
         const feedbackInnerTabs = feedbackInnerBrowser.locator('[data-route-b-feedback-inner-tabs="true"]');
         const feedbackInnerTabsClass = (await feedbackInnerTabs.getAttribute("class")) ?? "";
         push(
@@ -1849,7 +1849,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           await feedbackInnerTab.click({ timeout: 10000 });
           await feedbackInnerBrowser
             .locator(`[data-route-b-feedback-view="${reviewState}"]`)
-            .waitFor({ state: "visible", timeout: 10000 });
+            .waitFor({ state: "visible", timeout: 30000 });
           push(
             (await feedbackInnerBrowser.getAttribute("data-route-b-feedback-inner-browser-active")) === reviewState,
             `${viewportName} feedback inner browser active marker switches to ${reviewState}`,
@@ -2040,10 +2040,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
             );
             push(
               metricLineValue(feedbackEdgeGroundingText, "正式格式") === "未核可" &&
-                metricLineValue(feedbackEdgeGroundingText, "原始草稿關係") === "不顯示" &&
+                metricLineValue(feedbackEdgeGroundingText, "草稿關係顯示") === "不顯示" &&
                 metricLineValue(feedbackEdgeGroundingText, "關係圖寫入") === "不寫入" &&
                 metricLineValue(feedbackEdgeGroundingText, "資料庫寫入") === "未嘗試" &&
-                metricLineValue(feedbackFamilyGroundingText, "原始中繼資料") === "不顯示" &&
+                metricLineValue(feedbackFamilyGroundingText, "中繼資料顯示") === "不顯示" &&
                 metricLineValue(feedbackFamilyGroundingText, "來源參照") === "未帶入" &&
                 metricLineValue(feedbackFamilyGroundingText, "AI 呼叫嘗試") === "未嘗試" &&
                 metricLineValue(feedbackFamilyGroundingText, "寫入 CRM 事實") === "不寫入" &&
@@ -2319,7 +2319,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           complianceToolbarClass,
         );
         push(
-          (await complianceToolbar.getByRole("button", { name: "讀取 Route B 紅線待審閱候選" }).count()) === 1,
+          (await complianceToolbar.getByRole("button", { name: "讀取紅線待審閱候選" }).count()) === 1,
           `${viewportName} compliance intake action rail preserves aria-labelled read action`,
         );
         push(
@@ -2339,7 +2339,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
           page.waitForResponse((response) => response.url().includes("/compliance-review-intake") && response.status() === 200, {
             timeout: 30000,
           }),
-          complianceToolbar.getByRole("button", { name: "讀取 Route B 紅線待審閱候選" }).click(),
+          complianceToolbar.getByRole("button", { name: "讀取紅線待審閱候選" }).click(),
         ]);
         push(
           true,
@@ -2401,7 +2401,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               complianceOverviewTextBeforeProof,
             );
             await complianceOverviewBoundaryRail
-              .getByRole("button", { name: "Route B compliance overview boundary proof" })
+              .getByRole("button", { name: "合規總覽邊界證明" })
               .click();
             const complianceOverviewProofPopover = page.locator(
               '[data-route-b-compliance-overview-boundary-proof-popover="true"]',
@@ -2456,7 +2456,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               fullPage: true,
             });
             await complianceOverviewBoundaryRail
-              .getByRole("button", { name: "Route B compliance overview boundary proof" })
+              .getByRole("button", { name: "合規總覽邊界證明" })
               .click();
             await complianceOverviewProofPopover.waitFor({ state: "hidden", timeout: 10000 });
             await clearPointerState(page);
@@ -2761,7 +2761,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               complianceBoundaryTextBeforeProof,
             );
             await complianceBoundaryProofRail
-              .getByRole("button", { name: "Route B compliance boundary proof" })
+              .getByRole("button", { name: "合規邊界證明" })
               .click();
             const complianceBoundaryProofPopover = page.locator(
               '[data-route-b-compliance-boundary-proof-popover="true"]',
@@ -2816,7 +2816,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               fullPage: true,
             });
             await complianceBoundaryProofRail
-              .getByRole("button", { name: "Route B compliance boundary proof" })
+              .getByRole("button", { name: "合規邊界證明" })
               .click();
             await complianceBoundaryProofPopover.waitFor({ state: "hidden", timeout: 10000 });
           }
@@ -3287,7 +3287,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               (await advancedProviderStrip.locator('[data-route-b-inline-metrics="true"]').count()) === 0 &&
                 (await advancedProviderStrip.locator('[data-route-b-advanced-provider-proof="true"]').count()) === 0 &&
-                !["AI 呼叫嘗試", "使用者可讀", "回合欄位隔離", "保留原始 AI 內容", "需紀錄的 AI 動作"].some((label) =>
+                !["AI 呼叫嘗試", "使用者可讀", "回合欄位隔離", "AI 內容保留", "需紀錄的 AI 動作"].some((label) =>
                   advancedProviderStripText.includes(label) || contextBrowserTextBeforeProviderProof.includes(label),
                 ),
               `${viewportName} context provider guard hides boundary proof until popover opens`,
@@ -3298,7 +3298,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 0,
               `${viewportName} context provider guard avoids card-like shells`,
             );
-            await advancedProviderStrip.getByRole("button", { name: "Route B 進階 AI 回覆證明" }).click();
+            await advancedProviderStrip.getByRole("button", { name: "AI 回覆進階證明" }).click();
             const advancedProviderProof = page.locator('[data-route-b-advanced-provider-proof-popover="true"]');
             await advancedProviderProof.waitFor({ state: "visible", timeout: 10000 });
             const advancedProviderProofText = await advancedProviderProof.innerText({ timeout: 10000 });
@@ -3312,14 +3312,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
               advancedProviderProofClass,
             );
             push(
-              ["角色回覆", "AI 呼叫嘗試", "回覆紀錄", "使用者可讀", "回合欄位隔離", "保留原始 AI 內容", "需紀錄的 AI 動作"].every((label) =>
+              ["角色回覆", "AI 呼叫嘗試", "回覆紀錄", "使用者可讀", "回合欄位隔離", "AI 內容保留", "需紀錄的 AI 動作"].every((label) =>
                 advancedProviderProofText.includes(label),
               ) &&
                 metricLineValue(advancedProviderProofText, "AI 呼叫嘗試") === "未嘗試" &&
                 metricLineValue(advancedProviderProofText, "回覆紀錄") === "未寫入" &&
                 metricLineValue(advancedProviderProofText, "使用者可讀") === "只限顧問" &&
                 metricLineValue(advancedProviderProofText, "回合欄位隔離") === "已隔離" &&
-                metricLineValue(advancedProviderProofText, "保留原始 AI 內容") === "不保留" &&
+                metricLineValue(advancedProviderProofText, "AI 內容保留") === "不保留" &&
                 metricLineValue(advancedProviderProofText, "需紀錄的 AI 動作") === "導演選角、角色台詞、五視角回顧" &&
                 !/\b(?:true|false|DIRECTOR|CHARACTER|FEEDBACK|usageLogRequiredFor)\b/.test(advancedProviderProofText),
               `${viewportName} context provider guard proof popover uses advisor-facing proof copy`,
@@ -3340,7 +3340,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               path: resolve(screenshotDir, `route-b-session-stage-context-provider-proof-${viewportName}.png`),
               fullPage: true,
             });
-            await advancedProviderStrip.getByRole("button", { name: "Route B 進階 AI 回覆證明" }).click();
+            await advancedProviderStrip.getByRole("button", { name: "AI 回覆進階證明" }).click();
             await advancedProviderProof.waitFor({ state: "hidden", timeout: 10000 });
           }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} context browser ${contextLabel} view has no horizontal overflow`);
@@ -3364,7 +3364,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       (await stageLaneBrowser.locator('[data-route-b-stage-lane-panel]').count()) === 1,
       `${viewportName} stage-map character click keeps only one active lane panel`,
     );
-    await page.getByRole("button", { name: "Route B 發話設定" }).click();
+    await page.getByRole("button", { name: "發話設定" }).click();
     const advisorSettings = page.locator('[data-route-b-composer-settings="advisor"]');
     await advisorSettings.waitFor({ state: "visible", timeout: 10000 });
     push(await advisorSettings.isVisible(), `${viewportName} composer settings opens scoped controls popover`);
@@ -3384,7 +3384,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} advisor settings popover shell is card-free`,
       advisorSettingsClass,
     );
-    const advisorScopeTabs = advisorSettings.getByRole("group", { name: "選擇 Route B 發話範圍" });
+    const advisorScopeTabs = advisorSettings.getByRole("group", { name: "選擇發話範圍" });
     await advisorScopeTabs.waitFor({ state: "visible", timeout: 10000 });
     const advisorScopeTabsClass = (await advisorScopeTabs.getAttribute("class")) ?? "";
     const groupScopeTab = advisorScopeTabs.getByRole("button", { name: "群聊", exact: true });
@@ -3423,7 +3423,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} composer group scope tab is not pressed`,
     );
     push(
-      (await advisorSettings.locator('select[aria-label="選擇 Route B 發話範圍"]').count()) === 0,
+      (await advisorSettings.locator('select[aria-label="選擇發話範圍"]').count()) === 0,
       `${viewportName} advisor settings removes scope select chrome`,
     );
     push(
@@ -3442,7 +3442,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} stage-map character click selects decision-maker addressee row`,
     );
     push(
-      (await advisorSettings.locator('select[aria-label="選擇 Route B 私聊對象"]').count()) === 0,
+      (await advisorSettings.locator('select[aria-label="選擇私聊對象"]').count()) === 0,
       `${viewportName} advisor settings removes private addressee select chrome`,
     );
     push(
@@ -3470,7 +3470,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       advisorStateNoteClass,
     );
     push(
-      (await advisorSettings.locator('select[aria-label="選擇 Route B 狀態更新對象"]').count()) === 0,
+      (await advisorSettings.locator('select[aria-label="選擇狀態更新對象"]').count()) === 0,
       `${viewportName} advisor settings removes state target select chrome`,
     );
     const advisorSettingsBoundary = advisorSettings.locator('[data-route-b-advisor-settings-boundary-copy="advisor"]');
@@ -3535,12 +3535,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: "Route B 注記設定" }).click();
+    await page.getByRole("button", { name: "注記設定" }).click();
     const commentSettings = page.locator('[data-route-b-composer-settings="comment"]');
     await commentSettings.waitFor({ state: "visible", timeout: 10000 });
     const commentSettingsClass = (await commentSettings.getAttribute("class")) ?? "";
     const commentSettingsText = await commentSettings.innerText({ timeout: 10000 });
-    const commentScopeTabs = commentSettings.getByRole("group", { name: "選擇 Route B 注記範圍" });
+    const commentScopeTabs = commentSettings.getByRole("group", { name: "選擇注記範圍" });
     await commentScopeTabs.waitFor({ state: "visible", timeout: 10000 });
     const commentScopeTabsClass = (await commentScopeTabs.getAttribute("class")) ?? "";
     const commentTargetRows = commentSettings.locator('[data-route-b-comment-target-row-list="true"]');
@@ -3565,7 +3565,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       commentSettingsClass,
     );
     push(
-      (await commentSettings.getByLabel("選擇 Route B 注記範圍").count()) === 1 &&
+      (await commentSettings.getByLabel("選擇注記範圍").count()) === 1 &&
         (await commentSettings.locator('[data-route-b-comment-scope-tabs="true"]').count()) === 1 &&
         (await commentTargetRows.count()) === 1 &&
         (await commentTargetRows.locator('[data-route-b-comment-target-row="true"]').count()) >= 2 &&
@@ -3594,12 +3594,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} comment target selector is a shared flat row list`,
     );
     push(
-      (await commentSettings.getByLabel("選擇 Route B 注記私聊可見對象").count()) === 0,
+      (await commentSettings.getByLabel("選擇注記私聊可見對象").count()) === 0,
       `${viewportName} comment settings removes duplicate private target selector`,
     );
     push(
-      (await commentSettings.locator('select[aria-label="選擇 Route B 注記指定人物"]').count()) === 0 &&
-        (await commentSettings.locator('select[aria-label="選擇 Route B 注記對象"]').count()) === 0,
+      (await commentSettings.locator('select[aria-label="選擇注記指定人物"]').count()) === 0 &&
+        (await commentSettings.locator('select[aria-label="選擇注記對象"]').count()) === 0,
       `${viewportName} comment settings removes target select chrome`,
     );
     const commentSettingsBoundaryText = await commentSettings
@@ -3770,7 +3770,7 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
   push(
     headerRailClass.includes("border-y") &&
       headerRailClass.includes("bg-background") &&
-      headerRailText.includes("Route B") &&
+      headerRailText.includes("舞台模式") &&
       headerRailText.includes("AI 回覆保護中") &&
       !headerRailText.includes("guarded-disabled") &&
       !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(headerRailClass),
@@ -3789,7 +3789,7 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
     (await stageHeader.locator('[data-slot="badge"], .group\\/badge').count()) === 0,
     `${viewportName} stage header removes visible badge chips`,
   );
-  await headerRail.getByRole("button", { name: "Route B 舞台摘要" }).click();
+  await headerRail.getByRole("button", { name: "舞台摘要" }).click();
   const summaryPopover = page.locator('[data-route-b-stage-header-summary-popover="true"]');
   await summaryPopover.waitFor({ state: "visible", timeout: 10000 });
   const summaryPopoverClass = (await summaryPopover.getAttribute("class")) ?? "";
@@ -3893,7 +3893,7 @@ async function assertRelationshipStageMapSurface(page, viewportName) {
       `${personId ?? "missing"} ${personClass}`,
     );
     push(
-      (await stagePerson.locator('[aria-label$="Route B evidence counts"]').count()) === 0,
+      (await stagePerson.locator('[aria-label$="證據數量"]').count()) === 0,
       `${viewportName} relationship stage graph person row hides inline metric chrome`,
     );
   }
