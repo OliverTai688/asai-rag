@@ -6,11 +6,12 @@ import Link from "next/link";
 import { useAssistantStore } from "@/domains/assistant/store";
 import { useClientStore } from "@/domains/client/store";
 import { assistantService } from "@/domains/assistant/service";
-import {
+import type {
   AssistantMessage,
   AssistantStreamEvent,
   AssistantRunStep,
   AssistantArtifact,
+  AssistantSuggestion,
   Conversation,
 } from "@/domains/assistant/types";
 import { StepTrail, VisitPackageCard } from "./assistant-artifacts";
@@ -25,6 +26,7 @@ import {
   MessageSquare,
   Info,
   Theater,
+  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -929,8 +931,17 @@ function AssistantSuggestionPopover({
   suggestions,
 }: {
   onSelect: (value: string) => void;
-  suggestions: Array<{ id: string; label: string }>;
+  suggestions: AssistantSuggestion[];
 }) {
+  const suggestionTypeMeta: Record<
+    AssistantSuggestion["type"],
+    { label: string; Icon: typeof Sparkles }
+  > = {
+    INFO: { label: "資訊", Icon: Info },
+    ACTION: { label: "動作", Icon: ArrowRight },
+    ALERT: { label: "警示", Icon: ShieldAlert },
+  };
+
   return (
     <Popover>
       <Tooltip>
@@ -953,20 +964,50 @@ function AssistantSuggestionPopover({
         className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
         data-global-assistant-suggestions-popover="true"
         data-global-assistant-suggestions-popover-card-free="true"
+        data-global-assistant-suggestions-surface="icon-command-list"
       >
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Suggestions</p>
-        <div className="mt-3 divide-y divide-hairline border-y border-hairline" data-global-assistant-suggestions-list="true">
-          {suggestions.map((suggestion) => (
-            <button
-              key={suggestion.id}
-              type="button"
-              className="flex w-full items-center justify-between gap-3 py-2 text-left text-sm text-ink transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => onSelect(suggestion.label)}
-            >
-              <span className="min-w-0 truncate">{suggestion.label}</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
-            </button>
-          ))}
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">建議提示</p>
+        <div
+          className="mt-3 divide-y divide-hairline border-y border-hairline"
+          data-global-assistant-suggestions-list="true"
+          data-global-assistant-suggestions-list-surface="icon-command-list"
+          role="list"
+        >
+          {suggestions.map((suggestion) => {
+            const { label: typeLabel, Icon } = suggestionTypeMeta[suggestion.type];
+
+            return (
+              <div
+                key={suggestion.id}
+                role="listitem"
+                data-global-assistant-suggestion-row="true"
+                data-global-assistant-suggestion-type={suggestion.type}
+              >
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-sm text-ink transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => onSelect(suggestion.label)}
+                  data-global-assistant-suggestion-action="true"
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+                    <Icon
+                      className="h-3.5 w-3.5"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                      data-global-assistant-suggestion-icon={suggestion.type}
+                    />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{suggestion.label}</span>
+                    <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      {typeLabel}
+                    </span>
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
         </div>
       </PopoverContent>
     </Popover>

@@ -497,7 +497,35 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     await suggestionsPopover.waitFor({ state: "visible", timeout: 10000 });
     const suggestionsPopoverClass = (await suggestionsPopover.getAttribute("class")) ?? "";
     const suggestionsPopoverShadow = await suggestionsPopover.evaluate((node) => getComputedStyle(node).boxShadow);
-    push((await suggestionsPopover.locator('[data-global-assistant-suggestions-list="true"] button').count()) > 0, `${viewportName} assistant suggestions popover renders suggestion actions`);
+    const suggestionsList = suggestionsPopover.locator('[data-global-assistant-suggestions-list="true"]');
+    const suggestionRows = suggestionsPopover.locator('[data-global-assistant-suggestion-row="true"]');
+    const suggestionRoleRows = suggestionsPopover.locator('[data-global-assistant-suggestion-row="true"][role="listitem"]');
+    const suggestionActions = suggestionsPopover.locator('[data-global-assistant-suggestion-action="true"]');
+    const suggestionIcons = suggestionsPopover.locator('[data-global-assistant-suggestion-icon]');
+    const suggestionActionNamesAreVisible = await suggestionActions.evaluateAll((nodes) =>
+      nodes.every((node) => node instanceof HTMLButtonElement && node.innerText.trim().length > 0),
+    );
+    push(
+      (await suggestionsPopover.getAttribute("data-global-assistant-suggestions-surface")) === "icon-command-list" &&
+        (await suggestionsList.getAttribute("data-global-assistant-suggestions-list-surface")) === "icon-command-list" &&
+        (await suggestionsList.getAttribute("role")) === "list" &&
+        (await suggestionRows.count()) >= 3 &&
+        (await suggestionRoleRows.count()) === (await suggestionRows.count()) &&
+        (await suggestionActions.count()) === (await suggestionRows.count()) &&
+        (await suggestionIcons.count()) === (await suggestionRows.count()) &&
+        suggestionActionNamesAreVisible &&
+        (await suggestionsPopover.locator('[role="menu"], [role="menuitem"]').count()) === 0,
+      `${viewportName} assistant suggestions popover renders an icon command list`,
+    );
+    push(
+      (await suggestionsPopover.locator('[data-global-assistant-suggestion-type="ACTION"]').count()) > 0 &&
+        (await suggestionsPopover.locator('[data-global-assistant-suggestion-type="ALERT"]').count()) > 0 &&
+        (await suggestionsPopover.locator('[data-global-assistant-suggestion-type="INFO"]').count()) > 0 &&
+        (await suggestionsPopover.locator('[data-global-assistant-suggestion-icon="ACTION"]').count()) > 0 &&
+        (await suggestionsPopover.locator('[data-global-assistant-suggestion-icon="ALERT"]').count()) > 0 &&
+        (await suggestionsPopover.locator('[data-global-assistant-suggestion-icon="INFO"]').count()) > 0,
+      `${viewportName} assistant suggestions keep safe type markers`,
+    );
     push(
       (await suggestionsPopover.getAttribute("data-global-assistant-suggestions-popover-card-free")) === "true" &&
         suggestionsPopoverClass.includes("rounded-none") &&
@@ -511,6 +539,10 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       (await suggestionsPopover.locator('[data-slot="card"]').count()) === 0,
       `${viewportName} assistant suggestions popover avoids nested card surfaces`,
     );
+    await page.screenshot({
+      path: resolve(screenshotDir, `assistant-workbench-suggestions-${viewportName}.png`),
+      fullPage: true,
+    });
     await page.keyboard.press("Escape");
     await suggestionsPopover.waitFor({ state: "hidden", timeout: 10000 });
 
@@ -649,6 +681,12 @@ function assertAssistantSourceGuards() {
       globalAssistantSource.includes('data-global-assistant-mobile-backdrop-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-history-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-suggestions-popover-card-free="true"') &&
+      globalAssistantSource.includes('data-global-assistant-suggestions-surface="icon-command-list"') &&
+      globalAssistantSource.includes('data-global-assistant-suggestions-list-surface="icon-command-list"') &&
+      globalAssistantSource.includes('data-global-assistant-suggestion-row="true"') &&
+      globalAssistantSource.includes('data-global-assistant-suggestion-action="true"') &&
+      globalAssistantSource.includes('data-global-assistant-suggestion-icon={suggestion.type}') &&
+      globalAssistantSource.includes('data-global-assistant-suggestion-type={suggestion.type}') &&
       globalAssistantSource.includes('data-global-assistant-workbench-switch-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-tab-rail-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-tab-rail-surface="icon-tabs"') &&
@@ -658,7 +696,7 @@ function assertAssistantSourceGuards() {
       globalAssistantSource.includes("data-active:bg-ink") &&
       globalAssistantSource.includes('[data-global-assistant-heat-popover="true"]') &&
       globalAssistantSource.includes('[data-global-assistant-workbench-switch-popover="true"]'),
-    "global assistant keeps card-free overlay, popover, and icon tab rail markers",
+    "global assistant keeps card-free overlay, popover, suggestion command list, and icon tab rail markers",
   );
 
   push(
