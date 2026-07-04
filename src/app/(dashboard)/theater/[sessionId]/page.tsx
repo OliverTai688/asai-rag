@@ -6383,67 +6383,109 @@ function LegacySessionSideRail({
 
   return (
     <section
-      className="divide-y divide-hairline border-y border-hairline bg-paper/50"
+      className="border-y border-hairline bg-paper/50"
       data-theater-legacy-side-rail="true"
       data-theater-legacy-side-rail-card-free="true"
+      data-theater-legacy-side-rail-layout="single-surface"
       data-theater-legacy-side-rail-score={score ? "ready" : "pending"}
     >
-      <div className="p-4">
+      <div className="p-4" data-theater-legacy-feedback-rail="true">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Context</p>
-            <h2 className="mt-1 text-sm font-semibold text-ink">演練情境</h2>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Feedback</p>
+            <h2 className="mt-1 text-sm font-semibold text-ink">{score ? "評分摘要" : "評分回饋"}</h2>
           </div>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
-            <BrainCircuit className="h-4 w-4" />
-          </span>
-        </div>
-
-        <div className="mt-4 divide-y divide-hairline border-y border-hairline" data-theater-legacy-context-rows="true">
-          <LegacyContextLine label="Persona" value={personaInfo.label} />
-          <LegacyContextLine label="難度" value={session.difficulty} />
-          <LegacyContextLine label="狀態" value={session.status === "COMPLETED" ? "已完成" : "演練中"} />
-          <LegacyContextLine label="緊張度" value={`${session.tension}%`} />
-        </div>
-
-        <div className="mt-4" data-theater-legacy-trait-rail="true">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Traits</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {personaInfo.traits.map((trait) => (
-              <span key={trait} className="rounded-full border border-hairline bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                {trait}
+          <div className="flex shrink-0 items-center gap-2" data-theater-legacy-side-rail-command-strip="true">
+            <LegacySideRailContextPopover
+              personaInfo={personaInfo}
+              session={session}
+              spinSummary={spinSummary}
+            />
+            {score ? (
+              <span className="text-2xl font-semibold tabular-nums text-ink">{average}</span>
+            ) : (
+              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+                <CircleAlert className="h-4 w-4" aria-hidden="true" />
               </span>
-            ))}
+            )}
           </div>
         </div>
 
-        <details className="group mt-4 border-y border-hairline" data-theater-legacy-spin-summary="true">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
-            <span>SPIN 摘要・{spinSummary ? "已連結" : "無摘要"}</span>
-            <ChevronDown className="h-4 w-4 text-muted-foreground transition group-open:rotate-180" />
-          </summary>
-          <p className="border-t border-hairline py-3 text-sm leading-6 text-muted-foreground">
-            {spinSummary ?? "這場演練沒有可顯示的 SPIN 摘要。"}
-          </p>
-        </details>
-      </div>
-
-      <div className="p-4" data-theater-legacy-feedback-rail="true">
         {score ? (
-          <LegacyFeedbackSummary average={average ?? 0} score={score} />
+          <LegacyFeedbackSummary score={score} />
         ) : (
-          <div data-theater-legacy-feedback-pending="true">
-            <div className="flex items-center gap-2">
-              <CircleAlert className="h-4 w-4 text-muted-foreground" />
-              <h2 className="text-sm font-semibold text-ink">評分回饋</h2>
-            </div>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              {isCompleted ? "這場演練尚未取得評分資料。" : "結束演練後會生成摘要分數、錯失契機與建議說法。"}
-            </p>
-          </div>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground" data-theater-legacy-feedback-pending="true">
+            {isCompleted ? "這場演練尚未取得評分資料。" : "結束演練後會生成摘要分數、錯失契機與建議說法。"}
+          </p>
         )}
       </div>
     </section>
+  );
+}
+
+function LegacySideRailContextPopover({
+  personaInfo,
+  session,
+  spinSummary,
+}: {
+  personaInfo: ReturnType<typeof theaterService.getPersonaDetails>;
+  session: TheaterSession;
+  spinSummary?: string;
+}) {
+  return (
+    <Popover>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              aria-label="查看演練脈絡"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              data-theater-legacy-side-rail-context-trigger="true"
+            />
+          }
+        >
+          <BrainCircuit className="h-4 w-4" aria-hidden="true" />
+        </TooltipTrigger>
+        <TooltipContent>演練脈絡</TooltipContent>
+      </Tooltip>
+      <PopoverContent
+        align="end"
+        className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+        data-theater-legacy-side-rail-context-popover="true"
+        data-theater-legacy-side-rail-context-popover-card-free="true"
+      >
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+            <BrainCircuit className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">演練脈絡</p>
+            <p className="mt-1 text-sm font-semibold text-ink">{session.clientName}</p>
+          </div>
+        </div>
+        <div
+          className="mt-3 divide-y divide-hairline border-y border-hairline text-sm"
+          data-theater-legacy-side-rail-context-rows="true"
+          data-theater-legacy-side-rail-context-rows-surface="row-list"
+        >
+          <LegacyContextLine label="角色" value={personaInfo.label} />
+          <LegacyContextLine label="難度" value={session.difficulty} />
+          <LegacyContextLine label="狀態" value={session.status === "COMPLETED" ? "已完成" : "演練中"} />
+          <LegacyContextLine label="緊張度" value={`${session.tension}%`} />
+          <LegacyContextLine label="SPIN 摘要" value={spinSummary ? "已連結" : "無摘要"} />
+        </div>
+        <ul className="mt-3 divide-y divide-hairline border-y border-hairline text-sm" data-theater-legacy-side-rail-trait-list="true">
+          {personaInfo.traits.map((trait) => (
+            <li key={trait} className="py-2 text-muted-foreground">
+              {trait}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">
+          {spinSummary ?? "這場演練沒有可顯示的 SPIN 摘要。"}
+        </p>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -6465,18 +6507,14 @@ function ContextLine({ label, value }: { label: string; value: string }) {
   );
 }
 
-function LegacyFeedbackSummary({ average, score }: { average: number; score: TheaterScore }) {
+function LegacyFeedbackSummary({ score }: { score: TheaterScore }) {
   return (
-    <div data-theater-legacy-feedback-ready="true">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Feedback</p>
-          <h2 className="mt-1 text-sm font-semibold text-ink">評分摘要</h2>
-        </div>
-        <span className="text-2xl font-semibold tabular-nums text-ink">{average}</span>
-      </div>
-
-      <div className="mt-4 divide-y divide-hairline border-y border-hairline" data-theater-legacy-score-rows="true">
+    <div className="mt-4" data-theater-legacy-feedback-ready="true">
+      <div
+        className="divide-y divide-hairline border-y border-hairline"
+        data-theater-legacy-score-rows="true"
+        data-theater-legacy-score-rows-surface="row-list"
+      >
         {SCORE_ITEMS.map((item) => {
           const value = score[item.key];
           return (
@@ -6493,27 +6531,77 @@ function LegacyFeedbackSummary({ average, score }: { average: number; score: The
         })}
       </div>
 
-      <FeedbackDetails title={`錯失契機・${score.missedOpportunities.length} 項`} items={score.missedOpportunities} />
-      <FeedbackDetails title={`建議說法・${score.improvedPhrasing.length} 項`} items={score.improvedPhrasing} />
+      <div className="mt-3 flex items-center gap-2" data-theater-legacy-feedback-actions="true">
+        <FeedbackDetails
+          icon="alert"
+          id="missed-opportunities"
+          title={`錯失契機・${score.missedOpportunities.length} 項`}
+          items={score.missedOpportunities}
+        />
+        <FeedbackDetails
+          icon="sparkles"
+          id="improved-phrasing"
+          title={`建議說法・${score.improvedPhrasing.length} 項`}
+          items={score.improvedPhrasing}
+        />
+      </div>
     </div>
   );
 }
 
-function FeedbackDetails({ items, title }: { items: string[]; title: string }) {
+function FeedbackDetails({
+  icon,
+  id,
+  items,
+  title,
+}: {
+  icon: "alert" | "sparkles";
+  id: "missed-opportunities" | "improved-phrasing";
+  items: string[];
+  title: string;
+}) {
+  const Icon = icon === "alert" ? CircleAlert : Sparkles;
+
   return (
-    <details className="group mt-3 border-y border-hairline" data-theater-legacy-feedback-details="true">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
-        <span>{title}</span>
-        <ChevronDown className="h-4 w-4 text-muted-foreground transition group-open:rotate-180" />
-      </summary>
-      <ul className="space-y-2 border-t border-hairline py-3">
-        {items.map((item) => (
-          <li key={item} className="text-sm leading-6 text-muted-foreground">
-            {item}
-          </li>
-        ))}
-      </ul>
-    </details>
+    <Popover>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              aria-label={`查看${title}`}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              data-theater-legacy-feedback-detail-trigger={id}
+            />
+          }
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </TooltipTrigger>
+        <TooltipContent>{title}</TooltipContent>
+      </Tooltip>
+      <PopoverContent
+        align="end"
+        className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+        data-theater-legacy-feedback-detail-popover={id}
+        data-theater-legacy-feedback-detail-popover-card-free="true"
+      >
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+            <Icon className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">評分細節</p>
+            <p className="mt-1 text-sm font-semibold text-ink">{title}</p>
+          </div>
+        </div>
+        <ul className="mt-3 divide-y divide-hairline border-y border-hairline text-sm">
+          {items.map((item) => (
+            <li key={item} className="py-2 leading-6 text-muted-foreground">
+              {item}
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
   );
 }
 
