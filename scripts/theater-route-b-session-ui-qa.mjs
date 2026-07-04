@@ -560,20 +560,28 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const composerDockClass = (await composerDock.getAttribute("class")) ?? "";
     push(
       (await composerDock.getAttribute("data-route-b-composer-dock-card-free")) === "true" &&
+        (await composerDock.getAttribute("data-route-b-composer-flow")) === "single-surface" &&
+        (await composerDock.getAttribute("data-route-b-composer-flow-surface")) === "input-command-rail" &&
         composerDockClass.includes("border-t") &&
         composerDockClass.includes("bg-background") &&
         !/bg-paper|rounded-(lg|xl|2xl)|shadow-/.test(composerDockClass),
-      `${viewportName} composer dock shell is card-free`,
+      `${viewportName} composer dock is one card-free input command flow`,
       composerDockClass,
+    );
+    push(
+      (await composerDock.locator('[data-slot="card"]').count()) === 0 &&
+        !(await hasElementHorizontalOverflow(composerDock)),
+      `${viewportName} composer dock single flow avoids card shells and overflow`,
     );
     const advisorComposer = composerDock.locator('[data-route-b-advisor-composer="true"]');
     await advisorComposer.waitFor({ state: "visible", timeout: 10000 });
     const advisorComposerClass = (await advisorComposer.getAttribute("class")) ?? "";
     push(
       (await advisorComposer.getAttribute("data-route-b-advisor-composer-card-free")) === "true" &&
-        advisorComposerClass.includes("border-y") &&
+        (await advisorComposer.getAttribute("data-route-b-advisor-composer-surface")) === "inline-flow" &&
+        !advisorComposerClass.includes("border-y") &&
         !/rounded-(lg|xl|2xl)|shadow-/.test(advisorComposerClass),
-      `${viewportName} advisor composer is a card-free command row`,
+      `${viewportName} advisor composer shares the single inline flow`,
       advisorComposerClass,
     );
     push(
@@ -593,6 +601,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const modeDockClass = (await modeDock.getAttribute("class")) ?? "";
     push(
       (await modeDock.getAttribute("data-route-b-mode-dock-card-free")) === "true" &&
+        (await modeDock.getAttribute("data-route-b-mode-dock-surface")) === "command-rail" &&
         !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(modeDockClass),
       `${viewportName} composer mode dock declares card-free flow`,
       modeDockClass,
@@ -656,6 +665,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(
       (await composerDock.locator('[data-route-b-observe-strip="true"]').count()) === 1 &&
       (await observeStrip.getAttribute("data-route-b-observe-card-free")) === "true" &&
+        (await observeStrip.getAttribute("data-route-b-observe-surface")) === "inline-flow" &&
         (await observeStrip.getAttribute("data-provider-call-attempted")) === "false" &&
         (await observeStrip.getAttribute("data-ai-usage-log-written")) === "false" &&
         (await observeStrip.getAttribute("data-writes-confirmed-crm-fact")) === "false" &&
@@ -665,6 +675,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(
       (await observeStrip.locator('[class*="rounded-lg"][class*="border"]').count()) === 0 &&
         (await observeStrip.locator('[data-slot="card"]').count()) === 0 &&
+        !((await observeStrip.getAttribute("class")) ?? "").includes("border-y") &&
         !(await hasElementHorizontalOverflow(observeStrip)),
       `${viewportName} observe strip avoids nested card-like controls`,
     );
@@ -3514,6 +3525,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     );
     push(
       (await commentComposer.getAttribute("data-route-b-comment-card-free")) === "true" &&
+        (await commentComposer.getAttribute("data-route-b-comment-surface")) === "inline-flow" &&
         (await commentComposer.getAttribute("data-route-b-comment-annotation-strip")) === "true",
       `${viewportName} comment mode renders card-free annotation strip`,
     );
@@ -3523,7 +3535,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} comment composer keeps scope and count in one metadata rail`,
     );
     push(
-      (await commentComposer.locator('[class*="rounded-lg"][class*="border"]').count()) === 0,
+      (await commentComposer.locator('[class*="rounded-lg"][class*="border"]').count()) === 0 &&
+        !((await commentComposer.getAttribute("class")) ?? "").includes("border-y"),
       `${viewportName} comment composer avoids nested card-like controls`,
     );
     const commentModeActions = page.locator('[data-route-b-comment-mode-actions="boundary-only"]');

@@ -1186,9 +1186,11 @@ function RouteBSessionStage({
             </div>
 
             <div
-              className="border-t border-hairline bg-background px-3 py-2"
+              className="grid gap-1 border-t border-hairline bg-background px-3 py-2"
               data-route-b-composer-dock="true"
               data-route-b-composer-dock-card-free="true"
+              data-route-b-composer-flow="single-surface"
+              data-route-b-composer-flow-surface="input-command-rail"
             >
               {stageMode === "CONVERSE" ? (
                 <RouteBAdvisorComposer
@@ -1217,9 +1219,10 @@ function RouteBSessionStage({
                 <RouteBObserveModeStrip provider={provider} />
               )}
               <div
-                className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-2"
+                className="mx-auto mt-1 flex max-w-3xl flex-wrap items-center justify-between gap-2"
                 data-route-b-mode-dock="true"
                 data-route-b-mode-dock-card-free="true"
+                data-route-b-mode-dock-surface="command-rail"
                 data-route-b-composer-mode={stageMode.toLowerCase()}
               >
                 <div
@@ -3001,10 +3004,11 @@ function RouteBProviderGuardStrip({
 function RouteBObserveModeStrip({ provider }: { provider: RouteBSessionSnapshot["session"]["provider"] }) {
   return (
     <div
-      className="mx-auto max-w-3xl border-y border-hairline py-2"
+      className="mx-auto max-w-3xl py-1"
       data-route-b-observe-strip="true"
       data-route-b-observe-row="true"
       data-route-b-observe-card-free="true"
+      data-route-b-observe-surface="inline-flow"
       data-provider-call-attempted={String(provider.callAttempted)}
       data-ai-usage-log-written={String(provider.usageLogWritten)}
       data-writes-confirmed-crm-fact="false"
@@ -3284,9 +3288,10 @@ function RouteBAdvisorComposer({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mx-auto max-w-3xl border-y border-hairline py-2"
+      className="mx-auto max-w-3xl py-1"
       data-route-b-advisor-composer="true"
       data-route-b-advisor-composer-card-free="true"
+      data-route-b-advisor-composer-surface="inline-flow"
     >
       <div className="flex items-start gap-2" data-route-b-advisor-input-row="true">
         <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-ink">
@@ -3617,9 +3622,10 @@ function RouteBCommentComposer({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mx-auto max-w-3xl border-y border-hairline py-2"
+      className="mx-auto max-w-3xl py-1"
       data-route-b-comment-mode="true"
       data-route-b-comment-card-free="true"
+      data-route-b-comment-surface="inline-flow"
       data-route-b-comment-annotation-strip="true"
       data-route-b-comment-visibility={visibilityScope.toLowerCase()}
       data-provider-call-attempted="false"
