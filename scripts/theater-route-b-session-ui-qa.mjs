@@ -641,13 +641,49 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} composer actions render as a flat icon rail`,
       composerActionsClass,
     );
+    const composerProviderProofTrigger = modeDock.getByRole("button", { name: "AI 回覆邊界", exact: true });
     push(
       (await composerActions.locator('[data-route-b-composer-action="next-turn-preview"]').count()) === 1 &&
         (await composerActions.locator('[data-route-b-composer-action="provider-proof-locked"]').count()) === 1 &&
+        (await composerActions.locator('[data-route-b-composer-action-surface="proof-popover"]').count()) === 1 &&
         (await modeDock.getByRole("button", { name: "下一回合預覽" }).count()) === 1 &&
-        (await modeDock.getByRole("button", { name: "待 AI 回覆證明" }).count()) === 1,
+        (await composerProviderProofTrigger.count()) === 1,
       `${viewportName} composer mode dock keeps next-turn actions as icons`,
     );
+    await composerProviderProofTrigger.click();
+    const composerProviderProofPopover = page.locator('[data-route-b-composer-provider-proof-popover="true"]');
+    await composerProviderProofPopover.waitFor({ state: "visible", timeout: 10000 });
+    const composerProviderProofText = await composerProviderProofPopover.innerText({ timeout: 10000 });
+    const composerProviderProofFields = composerProviderProofPopover.locator('[data-route-b-composer-provider-proof-copy="advisor"]');
+    push(
+      metricLineValue(composerProviderProofText, "AI 呼叫嘗試") === "未嘗試" &&
+        metricLineValue(composerProviderProofText, "回覆紀錄") === "未寫入" &&
+        metricLineValue(composerProviderProofText, "需顧問確認") === "需要" &&
+        metricLineValue(composerProviderProofText, "寫入 CRM 事實") === "不寫入" &&
+        !rawBooleanTokenPattern.test(composerProviderProofText) &&
+        (await composerProviderProofFields.getAttribute("data-provider-call-attempted")) === "false" &&
+        (await composerProviderProofFields.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await composerProviderProofFields.getAttribute("data-writes-confirmed-crm-fact")) === "false",
+      `${viewportName} composer provider proof popover proves no provider and no confirmed CRM write`,
+    );
+    const composerProviderProofPopoverClass = (await composerProviderProofPopover.getAttribute("class")) ?? "";
+    const composerProviderProofPopoverShadow = await composerProviderProofPopover.evaluate((element) =>
+      getComputedStyle(element).boxShadow,
+    );
+    push(
+      composerProviderProofPopoverClass.includes("rounded-none") &&
+        composerProviderProofPopoverClass.includes("shadow-none") &&
+        composerProviderProofPopoverClass.includes("ring-0") &&
+        hasOnlyZeroBoxShadow(composerProviderProofPopoverShadow) &&
+        (await composerProviderProofPopover.getAttribute("data-route-b-composer-provider-proof-popover-card-free")) === "true" &&
+        (await composerProviderProofPopover.locator('[data-slot="card"]').count()) === 0 &&
+        !/rounded-(lg|xl|2xl)|shadow-(?!none)|bg-card/.test(composerProviderProofPopoverClass) &&
+        !(await hasElementHorizontalOverflow(composerProviderProofPopover)),
+      `${viewportName} composer provider proof opens as card-free popover`,
+      `${composerProviderProofPopoverClass} shadow=${composerProviderProofPopoverShadow}`,
+    );
+    await page.keyboard.press("Escape");
+    await composerProviderProofPopover.waitFor({ state: "hidden", timeout: 10000 });
     push(
       !(await hasElementHorizontalOverflow(modeDock)) && !(await hasElementHorizontalOverflow(composerActions)),
       `${viewportName} composer mode dock has no internal horizontal overflow`,
@@ -3699,8 +3735,27 @@ async function assertStageViewport(browser, viewportName, viewport) {
 
     await page.getByRole("button", { name: "對話模式" }).click();
 
-    const guardedButton = page.getByRole("button", { name: /待 AI 回覆證明/ }).first();
-    push(await guardedButton.isDisabled(), `${viewportName} provider action is disabled until usage-log proof exists`);
+    const guardedButton = modeDock.getByRole("button", { name: "AI 回覆邊界", exact: true }).first();
+    await guardedButton.focus();
+    push(
+      (await guardedButton.evaluate((element) => document.activeElement === element)) &&
+        !(await guardedButton.isDisabled()) &&
+        (await guardedButton.getAttribute("data-route-b-composer-action-surface")) === "proof-popover",
+      `${viewportName} provider proof action is focusable popover trigger`,
+    );
+    await guardedButton.press("Enter");
+    const keyboardProviderProofPopover = page.locator('[data-route-b-composer-provider-proof-popover="true"]');
+    await keyboardProviderProofPopover.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      metricLineValue(await keyboardProviderProofPopover.innerText({ timeout: 10000 }), "寫入 CRM 事實") === "不寫入",
+      `${viewportName} provider proof popover opens from keyboard without CRM write`,
+    );
+    await page.keyboard.press("Escape");
+    await keyboardProviderProofPopover.waitFor({ state: "hidden", timeout: 10000 });
+    push(
+      await guardedButton.evaluate((element) => document.activeElement === element),
+      `${viewportName} provider proof popover returns focus to trigger`,
+    );
 
     const bodyText = await page.locator("body").innerText();
     pushNoPrivateSentinel(bodyText, `${viewportName} stage text has no private sentinel`);

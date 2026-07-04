@@ -1296,16 +1296,7 @@ function RouteBSessionStage({
                         snapshot={snapshot}
                         status={nextTurnStatus}
                       />
-                      <Button
-                        type="button"
-                        variant="mono"
-                        className="h-10 w-10 rounded-full p-0"
-                        disabled
-                        aria-label="待 AI 回覆證明"
-                        data-route-b-composer-action="provider-proof-locked"
-                      >
-                        <Sparkles className="h-4 w-4" />
-                      </Button>
+                      <RouteBComposerProviderProofPopover provider={provider} />
                     </>
                   )}
                 </div>
@@ -2716,6 +2707,51 @@ function RouteBProviderProofPopover({
             <ContextLine label="回合欄位隔離" value={routeBProviderScopedColumnsLabel(snapshot.visibilityProof.scopedTurnColumnsPersisted)} />
             <ContextLine label="AI 內容保留" value={routeBProviderBodyRetentionLabel(provider.storesProviderBody)} />
           </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function RouteBComposerProviderProofPopover({ provider }: { provider: RouteBSessionSnapshot["session"]["provider"] }) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        type="button"
+        aria-label="AI 回覆邊界"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-route-b-composer-action="provider-proof-locked"
+        data-route-b-composer-action-surface="proof-popover"
+        data-provider-call-attempted={String(provider.callAttempted)}
+        data-ai-usage-log-written={String(provider.usageLogWritten)}
+        data-writes-confirmed-crm-fact="false"
+        title="AI 回覆邊界"
+      >
+        <ShieldCheck className="h-4 w-4" />
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="w-[min(320px,calc(100vw-2rem))] rounded-none border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+        data-route-b-composer-provider-proof-popover="true"
+        data-route-b-composer-provider-proof-popover-card-free="true"
+        style={{ backgroundColor: "var(--popover)", opacity: 1 }}
+      >
+        <div
+          className="grid gap-2 text-[11px] text-muted-foreground"
+          data-route-b-composer-provider-proof-copy="advisor"
+          data-provider-call-attempted={String(provider.callAttempted)}
+          data-ai-usage-log-written={String(provider.usageLogWritten)}
+          data-requires-confirmation="true"
+          data-writes-confirmed-crm-fact="false"
+        >
+          <p className="text-sm font-semibold text-ink">AI 回覆邊界</p>
+          <p className="text-xs leading-5 text-muted-foreground">
+            完成回覆紀錄證明前，這裡只提供下一回合預覽，不產生角色台詞，也不寫入 CRM 事實。
+          </p>
+          <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(provider.callAttempted)} />
+          <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(provider.usageLogWritten)} />
+          <ContextLine label="需顧問確認" value="需要" />
+          <ContextLine label="寫入 CRM 事實" value="不寫入" />
         </div>
       </PopoverContent>
     </Popover>
