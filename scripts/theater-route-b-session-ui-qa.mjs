@@ -3769,9 +3769,10 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
   const stageHeaderClass = (await stageHeader.getAttribute("class")) ?? "";
   push(
     (await stageHeader.getAttribute("data-route-b-stage-header-card-free")) === "true" &&
+      (await stageHeader.getAttribute("data-route-b-stage-header-density")) === "compact-mobile" &&
       stageHeaderClass.includes("border-b") &&
       !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(stageHeaderClass),
-    `${viewportName} stage header declares card-free shell`,
+    `${viewportName} stage header declares card-free compact shell`,
     stageHeaderClass,
   );
 
@@ -3788,11 +3789,12 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
   push(
     headerRailClass.includes("border-y") &&
       headerRailClass.includes("bg-background") &&
+      (await headerRail.getAttribute("data-route-b-stage-header-rail-density")) === "compact-mobile" &&
       headerRailText.includes("舞台模式") &&
       headerRailText.includes("AI 回覆保護中") &&
       !headerRailText.includes("guarded-disabled") &&
       !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(headerRailClass),
-    `${viewportName} stage header metadata is a flat rail`,
+    `${viewportName} stage header metadata is a compact flat rail`,
     headerRailClass,
   );
   push(

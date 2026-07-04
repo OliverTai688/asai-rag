@@ -896,46 +896,57 @@ function RouteBSessionStage({
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-88px)] w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
+    <div className="mx-auto flex min-h-[calc(100vh-88px)] w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4 lg:px-8">
       <header
-        className="grid gap-4 border-b border-hairline pb-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
+        className="border-b border-hairline pb-3 sm:pb-4"
         data-route-b-stage-header="true"
         data-route-b-stage-header-card-free="true"
+        data-route-b-stage-header-density="compact-mobile"
       >
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-start gap-2.5 sm:items-center sm:gap-3">
           <Link
             href="/theater"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline text-muted-foreground transition hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline text-muted-foreground transition hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:mt-0 sm:h-10 sm:w-10"
             aria-label="回 AI 劇場演練"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <div className="min-w-0 flex-1">
+            <p className="hidden text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:block">
               多角色劇場舞台
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-xl font-semibold tracking-tight text-ink">
-                {focusCharacter ? `${focusCharacter.displayName} 的多角色劇場` : "多角色劇場舞台"}
+              <h1
+                aria-label={focusCharacter ? `${focusCharacter.displayName} 的多角色劇場` : "多角色劇場舞台"}
+                className="truncate text-lg font-semibold tracking-tight text-ink sm:text-xl"
+              >
+                <span className="sm:hidden">
+                  {focusCharacter ? `${focusCharacter.displayName} 劇場` : "劇場舞台"}
+                </span>
+                <span className="hidden sm:inline">
+                  {focusCharacter ? `${focusCharacter.displayName} 的多角色劇場` : "多角色劇場舞台"}
+                </span>
               </h1>
             </div>
             <div
-              className="mt-2 flex w-fit max-w-full items-center gap-2 border-y border-hairline bg-background py-1.5 pr-1 text-xs text-muted-foreground"
+              className="mt-1 flex w-fit max-w-full items-center gap-1.5 border-y border-hairline bg-background py-1 pr-0 text-[11px] text-muted-foreground sm:mt-2 sm:gap-2 sm:py-1.5 sm:pr-1 sm:text-xs"
               data-route-b-stage-header-rail="true"
+              data-route-b-stage-header-rail-density="compact-mobile"
             >
-              <span className="font-semibold text-ink" data-route-b-stage-header-mode="route-b">舞台模式</span>
+              <span className="shrink-0 font-semibold text-ink" data-route-b-stage-header-mode="route-b">舞台模式</span>
               <span
+                className="min-w-0 truncate"
                 data-route-b-stage-header-provider="guarded-disabled"
                 data-route-b-stage-header-provider-copy="advisor"
               >
                 AI 回覆保護中
               </span>
-              <span className="tabular-nums">{snapshot.characters.length} 角色</span>
+              <span className="shrink-0 tabular-nums">{snapshot.characters.length} 角色</span>
               <Popover>
                 <PopoverTrigger
                   type="button"
                   aria-label="舞台摘要"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
                   data-route-b-stage-header-summary-trigger="true"
                 >
                   <Info className="h-4 w-4" />
@@ -985,7 +996,7 @@ function RouteBSessionStage({
       </header>
 
       <main
-        className="flex min-h-[calc(100vh-220px)] flex-1 flex-col overflow-hidden border-y border-hairline bg-background"
+        className="flex min-h-[calc(100vh-190px)] flex-1 flex-col overflow-hidden border-y border-hairline bg-background sm:min-h-[calc(100vh-220px)]"
         data-route-b-stage-workspace="single-surface"
         data-route-b-stage-workspace-card-free="true"
         data-route-b-stage-workspace-surface="stage-band"
