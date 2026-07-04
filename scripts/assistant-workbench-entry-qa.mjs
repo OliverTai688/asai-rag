@@ -430,13 +430,36 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       `${viewportName} assistant chat empty state avoids old card/color class fragments`,
     );
 
+    await page.getByLabel("開始新對話").click();
     await page.getByLabel("開啟對話歷史").click();
     const history = page.locator('[data-global-assistant-history="true"]');
     await history.waitFor({ state: "visible", timeout: 10000 });
+    await page.mouse.move(4, 4);
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-global-assistant-history="true"]');
+      if (!(node instanceof HTMLElement)) return false;
+      return Number(getComputedStyle(node).opacity) >= 0.99;
+    }, null, { timeout: 10000 });
     const historyClass = (await history.getAttribute("class")) ?? "";
     const historyShadow = await history.evaluate((node) => getComputedStyle(node).boxShadow);
-    const historyRows = page.locator('[data-global-assistant-history-row="true"]');
+    const historyStyle = await history.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { backgroundColor: style.backgroundColor, opacity: style.opacity };
+    });
+    const historyRail = history.locator('[data-global-assistant-history-rail="true"]');
+    const historyRows = history.locator('[data-global-assistant-history-row="true"]');
+    const historySwitches = history.locator('[data-global-assistant-history-switch="true"]');
+    const historyDeletes = history.locator('[data-global-assistant-history-delete="true"]');
     const historyRowCount = await historyRows.count();
+    const historyRowsUseListItemSemantics = await historyRows.evaluateAll((nodes) =>
+      nodes.every((node) => node.getAttribute("role") === "listitem" && !node.hasAttribute("tabindex")),
+    );
+    const historySwitchLabelsAreAccessible = await historySwitches.evaluateAll((nodes) =>
+      nodes.every((node) => node instanceof HTMLButtonElement && (node.getAttribute("aria-label") ?? "").trim().length > 0),
+    );
+    const historyDeleteLabelsAreAccessible = await historyDeletes.evaluateAll((nodes) =>
+      nodes.every((node) => node instanceof HTMLButtonElement && (node.getAttribute("aria-label") ?? "").trim().length > 0),
+    );
     push(
       (await history.getAttribute("data-global-assistant-history-popover-card-free")) === "true" &&
         historyClass.includes("rounded-none") &&
@@ -450,20 +473,47 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       (await history.locator('[data-slot="card"]').count()) === 0,
       `${viewportName} assistant history popover avoids nested card surfaces`,
     );
+    push(
+      hasOpaqueSurface(historyStyle),
+      `${viewportName} assistant history popover has an opaque reading surface`,
+      JSON.stringify(historyStyle),
+    );
     push(await emptyState.isVisible(), `${viewportName} assistant chat body stays stable behind history popover`);
-    if (historyRowCount > 0) {
-      const firstHistoryRowClass = (await historyRows.first().getAttribute("class")) ?? "";
-      push(
-        (await historyRows.first().getAttribute("data-global-assistant-history-row-card-free")) === "true" &&
-          !firstHistoryRowClass.includes("rounded-") &&
-          !firstHistoryRowClass.includes("shadow"),
-        `${viewportName} assistant history rows are flat when present`,
-      );
-    }
+    const firstHistoryRow = historyRows.first();
+    const firstHistorySwitch = historySwitches.first();
+    const firstHistoryRowClass = historyRowCount > 0 ? ((await firstHistoryRow.getAttribute("class")) ?? "") : "";
+    const firstHistoryRowCardFree =
+      historyRowCount > 0 && (await firstHistoryRow.getAttribute("data-global-assistant-history-row-card-free")) === "true";
+    const activeHistorySwitchMarked =
+      historyRowCount > 0 && (await firstHistorySwitch.getAttribute("aria-current")) === "true";
+    push(
+      (await historyRail.getAttribute("role")) === "list" &&
+        (await historyRail.getAttribute("data-global-assistant-history-rail-surface")) === "list-actions" &&
+        historyRowCount >= 1 &&
+        historyRowsUseListItemSemantics &&
+        (await historySwitches.count()) === historyRowCount &&
+        (await historyDeletes.count()) === historyRowCount &&
+        historySwitchLabelsAreAccessible &&
+        historyDeleteLabelsAreAccessible &&
+        (await history.locator("button button").count()) === 0,
+      `${viewportName} assistant history renders a list with sibling icon actions`,
+    );
+    push(
+      firstHistoryRowCardFree && !firstHistoryRowClass.includes("rounded-") && !firstHistoryRowClass.includes("shadow"),
+      `${viewportName} assistant history rows are flat list items`,
+    );
+    push(
+      activeHistorySwitchMarked,
+      `${viewportName} assistant history marks the active conversation on the switch action`,
+    );
     push(
       !(await hasForbiddenClassFragment(history, forbiddenAssistantClassFragments)),
       `${viewportName} assistant history avoids old card/color class fragments`,
     );
+    await page.screenshot({
+      path: resolve(screenshotDir, `assistant-workbench-history-${viewportName}.png`),
+      fullPage: true,
+    });
     await page.keyboard.press("Escape");
     await history.waitFor({ state: "hidden", timeout: 10000 });
     push(
@@ -680,6 +730,9 @@ function assertAssistantSourceGuards() {
       globalAssistantSource.includes('data-global-assistant-close="true"') &&
       globalAssistantSource.includes('data-global-assistant-mobile-backdrop-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-history-popover-card-free="true"') &&
+      globalAssistantSource.includes('data-global-assistant-history-rail-surface="list-actions"') &&
+      globalAssistantSource.includes('data-global-assistant-history-switch="true"') &&
+      globalAssistantSource.includes('data-global-assistant-history-delete="true"') &&
       globalAssistantSource.includes('data-global-assistant-suggestions-popover-card-free="true"') &&
       globalAssistantSource.includes('data-global-assistant-suggestions-surface="icon-command-list"') &&
       globalAssistantSource.includes('data-global-assistant-suggestions-list-surface="icon-command-list"') &&
@@ -696,7 +749,7 @@ function assertAssistantSourceGuards() {
       globalAssistantSource.includes("data-active:bg-ink") &&
       globalAssistantSource.includes('[data-global-assistant-heat-popover="true"]') &&
       globalAssistantSource.includes('[data-global-assistant-workbench-switch-popover="true"]'),
-    "global assistant keeps card-free overlay, popover, suggestion command list, and icon tab rail markers",
+    "global assistant keeps card-free overlay, history action list, suggestion command list, and icon tab rail markers",
   );
 
   push(

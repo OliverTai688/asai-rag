@@ -877,22 +877,18 @@ function AssistantHistoryPopoverContent({
           <p className="text-sm text-muted-foreground">尚無歷史對話</p>
         </div>
       ) : (
-        <div className="divide-y divide-hairline border-y border-hairline" data-global-assistant-history-rail="true">
+        <div
+          className="divide-y divide-hairline border-y border-hairline"
+          role="list"
+          data-global-assistant-history-rail="true"
+          data-global-assistant-history-rail-surface="list-actions"
+        >
           {conversations.map((conversation) => (
             <div
               key={conversation.id}
-              role="button"
-              tabIndex={0}
-              aria-label={`切換到對話：${conversation.title}`}
-              onClick={() => onSwitch(conversation.id)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onSwitch(conversation.id);
-                }
-              }}
+              role="listitem"
               className={cn(
-                "group w-full cursor-pointer px-2 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "group px-2 py-3 transition-colors",
                 conversation.id === activeConversationId ? "bg-paper" : "hover:bg-paper"
               )}
               data-global-assistant-history-row="true"
@@ -900,9 +896,21 @@ function AssistantHistoryPopoverContent({
               data-global-assistant-history-row-card-free="true"
             >
               <div className="flex items-start justify-between gap-2">
-                <p className="min-w-0 flex-1 truncate text-sm font-semibold leading-snug text-ink">
-                  {conversation.title}
-                </p>
+                <button
+                  type="button"
+                  aria-label={`切換到對話：${conversation.title}`}
+                  aria-current={conversation.id === activeConversationId ? "true" : undefined}
+                  onClick={() => onSwitch(conversation.id)}
+                  className="min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  data-global-assistant-history-switch="true"
+                >
+                  <span className="block truncate text-sm font-semibold leading-snug text-ink">
+                    {conversation.title}
+                  </span>
+                  <span className="mt-1 block text-[10px] text-muted-foreground">
+                    {conversation.messages.length} 則訊息 · <FormattedTime isoString={conversation.updatedAt} />
+                  </span>
+                </button>
                 <button
                   type="button"
                   aria-label={`刪除對話：${conversation.title}`}
@@ -911,13 +919,11 @@ function AssistantHistoryPopoverContent({
                     onDelete(conversation.id);
                   }}
                   className="mt-0.5 shrink-0 text-muted-foreground opacity-100 transition-opacity hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                  data-global-assistant-history-delete="true"
                 >
-                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </div>
-              <p className="mt-1 text-[10px] text-muted-foreground">
-                {conversation.messages.length} 則訊息 · <FormattedTime isoString={conversation.updatedAt} />
-              </p>
             </div>
           ))}
         </div>
