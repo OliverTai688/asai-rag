@@ -1421,16 +1421,31 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser meeting signal boundary proof popover is card-free`,
               meetingSignalBoundaryPopoverClass,
             );
-            const meetingSignalBoundaryText = await meetingSignalBoundaryPopover
-              .locator('[data-route-b-meeting-signal-source-boundary-proof="true"]')
-              .innerText({ timeout: 10000 });
+            const meetingSignalBoundaryProof = meetingSignalBoundaryPopover.locator(
+              '[data-route-b-meeting-signal-source-boundary-proof="true"]',
+            );
+            const meetingSignalBoundaryText = await meetingSignalBoundaryProof.innerText({ timeout: 10000 });
+            const meetingSignalBoundaryAttrs = await meetingSignalBoundaryProof.evaluate((node) => ({
+              ownerScopedVisitPlanRequired: node.getAttribute("data-owner-scoped-visit-plan-required"),
+              browserSuppliedSessionId: node.getAttribute("data-browser-supplied-session-id"),
+              providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+              writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+            }));
             push(
               ["拜訪範圍", "瀏覽器工作階段", "AI 呼叫嘗試", "寫入 CRM 事實"].every((label) =>
                 meetingSignalBoundaryText.includes(label),
               ) &&
-                metricLineValue(meetingSignalBoundaryText, "AI 呼叫嘗試") === "false" &&
-                metricLineValue(meetingSignalBoundaryText, "寫入 CRM 事實") === "false",
-              `${viewportName} source browser meeting signal boundary proof popover preserves no-provider fields`,
+                metricLineValue(meetingSignalBoundaryText, "拜訪範圍") === "限本次拜訪" &&
+                metricLineValue(meetingSignalBoundaryText, "瀏覽器工作階段") === "不採用瀏覽器 ID" &&
+                metricLineValue(meetingSignalBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
+                metricLineValue(meetingSignalBoundaryText, "寫入 CRM 事實") === "不寫入" &&
+                !rawBooleanTokenPattern.test(meetingSignalBoundaryText) &&
+                meetingSignalBoundaryAttrs.ownerScopedVisitPlanRequired === "true" &&
+                meetingSignalBoundaryAttrs.browserSuppliedSessionId === "false" &&
+                meetingSignalBoundaryAttrs.providerCallAttempted === "false" &&
+                meetingSignalBoundaryAttrs.writesConfirmedCrmFact === "false",
+              `${viewportName} source browser meeting signal boundary proof uses advisor copy and raw data attributes`,
+              meetingSignalBoundaryText,
             );
             push(
               (await meetingSignalBoundaryPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -1513,17 +1528,49 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser family profile boundary proof popover is card-free`,
               familyProfileBoundaryPopoverClass,
             );
-            const familyProfileBoundaryText = await familyProfileBoundaryPopover
-              .locator('[data-route-b-family-profile-source-boundary-proof="true"]')
-              .innerText({ timeout: 10000 });
+            const familyProfileBoundaryProof = familyProfileBoundaryPopover.locator(
+              '[data-route-b-family-profile-source-boundary-proof="true"]',
+            );
+            const familyProfileBoundaryText = await familyProfileBoundaryProof.innerText({ timeout: 10000 });
+            const familyProfileBoundaryAttrs = await familyProfileBoundaryProof.evaluate((node) => ({
+              ownerScopedRelationshipGraphRequired: node.getAttribute("data-owner-scoped-relationship-graph-required"),
+              browserSuppliedSessionId: node.getAttribute("data-browser-supplied-session-id"),
+              browserSuppliedPersonId: node.getAttribute("data-browser-supplied-person-id"),
+              providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+              rawMetadataIncluded: node.getAttribute("data-raw-metadata-included"),
+              sourceReferenceIdsIncluded: node.getAttribute("data-source-reference-ids-included"),
+              databaseWriteAttempted: node.getAttribute("data-database-write-attempted"),
+              writesRelationshipGraph: node.getAttribute("data-writes-relationship-graph"),
+              writesVisitPlan: node.getAttribute("data-writes-visit-plan"),
+              writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+            }));
             push(
               ["關係圖範圍", "瀏覽器工作階段", "瀏覽器人物識別", "AI 呼叫嘗試", "原始中繼資料", "來源參照", "資料庫寫入", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].every(
                 (label) => familyProfileBoundaryText.includes(label),
               ) &&
-                ["瀏覽器工作階段", "瀏覽器人物識別", "AI 呼叫嘗試", "原始中繼資料", "來源參照", "資料庫寫入", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].every(
-                  (label) => metricLineValue(familyProfileBoundaryText, label) === "false",
-                ),
-              `${viewportName} source browser family profile boundary proof popover preserves no-provider fields`,
+                metricLineValue(familyProfileBoundaryText, "關係圖範圍") === "限本組織關係圖" &&
+                metricLineValue(familyProfileBoundaryText, "瀏覽器工作階段") === "不採用瀏覽器 ID" &&
+                metricLineValue(familyProfileBoundaryText, "瀏覽器人物識別") === "不採用瀏覽器 ID" &&
+                metricLineValue(familyProfileBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
+                metricLineValue(familyProfileBoundaryText, "原始中繼資料") === "不顯示" &&
+                metricLineValue(familyProfileBoundaryText, "來源參照") === "未帶入" &&
+                metricLineValue(familyProfileBoundaryText, "資料庫寫入") === "未嘗試" &&
+                metricLineValue(familyProfileBoundaryText, "關係圖寫入") === "不寫入" &&
+                metricLineValue(familyProfileBoundaryText, "拜訪規劃寫入") === "不寫入" &&
+                metricLineValue(familyProfileBoundaryText, "寫入 CRM 事實") === "不寫入" &&
+                !rawBooleanTokenPattern.test(familyProfileBoundaryText) &&
+                familyProfileBoundaryAttrs.ownerScopedRelationshipGraphRequired === "true" &&
+                familyProfileBoundaryAttrs.browserSuppliedSessionId === "false" &&
+                familyProfileBoundaryAttrs.browserSuppliedPersonId === "false" &&
+                familyProfileBoundaryAttrs.providerCallAttempted === "false" &&
+                familyProfileBoundaryAttrs.rawMetadataIncluded === "false" &&
+                familyProfileBoundaryAttrs.sourceReferenceIdsIncluded === "false" &&
+                familyProfileBoundaryAttrs.databaseWriteAttempted === "false" &&
+                familyProfileBoundaryAttrs.writesRelationshipGraph === "false" &&
+                familyProfileBoundaryAttrs.writesVisitPlan === "false" &&
+                familyProfileBoundaryAttrs.writesConfirmedCrmFact === "false",
+              `${viewportName} source browser family profile boundary proof uses advisor copy and raw data attributes`,
+              familyProfileBoundaryText,
             );
             push(
               (await familyProfileBoundaryPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -1611,17 +1658,46 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser edge shadow boundary proof popover is card-free`,
               edgeShadowBoundaryPopoverClass,
             );
-            const edgeShadowBoundaryText = await edgeShadowBoundaryPopover
-              .locator('[data-route-b-edge-shadow-source-boundary-proof="true"]')
-              .innerText({ timeout: 10000 });
+            const edgeShadowBoundaryProof = edgeShadowBoundaryPopover.locator(
+              '[data-route-b-edge-shadow-source-boundary-proof="true"]',
+            );
+            const edgeShadowBoundaryText = await edgeShadowBoundaryProof.innerText({ timeout: 10000 });
+            const edgeShadowBoundaryAttrs = await edgeShadowBoundaryProof.evaluate((node) => ({
+              ownerScopedRelationshipGraphRequired: node.getAttribute("data-owner-scoped-relationship-graph-required"),
+              browserSuppliedSessionId: node.getAttribute("data-browser-supplied-session-id"),
+              providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+              databaseWriteAttempted: node.getAttribute("data-database-write-attempted"),
+              clientFacingDraftEdgesReturned: node.getAttribute("data-client-facing-draft-edges-returned"),
+              formalSchemaApproved: node.getAttribute("data-formal-schema-approved"),
+              writesRelationshipGraph: node.getAttribute("data-writes-relationship-graph"),
+              writesVisitPlan: node.getAttribute("data-writes-visit-plan"),
+              writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+            }));
             push(
               ["關係圖範圍", "瀏覽器工作階段", "AI 呼叫嘗試", "資料庫寫入", "草稿關係回傳", "正式格式核可", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].every(
                 (label) => edgeShadowBoundaryText.includes(label),
               ) &&
-                ["瀏覽器工作階段", "AI 呼叫嘗試", "資料庫寫入", "草稿關係回傳", "正式格式核可", "關係圖寫入", "拜訪規劃寫入", "寫入 CRM 事實"].every(
-                  (label) => metricLineValue(edgeShadowBoundaryText, label) === "false",
-                ),
-              `${viewportName} source browser edge shadow boundary proof popover preserves no-provider fields`,
+                metricLineValue(edgeShadowBoundaryText, "關係圖範圍") === "限本組織關係圖" &&
+                metricLineValue(edgeShadowBoundaryText, "瀏覽器工作階段") === "不採用瀏覽器 ID" &&
+                metricLineValue(edgeShadowBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
+                metricLineValue(edgeShadowBoundaryText, "資料庫寫入") === "未嘗試" &&
+                metricLineValue(edgeShadowBoundaryText, "草稿關係回傳") === "不回傳" &&
+                metricLineValue(edgeShadowBoundaryText, "正式格式核可") === "未核可" &&
+                metricLineValue(edgeShadowBoundaryText, "關係圖寫入") === "不寫入" &&
+                metricLineValue(edgeShadowBoundaryText, "拜訪規劃寫入") === "不寫入" &&
+                metricLineValue(edgeShadowBoundaryText, "寫入 CRM 事實") === "不寫入" &&
+                !rawBooleanTokenPattern.test(edgeShadowBoundaryText) &&
+                edgeShadowBoundaryAttrs.ownerScopedRelationshipGraphRequired === "true" &&
+                edgeShadowBoundaryAttrs.browserSuppliedSessionId === "false" &&
+                edgeShadowBoundaryAttrs.providerCallAttempted === "false" &&
+                edgeShadowBoundaryAttrs.databaseWriteAttempted === "false" &&
+                edgeShadowBoundaryAttrs.clientFacingDraftEdgesReturned === "false" &&
+                edgeShadowBoundaryAttrs.formalSchemaApproved === "false" &&
+                edgeShadowBoundaryAttrs.writesRelationshipGraph === "false" &&
+                edgeShadowBoundaryAttrs.writesVisitPlan === "false" &&
+                edgeShadowBoundaryAttrs.writesConfirmedCrmFact === "false",
+              `${viewportName} source browser edge shadow boundary proof uses advisor copy and raw data attributes`,
+              edgeShadowBoundaryText,
             );
             push(
               (await edgeShadowBoundaryPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
@@ -1809,6 +1885,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} feedback overview collapses boundary proof into one icon rail`,
               feedbackBoundaryRailClass,
             );
+            const feedbackBoundaryRailText = await feedbackBoundaryRail.innerText({ timeout: 10000 });
+            push(
+              feedbackBoundaryRailText.includes("AI 呼叫 未嘗試 / CRM 寫入 不寫入") &&
+                !rawBooleanTokenPattern.test(feedbackBoundaryRailText),
+              `${viewportName} feedback boundary rail uses advisor-facing status copy`,
+              feedbackBoundaryRailText,
+            );
             push(
               (await feedbackInnerBrowser.locator('[data-route-b-feedback-boundary-proof="true"]').count()) === 0,
               `${viewportName} feedback overview hides boundary proof until popover opens`,
@@ -1836,17 +1919,36 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const feedbackFamilyProfileSource = await feedbackBoundaryProof.getAttribute(
               "data-route-b-feedback-family-profile-source",
             );
+            const feedbackBoundaryAttrs = await feedbackBoundaryProof.evaluate((node) => ({
+              providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+              aiUsageLogWritten: node.getAttribute("data-ai-usage-log-written"),
+              writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+              totalScoreAllowed: node.getAttribute("data-total-score-allowed"),
+            }));
             push(
               [
                 "AI 呼叫嘗試",
                 "回覆紀錄",
                 "寫入 CRM 事實",
-                "總分",
+                "總分呈現",
                 "紅線處置來源",
                 "關係候選來源",
                 "人物脈絡來源",
               ].every((label) => feedbackBoundaryText.includes(label)),
               `${viewportName} feedback boundary proof popover preserves boundary fields`,
+            );
+            push(
+              metricLineValue(feedbackBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
+                metricLineValue(feedbackBoundaryText, "回覆紀錄") === "未寫入" &&
+                metricLineValue(feedbackBoundaryText, "寫入 CRM 事實") === "不寫入" &&
+                metricLineValue(feedbackBoundaryText, "總分呈現") === "不顯示" &&
+                !rawBooleanTokenPattern.test(feedbackBoundaryText) &&
+                feedbackBoundaryAttrs.providerCallAttempted === "false" &&
+                feedbackBoundaryAttrs.aiUsageLogWritten === "false" &&
+                feedbackBoundaryAttrs.writesConfirmedCrmFact === "false" &&
+                feedbackBoundaryAttrs.totalScoreAllowed === "false",
+              `${viewportName} feedback boundary proof uses advisor copy and raw data attributes`,
+              feedbackBoundaryText,
             );
             push(
               feedbackRedLineActionSource === "sceneState.redLineActionState" &&
@@ -1901,6 +2003,22 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const feedbackGroundingRows = feedbackSourcePopover.locator('[data-route-b-feedback-grounding-row-list="true"]');
             await feedbackGroundingRows.waitFor({ state: "visible", timeout: 10000 });
             const feedbackGroundingRowsClass = (await feedbackGroundingRows.getAttribute("class")) ?? "";
+            const feedbackEdgeGroundingRow = feedbackSourcePopover.locator('[data-route-b-feedback-edge-shadow-grounding="true"]');
+            const feedbackFamilyGroundingRow = feedbackSourcePopover.locator('[data-route-b-feedback-family-profile-grounding="true"]');
+            const feedbackEdgeGroundingText = await feedbackEdgeGroundingRow.innerText({ timeout: 10000 });
+            const feedbackFamilyGroundingText = await feedbackFamilyGroundingRow.innerText({ timeout: 10000 });
+            const feedbackEdgeGroundingAttrs = await feedbackEdgeGroundingRow.evaluate((node) => ({
+              formalSchemaApproved: node.getAttribute("data-formal-schema-approved"),
+              rawDraftEdgesIncluded: node.getAttribute("data-raw-draft-edges-included"),
+              writesRelationshipGraph: node.getAttribute("data-writes-relationship-graph"),
+              databaseWriteAttempted: node.getAttribute("data-database-write-attempted"),
+            }));
+            const feedbackFamilyGroundingAttrs = await feedbackFamilyGroundingRow.evaluate((node) => ({
+              rawMetadataIncluded: node.getAttribute("data-raw-metadata-included"),
+              sourceReferenceIdsIncluded: node.getAttribute("data-source-reference-ids-included"),
+              providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
+              writesConfirmedCrmFact: node.getAttribute("data-writes-confirmed-crm-fact"),
+            }));
             push(
               (await feedbackGroundingRows.getAttribute("data-route-b-feedback-grounding-row-list-card-free")) === "true" &&
                 (await feedbackGroundingRows.getAttribute("data-route-b-feedback-grounding-row-list-surface")) === "popover-row-list" &&
@@ -1911,6 +2029,27 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(feedbackGroundingRowsClass),
               `${viewportName} feedback source proof popover uses one flat row list`,
               feedbackGroundingRowsClass,
+            );
+            push(
+              metricLineValue(feedbackEdgeGroundingText, "正式格式") === "未核可" &&
+                metricLineValue(feedbackEdgeGroundingText, "原始草稿關係") === "不顯示" &&
+                metricLineValue(feedbackEdgeGroundingText, "關係圖寫入") === "不寫入" &&
+                metricLineValue(feedbackEdgeGroundingText, "資料庫寫入") === "未嘗試" &&
+                metricLineValue(feedbackFamilyGroundingText, "原始中繼資料") === "不顯示" &&
+                metricLineValue(feedbackFamilyGroundingText, "來源參照") === "未帶入" &&
+                metricLineValue(feedbackFamilyGroundingText, "AI 呼叫嘗試") === "未嘗試" &&
+                metricLineValue(feedbackFamilyGroundingText, "寫入 CRM 事實") === "不寫入" &&
+                !rawBooleanTokenPattern.test(`${feedbackEdgeGroundingText}\n${feedbackFamilyGroundingText}`) &&
+                feedbackEdgeGroundingAttrs.formalSchemaApproved === "false" &&
+                feedbackEdgeGroundingAttrs.rawDraftEdgesIncluded === "false" &&
+                feedbackEdgeGroundingAttrs.writesRelationshipGraph === "false" &&
+                feedbackEdgeGroundingAttrs.databaseWriteAttempted === "false" &&
+                feedbackFamilyGroundingAttrs.rawMetadataIncluded === "false" &&
+                feedbackFamilyGroundingAttrs.sourceReferenceIdsIncluded === "false" &&
+                feedbackFamilyGroundingAttrs.providerCallAttempted === "false" &&
+                feedbackFamilyGroundingAttrs.writesConfirmedCrmFact === "false",
+              `${viewportName} feedback source proof uses advisor copy and raw data attributes`,
+              `${feedbackEdgeGroundingText}\n${feedbackFamilyGroundingText}`,
             );
             push(
               (await feedbackSourcePopover.locator('[data-slot="badge"], [class*="rounded-full"][class*="border"], [data-slot="card"]').count()) === 0,

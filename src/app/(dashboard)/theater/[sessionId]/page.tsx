@@ -1546,11 +1546,15 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
                   <div
                     className="grid gap-2 text-xs text-muted-foreground"
                     data-route-b-meeting-signal-source-boundary-proof="true"
+                    data-owner-scoped-visit-plan-required={String(renderModel.boundary.ownerScopedVisitPlanRequired)}
+                    data-browser-supplied-session-id={String(renderModel.boundary.browserSuppliedSessionId)}
+                    data-provider-call-attempted={String(renderModel.boundary.providerCallAttempted)}
+                    data-writes-confirmed-crm-fact={String(renderModel.boundary.writesConfirmedCrmFact)}
                   >
-                    <ContextLine label="拜訪範圍" value={String(renderModel.boundary.ownerScopedVisitPlanRequired)} />
-                    <ContextLine label="瀏覽器工作階段" value={String(renderModel.boundary.browserSuppliedSessionId)} />
-                    <ContextLine label="AI 呼叫嘗試" value={String(renderModel.boundary.providerCallAttempted)} />
-                    <ContextLine label="寫入 CRM 事實" value={String(renderModel.boundary.writesConfirmedCrmFact)} />
+                    <ContextLine label="拜訪範圍" value={routeBVisitPlanScopeLabel(renderModel.boundary.ownerScopedVisitPlanRequired)} />
+                    <ContextLine label="瀏覽器工作階段" value={routeBBrowserIdentifierBoundaryLabel(renderModel.boundary.browserSuppliedSessionId)} />
+                    <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(renderModel.boundary.providerCallAttempted)} />
+                    <ContextLine label="寫入 CRM 事實" value={routeBWriteBoundaryLabel(renderModel.boundary.writesConfirmedCrmFact)} />
                   </div>
                 </div>
               </PopoverContent>
@@ -1666,17 +1670,27 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
                   <div
                     className="grid gap-2 text-xs text-muted-foreground"
                     data-route-b-family-profile-source-boundary-proof="true"
+                    data-owner-scoped-relationship-graph-required={String(grounding.boundary.ownerScopedRelationshipGraphRequired)}
+                    data-browser-supplied-session-id={String(grounding.boundary.browserSuppliedSessionId)}
+                    data-browser-supplied-person-id={String(grounding.boundary.browserSuppliedPersonId)}
+                    data-provider-call-attempted={String(grounding.boundary.providerCallAttempted)}
+                    data-raw-metadata-included={String(grounding.boundary.rawMetadataIncluded)}
+                    data-source-reference-ids-included={String(grounding.boundary.sourceReferenceIdsIncluded)}
+                    data-database-write-attempted={String(grounding.boundary.databaseWriteAttempted)}
+                    data-writes-relationship-graph={String(grounding.boundary.writesRelationshipGraph)}
+                    data-writes-visit-plan={String(grounding.boundary.writesVisitPlan)}
+                    data-writes-confirmed-crm-fact={String(grounding.boundary.writesConfirmedCrmFact)}
                   >
-                    <ContextLine label="關係圖範圍" value={String(grounding.boundary.ownerScopedRelationshipGraphRequired)} />
-                    <ContextLine label="瀏覽器工作階段" value={String(grounding.boundary.browserSuppliedSessionId)} />
-                    <ContextLine label="瀏覽器人物識別" value={String(grounding.boundary.browserSuppliedPersonId)} />
-                    <ContextLine label="AI 呼叫嘗試" value={String(grounding.boundary.providerCallAttempted)} />
-                    <ContextLine label="原始中繼資料" value={String(grounding.boundary.rawMetadataIncluded)} />
-                    <ContextLine label="來源參照" value={String(grounding.boundary.sourceReferenceIdsIncluded)} />
-                    <ContextLine label="資料庫寫入" value={String(grounding.boundary.databaseWriteAttempted)} />
-                    <ContextLine label="關係圖寫入" value={String(grounding.boundary.writesRelationshipGraph)} />
-                    <ContextLine label="拜訪規劃寫入" value={String(grounding.boundary.writesVisitPlan)} />
-                    <ContextLine label="寫入 CRM 事實" value={String(grounding.boundary.writesConfirmedCrmFact)} />
+                    <ContextLine label="關係圖範圍" value={routeBRelationshipGraphScopeLabel(grounding.boundary.ownerScopedRelationshipGraphRequired)} />
+                    <ContextLine label="瀏覽器工作階段" value={routeBBrowserIdentifierBoundaryLabel(grounding.boundary.browserSuppliedSessionId)} />
+                    <ContextLine label="瀏覽器人物識別" value={routeBBrowserIdentifierBoundaryLabel(grounding.boundary.browserSuppliedPersonId)} />
+                    <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(grounding.boundary.providerCallAttempted)} />
+                    <ContextLine label="原始中繼資料" value={routeBRawIdentifierExposureLabel(grounding.boundary.rawMetadataIncluded)} />
+                    <ContextLine label="來源參照" value={routeBSourceReferenceLabel(grounding.boundary.sourceReferenceIdsIncluded)} />
+                    <ContextLine label="資料庫寫入" value={routeBAttemptBoundaryLabel(grounding.boundary.databaseWriteAttempted)} />
+                    <ContextLine label="關係圖寫入" value={routeBWriteBoundaryLabel(grounding.boundary.writesRelationshipGraph)} />
+                    <ContextLine label="拜訪規劃寫入" value={routeBWriteBoundaryLabel(grounding.boundary.writesVisitPlan)} />
+                    <ContextLine label="寫入 CRM 事實" value={routeBWriteBoundaryLabel(grounding.boundary.writesConfirmedCrmFact)} />
                   </div>
                 </div>
               </PopoverContent>
@@ -1766,16 +1780,25 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
                   <div
                     className="grid gap-2 text-xs text-muted-foreground"
                     data-route-b-edge-shadow-source-boundary-proof="true"
+                    data-owner-scoped-relationship-graph-required={String(grounding.boundary.ownerScopedRelationshipGraphRequired)}
+                    data-browser-supplied-session-id={String(grounding.boundary.browserSuppliedSessionId)}
+                    data-provider-call-attempted={String(grounding.boundary.providerCallAttempted)}
+                    data-database-write-attempted={String(grounding.boundary.databaseWriteAttempted)}
+                    data-client-facing-draft-edges-returned={String(grounding.boundary.clientFacingDraftEdgesReturned)}
+                    data-formal-schema-approved={String(grounding.boundary.formalSchemaApproved)}
+                    data-writes-relationship-graph={String(grounding.boundary.writesRelationshipGraph)}
+                    data-writes-visit-plan={String(grounding.boundary.writesVisitPlan)}
+                    data-writes-confirmed-crm-fact={String(grounding.boundary.writesConfirmedCrmFact)}
                   >
-                    <ContextLine label="關係圖範圍" value={String(grounding.boundary.ownerScopedRelationshipGraphRequired)} />
-                    <ContextLine label="瀏覽器工作階段" value={String(grounding.boundary.browserSuppliedSessionId)} />
-                    <ContextLine label="AI 呼叫嘗試" value={String(grounding.boundary.providerCallAttempted)} />
-                    <ContextLine label="資料庫寫入" value={String(grounding.boundary.databaseWriteAttempted)} />
-                    <ContextLine label="草稿關係回傳" value={String(grounding.boundary.clientFacingDraftEdgesReturned)} />
-                    <ContextLine label="正式格式核可" value={String(grounding.boundary.formalSchemaApproved)} />
-                    <ContextLine label="關係圖寫入" value={String(grounding.boundary.writesRelationshipGraph)} />
-                    <ContextLine label="拜訪規劃寫入" value={String(grounding.boundary.writesVisitPlan)} />
-                    <ContextLine label="寫入 CRM 事實" value={String(grounding.boundary.writesConfirmedCrmFact)} />
+                    <ContextLine label="關係圖範圍" value={routeBRelationshipGraphScopeLabel(grounding.boundary.ownerScopedRelationshipGraphRequired)} />
+                    <ContextLine label="瀏覽器工作階段" value={routeBBrowserIdentifierBoundaryLabel(grounding.boundary.browserSuppliedSessionId)} />
+                    <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(grounding.boundary.providerCallAttempted)} />
+                    <ContextLine label="資料庫寫入" value={routeBAttemptBoundaryLabel(grounding.boundary.databaseWriteAttempted)} />
+                    <ContextLine label="草稿關係回傳" value={routeBExternalReturnLabel(grounding.boundary.clientFacingDraftEdgesReturned)} />
+                    <ContextLine label="正式格式核可" value={routeBApprovalLabel(grounding.boundary.formalSchemaApproved)} />
+                    <ContextLine label="關係圖寫入" value={routeBWriteBoundaryLabel(grounding.boundary.writesRelationshipGraph)} />
+                    <ContextLine label="拜訪規劃寫入" value={routeBWriteBoundaryLabel(grounding.boundary.writesVisitPlan)} />
+                    <ContextLine label="寫入 CRM 事實" value={routeBWriteBoundaryLabel(grounding.boundary.writesConfirmedCrmFact)} />
                   </div>
                 </div>
               </PopoverContent>
@@ -1907,6 +1930,22 @@ function routeBProviderAttemptLabel(value: boolean): string {
   return value ? "已嘗試" : "未嘗試";
 }
 
+function routeBVisitPlanScopeLabel(value: boolean): string {
+  return value ? "限本次拜訪" : "未限制";
+}
+
+function routeBRelationshipGraphScopeLabel(value: boolean): string {
+  return value ? "限本組織關係圖" : "未限制";
+}
+
+function routeBBrowserIdentifierBoundaryLabel(value: boolean): string {
+  return value ? "會採用瀏覽器 ID" : "不採用瀏覽器 ID";
+}
+
+function routeBAttemptBoundaryLabel(value: boolean): string {
+  return value ? "已嘗試" : "未嘗試";
+}
+
 function routeBProviderUsageLogLabel(value: boolean): string {
   return value ? "已寫入" : "未寫入";
 }
@@ -1969,6 +2008,10 @@ function routeBExternalReturnLabel(value: boolean): string {
 
 function routeBApprovalLabel(value: boolean): string {
   return value ? "已核可" : "未核可";
+}
+
+function routeBScoreVisibilityLabel(value: boolean): string {
+  return value ? "可顯示" : "不顯示";
 }
 
 function routeBProviderUsageLogRoleListLabel(roles: string[]): string {
@@ -4027,8 +4070,8 @@ function RouteBFeedbackReviewPanel({
                       回顧邊界
                     </p>
                     <p className="mt-1 truncate text-xs leading-5 text-muted-foreground">
-                      AI 呼叫 {String(review.providerBoundary.providerCallAttempted)} / CRM 寫入{" "}
-                      {String(review.persistenceEnvelope.writesConfirmedCrmFact)}
+                      AI 呼叫 {routeBProviderAttemptLabel(review.providerBoundary.providerCallAttempted)} / CRM 寫入{" "}
+                      {routeBWriteBoundaryLabel(review.persistenceEnvelope.writesConfirmedCrmFact)}
                     </p>
                   </div>
                   <Popover>
@@ -4065,12 +4108,16 @@ function RouteBFeedbackReviewPanel({
                           data-route-b-feedback-family-profile-source={
                             familyProfileGrounding?.usedInFeedbackReview ? "scene.sourceGrounding.familyProfiles" : "none"
                           }
+                          data-provider-call-attempted={String(review.providerBoundary.providerCallAttempted)}
+                          data-ai-usage-log-written={String(review.providerBoundary.aiUsageLogWritten)}
+                          data-writes-confirmed-crm-fact={String(review.persistenceEnvelope.writesConfirmedCrmFact)}
+                          data-total-score-allowed={String(review.outputContract.totalScoreAllowed)}
                         >
                           {[
-                            { label: "AI 呼叫嘗試", value: String(review.providerBoundary.providerCallAttempted) },
-                            { label: "回覆紀錄", value: String(review.providerBoundary.aiUsageLogWritten) },
-                            { label: "寫入 CRM 事實", value: String(review.persistenceEnvelope.writesConfirmedCrmFact) },
-                            { label: "總分", value: String(review.outputContract.totalScoreAllowed) },
+                            { label: "AI 呼叫嘗試", value: routeBProviderAttemptLabel(review.providerBoundary.providerCallAttempted) },
+                            { label: "回覆紀錄", value: routeBProviderUsageLogLabel(review.providerBoundary.aiUsageLogWritten) },
+                            { label: "寫入 CRM 事實", value: routeBWriteBoundaryLabel(review.persistenceEnvelope.writesConfirmedCrmFact) },
+                            { label: "總分呈現", value: routeBScoreVisibilityLabel(review.outputContract.totalScoreAllowed) },
                             {
                               label: "紅線處置來源",
                               value: review.redLineActionState.consumedByFeedbackReview ? "已採用" : "未採用",
@@ -4143,6 +4190,10 @@ function RouteBFeedbackReviewPanel({
                                 className="py-3"
                                 data-route-b-feedback-grounding-row="true"
                                 data-route-b-feedback-edge-shadow-grounding="true"
+                                data-formal-schema-approved={String(edgeShadowGrounding.boundary.formalSchemaApproved)}
+                                data-raw-draft-edges-included={String(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)}
+                                data-writes-relationship-graph={String(edgeShadowGrounding.boundary.writesRelationshipGraph)}
+                                data-database-write-attempted={String(edgeShadowGrounding.boundary.databaseWriteAttempted)}
                               >
                                 <div className="flex items-start justify-between gap-3">
                                   <p className="min-w-0 text-xs font-semibold text-ink">關係邊候選回顧</p>
@@ -4154,10 +4205,10 @@ function RouteBFeedbackReviewPanel({
                                   </span>
                                 </div>
                                 <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
-                                  <ContextLine label="正式格式" value={String(edgeShadowGrounding.boundary.formalSchemaApproved)} />
-                                  <ContextLine label="原始草稿關係" value={String(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)} />
-                                  <ContextLine label="關係圖寫入" value={String(edgeShadowGrounding.boundary.writesRelationshipGraph)} />
-                                  <ContextLine label="資料庫寫入" value={String(edgeShadowGrounding.boundary.databaseWriteAttempted)} />
+                                  <ContextLine label="正式格式" value={routeBApprovalLabel(edgeShadowGrounding.boundary.formalSchemaApproved)} />
+                                  <ContextLine label="原始草稿關係" value={routeBRawIdentifierExposureLabel(edgeShadowGrounding.boundary.rawDraftEdgesIncluded)} />
+                                  <ContextLine label="關係圖寫入" value={routeBWriteBoundaryLabel(edgeShadowGrounding.boundary.writesRelationshipGraph)} />
+                                  <ContextLine label="資料庫寫入" value={routeBAttemptBoundaryLabel(edgeShadowGrounding.boundary.databaseWriteAttempted)} />
                                 </div>
                               </div>
                             ) : null}
@@ -4166,6 +4217,10 @@ function RouteBFeedbackReviewPanel({
                                 className="py-3"
                                 data-route-b-feedback-grounding-row="true"
                                 data-route-b-feedback-family-profile-grounding="true"
+                                data-raw-metadata-included={String(familyProfileGrounding.boundary.rawMetadataIncluded)}
+                                data-source-reference-ids-included={String(familyProfileGrounding.boundary.sourceReferenceIdsIncluded)}
+                                data-provider-call-attempted={String(familyProfileGrounding.boundary.providerCallAttempted)}
+                                data-writes-confirmed-crm-fact={String(familyProfileGrounding.boundary.writesConfirmedCrmFact)}
                               >
                                 <div className="flex items-start justify-between gap-3">
                                   <p className="min-w-0 text-xs font-semibold text-ink">人物資料回顧脈絡</p>
@@ -4177,10 +4232,10 @@ function RouteBFeedbackReviewPanel({
                                   </span>
                                 </div>
                                 <div className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
-                                  <ContextLine label="原始中繼資料" value={String(familyProfileGrounding.boundary.rawMetadataIncluded)} />
-                                  <ContextLine label="來源參照" value={String(familyProfileGrounding.boundary.sourceReferenceIdsIncluded)} />
-                                  <ContextLine label="AI 呼叫嘗試" value={String(familyProfileGrounding.boundary.providerCallAttempted)} />
-                                  <ContextLine label="寫入 CRM 事實" value={String(familyProfileGrounding.boundary.writesConfirmedCrmFact)} />
+                                  <ContextLine label="原始中繼資料" value={routeBRawIdentifierExposureLabel(familyProfileGrounding.boundary.rawMetadataIncluded)} />
+                                  <ContextLine label="來源參照" value={routeBSourceReferenceLabel(familyProfileGrounding.boundary.sourceReferenceIdsIncluded)} />
+                                  <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(familyProfileGrounding.boundary.providerCallAttempted)} />
+                                  <ContextLine label="寫入 CRM 事實" value={routeBWriteBoundaryLabel(familyProfileGrounding.boundary.writesConfirmedCrmFact)} />
                                 </div>
                               </div>
                             ) : null}
