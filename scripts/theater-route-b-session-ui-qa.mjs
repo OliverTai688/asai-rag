@@ -425,18 +425,19 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await gameChatHudProofPopover.waitFor({ state: "hidden", timeout: 10000 });
     const stageLaneBrowser = page.locator('[data-route-b-stage-lane-browser="true"]');
     await stageLaneBrowser.waitFor({ state: "visible", timeout: 10000 });
-    const stageLaneHeaderRail = stageLaneBrowser.locator('[data-route-b-stage-lane-header-rail="true"]');
+    const stageLaneSummaryRail = stageLaneBrowser.locator('[data-route-b-stage-lane-summary-rail="hud"]');
     const stageLaneTabs = stageLaneBrowser.locator('[data-route-b-stage-lane-tabs="true"]');
-    await stageLaneHeaderRail.waitFor({ state: "visible", timeout: 10000 });
-    const stageLaneHeaderClass = (await stageLaneHeaderRail.getAttribute("class")) ?? "";
+    await stageLaneSummaryRail.waitFor({ state: "visible", timeout: 10000 });
+    const stageLaneSummaryClass = (await stageLaneSummaryRail.getAttribute("class")) ?? "";
     const stageLaneTabsClass = (await stageLaneTabs.getAttribute("class")) ?? "";
     push(
-      (await stageLaneHeaderRail.getAttribute("data-route-b-stage-lane-header-card-free")) === "true" &&
-        stageLaneHeaderClass.includes("border-b") &&
-        stageLaneHeaderClass.includes("bg-background") &&
-        !/rounded-(lg|xl|2xl)|shadow-/.test(stageLaneHeaderClass),
-      `${viewportName} stage lane header is a flat control rail`,
-      stageLaneHeaderClass,
+      (await stageLaneBrowser.locator('[data-route-b-stage-lane-header-rail="true"]').count()) === 0 &&
+        (await stageLaneSummaryRail.getAttribute("data-route-b-stage-lane-summary-card-free")) === "true" &&
+        (await stageLaneSummaryRail.getAttribute("data-route-b-stage-lane-summary")) === "group" &&
+        stageLaneSummaryClass.includes("flex") &&
+        !/rounded-(lg|xl|2xl)|shadow-/.test(stageLaneSummaryClass),
+      `${viewportName} stage lane header is merged into the HUD summary rail`,
+      stageLaneSummaryClass,
     );
     push(
       (await stageLaneTabs.getAttribute("data-route-b-stage-lane-tabs-card-free")) === "true" &&
