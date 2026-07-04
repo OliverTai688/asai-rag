@@ -6599,36 +6599,37 @@ function LegacyFeedbackSummary({ score }: { score: TheaterScore }) {
         })}
       </div>
 
-      <div className="mt-3 flex items-center gap-2" data-theater-legacy-feedback-actions="true">
-        <FeedbackDetails
-          icon="alert"
-          id="missed-opportunities"
-          title={`錯失契機・${score.missedOpportunities.length} 項`}
-          items={score.missedOpportunities}
-        />
-        <FeedbackDetails
-          icon="sparkles"
-          id="improved-phrasing"
-          title={`建議說法・${score.improvedPhrasing.length} 項`}
-          items={score.improvedPhrasing}
-        />
+      <div
+        className="mt-3 flex items-center gap-2"
+        data-theater-legacy-feedback-actions="true"
+        data-theater-legacy-feedback-actions-surface="single-popover"
+      >
+        <FeedbackDetailsMenu score={score} />
       </div>
     </div>
   );
 }
 
-function FeedbackDetails({
-  icon,
-  id,
-  items,
-  title,
-}: {
-  icon: "alert" | "sparkles";
-  id: "missed-opportunities" | "improved-phrasing";
-  items: string[];
-  title: string;
-}) {
-  const Icon = icon === "alert" ? CircleAlert : Sparkles;
+function FeedbackDetailsMenu({ score }: { score: TheaterScore }) {
+  const detailGroups: Array<{
+    icon: typeof CircleAlert;
+    id: "missed-opportunities" | "improved-phrasing";
+    items: string[];
+    title: string;
+  }> = [
+    {
+      icon: CircleAlert,
+      id: "missed-opportunities",
+      items: score.missedOpportunities,
+      title: `錯失契機・${score.missedOpportunities.length} 項`,
+    },
+    {
+      icon: Sparkles,
+      id: "improved-phrasing",
+      items: score.improvedPhrasing,
+      title: `建議說法・${score.improvedPhrasing.length} 項`,
+    },
+  ];
 
   return (
     <Popover>
@@ -6636,38 +6637,55 @@ function FeedbackDetails({
         <TooltipTrigger
           render={
             <PopoverTrigger
-              aria-label={`查看${title}`}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              data-theater-legacy-feedback-detail-trigger={id}
+              aria-label="查看回饋細節"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              data-theater-legacy-feedback-detail-menu-trigger="true"
             />
           }
         >
-          <Icon className="h-4 w-4" aria-hidden="true" />
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
         </TooltipTrigger>
-        <TooltipContent>{title}</TooltipContent>
+        <TooltipContent>回饋細節</TooltipContent>
       </Tooltip>
       <PopoverContent
+        aria-labelledby="legacy-feedback-detail-menu-title"
         align="end"
         className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
-        data-theater-legacy-feedback-detail-popover={id}
-        data-theater-legacy-feedback-detail-popover-card-free="true"
+        data-theater-legacy-feedback-detail-menu-popover="true"
+        data-theater-legacy-feedback-detail-menu-popover-card-free="true"
       >
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
-            <Icon className="h-4 w-4" aria-hidden="true" />
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">評分細節</p>
-            <p className="mt-1 text-sm font-semibold text-ink">{title}</p>
+            <p id="legacy-feedback-detail-menu-title" className="mt-1 text-sm font-semibold text-ink">
+              錯失契機與建議說法
+            </p>
           </div>
         </div>
-        <ul className="mt-3 divide-y divide-hairline border-y border-hairline text-sm">
-          {items.map((item) => (
-            <li key={item} className="py-2 leading-6 text-muted-foreground">
-              {item}
-            </li>
+        <div
+          className="mt-3 divide-y divide-hairline border-y border-hairline text-sm"
+          data-theater-legacy-feedback-detail-menu-sections="true"
+          data-theater-legacy-feedback-detail-menu-sections-surface="row-list"
+        >
+          {detailGroups.map(({ icon: Icon, id, items, title }) => (
+            <section key={id} className="py-3 first:pt-0 last:pb-0" data-theater-legacy-feedback-detail-section={id}>
+              <div className="flex items-center gap-2">
+                <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-ink">{title}</h3>
+              </div>
+              <ul className="mt-2 space-y-2">
+                {items.map((item) => (
+                  <li key={item} className="leading-6 text-muted-foreground">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </PopoverContent>
     </Popover>
   );

@@ -502,11 +502,18 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
         (await sideRail.locator('[data-theater-legacy-score-rows="true"]').getAttribute("data-theater-legacy-score-rows-surface")) === "row-list",
       `${viewportName} side rail renders five compact score rows`,
     );
-    const detailTriggers = sideRail.locator('[data-theater-legacy-feedback-detail-trigger]');
-    push((await detailTriggers.count()) === 2, `${viewportName} side rail renders two feedback detail actions`);
+    const detailMenuTrigger = sideRail.locator('[data-theater-legacy-feedback-detail-menu-trigger="true"]');
+    push(
+      (await sideRail.locator('[data-theater-legacy-feedback-actions="true"]').getAttribute("data-theater-legacy-feedback-actions-surface")) ===
+        "single-popover" &&
+        (await detailMenuTrigger.count()) === 1 &&
+        (await detailMenuTrigger.getAttribute("aria-label")) === "查看回饋細節" &&
+        ((await detailMenuTrigger.getAttribute("class")) ?? "").includes("h-10") &&
+        (await sideRail.locator('[data-theater-legacy-feedback-detail-trigger]').count()) === 0,
+      `${viewportName} side rail consolidates scored feedback into one detail menu`,
+    );
     push((await sideRail.locator('details[data-theater-legacy-feedback-details="true"]').count()) === 0, `${viewportName} side rail avoids stacked feedback detail cards`);
-    await assertFeedbackDetailPopover(page, viewportName, "missed-opportunities", "錯失契機・2 項", "沒有先確認客戶最在意的預算界線");
-    await assertFeedbackDetailPopover(page, viewportName, "improved-phrasing", "建議說法・2 項", "我先不談商品，只確認你想避免的風險");
+    await assertFeedbackDetailMenuPopover(page, viewportName);
     push(!(await hasHorizontalOverflow(page)), `${viewportName} legacy side rail scored state has no horizontal overflow`);
 
     await page.screenshot({
@@ -518,23 +525,23 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
   }
 }
 
-async function assertFeedbackDetailPopover(page, viewportName, id, title, expectedItem) {
-  const trigger = page.locator(`[data-theater-legacy-feedback-detail-trigger="${id}"]`);
+async function assertFeedbackDetailMenuPopover(page, viewportName) {
+  const trigger = page.locator('[data-theater-legacy-feedback-detail-menu-trigger="true"]');
   await trigger.waitFor({ state: "visible", timeout: 10000 });
   push(
     (await trigger.count()) === 1 &&
-      ((await trigger.getAttribute("aria-label")) ?? "").includes(title) &&
+      ((await trigger.getAttribute("aria-label")) ?? "") === "查看回饋細節" &&
       (await trigger.innerText()) === "",
-    `${viewportName} ${id} feedback detail trigger is one accessible icon`,
+    `${viewportName} feedback detail menu trigger is one accessible icon`,
   );
   await trigger.click();
-  const popover = page.locator(`[data-theater-legacy-feedback-detail-popover="${id}"]`);
+  const popover = page.locator('[data-theater-legacy-feedback-detail-menu-popover="true"]');
   await popover.waitFor({ state: "visible", timeout: 10000 });
-  await page.waitForFunction((popoverId) => {
-    const node = document.querySelector(`[data-theater-legacy-feedback-detail-popover="${popoverId}"]`);
+  await page.waitForFunction(() => {
+    const node = document.querySelector('[data-theater-legacy-feedback-detail-menu-popover="true"]');
     if (!(node instanceof HTMLElement)) return false;
     return Number(getComputedStyle(node).opacity) >= 0.99;
-  }, id, { timeout: 10000 });
+  }, null, { timeout: 10000 });
   const popoverText = await popover.innerText({ timeout: 10000 });
   const popoverClass = (await popover.getAttribute("class")) ?? "";
   const popoverShadow = await popover.evaluate((node) => getComputedStyle(node).boxShadow);
@@ -543,33 +550,41 @@ async function assertFeedbackDetailPopover(page, viewportName, id, title, expect
     return { backgroundColor: style.backgroundColor, opacity: style.opacity };
   });
   push(
-    (await popover.getAttribute("data-theater-legacy-feedback-detail-popover-card-free")) === "true" &&
+    (await popover.getAttribute("data-theater-legacy-feedback-detail-menu-popover-card-free")) === "true" &&
+      (await popover.getAttribute("aria-labelledby")) === "legacy-feedback-detail-menu-title" &&
+      (await popover.locator("#legacy-feedback-detail-menu-title").count()) === 1 &&
       popoverClass.includes("rounded-none") &&
       popoverClass.includes("shadow-none") &&
       popoverClass.includes("ring-0") &&
       popoverClass.includes("[animation:none]") &&
       hasOnlyZeroBoxShadow(popoverShadow) &&
       hasOpaqueSurface(popoverStyle),
-    `${viewportName} ${id} feedback detail popover is card-free and opaque`,
+    `${viewportName} feedback detail menu popover is card-free and opaque`,
     `${popoverClass} shadow=${popoverShadow} style=${JSON.stringify(popoverStyle)}`,
   );
   push(
-    popoverText.includes(title) &&
-      popoverText.includes(expectedItem) &&
-      (await popover.locator("li").count()) === 2,
-    `${viewportName} ${id} feedback detail popover keeps scored feedback`,
+    popoverText.includes("錯失契機・2 項") &&
+      popoverText.includes("建議說法・2 項") &&
+      popoverText.includes("沒有先確認客戶最在意的預算界線") &&
+      popoverText.includes("我先不談商品，只確認你想避免的風險") &&
+      (await popover.locator('[data-theater-legacy-feedback-detail-section]').count()) === 2 &&
+      (await popover.locator('[data-theater-legacy-feedback-detail-menu-sections="true"]').getAttribute("data-theater-legacy-feedback-detail-menu-sections-surface")) ===
+        "row-list" &&
+      (await popover.locator("li").count()) === 4,
+    `${viewportName} feedback detail menu keeps both scored feedback groups`,
   );
   push(
     (await popover.locator('[class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
       !(await hasElementHorizontalOverflow(popover)),
-    `${viewportName} ${id} feedback detail popover avoids nested card chrome and overflow`,
+    `${viewportName} feedback detail menu avoids nested card chrome and overflow`,
   );
   await page.screenshot({
-    path: resolve(screenshotDir, `legacy-feedback-detail-${id}-${viewportName}.png`),
+    path: resolve(screenshotDir, `legacy-feedback-detail-menu-${viewportName}.png`),
     fullPage: true,
   });
   await page.keyboard.press("Escape");
   await popover.waitFor({ state: "hidden", timeout: 10000 });
+  push(await trigger.evaluate((node) => document.activeElement === node), `${viewportName} feedback detail menu returns focus to the trigger after Escape`);
   await clearActiveElement(page);
 }
 
@@ -626,7 +641,14 @@ function assertLegacySourceGuards() {
       sideRailBlock.includes('data-theater-legacy-side-rail-context-rows-surface="row-list"') &&
       sideRailBlock.includes('data-theater-legacy-score-rows-surface="row-list"') &&
       sideRailBlock.includes('data-theater-legacy-feedback-actions="true"') &&
-      sideRailBlock.includes('data-theater-legacy-feedback-detail-popover-card-free="true"') &&
+      sideRailBlock.includes('data-theater-legacy-feedback-actions-surface="single-popover"') &&
+      sideRailBlock.includes('data-theater-legacy-feedback-detail-menu-trigger="true"') &&
+      sideRailBlock.includes('data-theater-legacy-feedback-detail-menu-popover-card-free="true"') &&
+      sideRailBlock.includes('aria-labelledby="legacy-feedback-detail-menu-title"') &&
+      sideRailBlock.includes('data-theater-legacy-feedback-detail-menu-sections-surface="row-list"') &&
+      sideRailBlock.includes("function FeedbackDetailsMenu") &&
+      !sideRailBlock.includes("function FeedbackDetails({") &&
+      !sideRailBlock.includes("data-theater-legacy-feedback-detail-trigger={id}") &&
       !sideRailBlock.includes('label="Persona"') &&
       !sideRailBlock.includes('data-theater-legacy-trait-rail="true"') &&
       !sideRailBlock.includes('data-theater-legacy-spin-summary="true"') &&
