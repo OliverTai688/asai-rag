@@ -704,13 +704,21 @@ export function GlobalAssistant() {
 }
 
 function AssistantWorkbenchSwitchPopover() {
-  const links: Array<{
-    id: "interview" | "theater";
-    href: string;
+  const entries: Array<{
+    id: "assistant" | "interview" | "theater";
+    href?: string;
+    current?: boolean;
     label: string;
     description: string;
     Icon: typeof MessageSquare;
   }> = [
+    {
+      id: "assistant",
+      current: true,
+      label: "問誠問 AI",
+      description: "目前工作台・頁面摘要與下一步",
+      Icon: Bot,
+    },
     {
       id: "interview",
       href: "/interview",
@@ -749,28 +757,60 @@ function AssistantWorkbenchSwitchPopover() {
         className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
         data-global-assistant-workbench-switch-popover="true"
         data-global-assistant-workbench-switch-popover-card-free="true"
+        data-global-assistant-workbench-switch-surface="three-entry-command-list"
       >
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI Workbench</p>
         <div
           className="mt-3 divide-y divide-hairline border-y border-hairline"
           data-global-assistant-workbench-switch-list="true"
+          role="list"
         >
-          {links.map(({ id, href, label, description, Icon }) => (
-            <Link
-              key={id}
-              href={href}
-              className="flex items-center gap-3 py-3 text-left transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              data-global-assistant-workbench-link={id}
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
-                <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-ink">{label}</span>
-                <span className="block truncate text-[11px] leading-5 text-muted-foreground">{description}</span>
-              </span>
-            </Link>
-          ))}
+          {entries.map(({ id, href, current, label, description, Icon }) => {
+            const content = (
+              <>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+                  <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-ink">{label}</span>
+                  <span className="block truncate text-[11px] leading-5 text-muted-foreground">{description}</span>
+                </span>
+                {current ? (
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">目前</span>
+                ) : (
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+                )}
+              </>
+            );
+
+            if (href) {
+              return (
+                <Link
+                  key={id}
+                  href={href}
+                  className="flex items-center gap-3 py-3 text-left transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-global-assistant-workbench-link={id}
+                  data-global-assistant-workbench-row={id}
+                  role="listitem"
+                >
+                  {content}
+                </Link>
+              );
+            }
+
+            return (
+              <div
+                key={id}
+                className="flex items-center gap-3 py-3 text-left"
+                aria-current="true"
+                data-global-assistant-workbench-current={id}
+                data-global-assistant-workbench-row={id}
+                role="listitem"
+              >
+                {content}
+              </div>
+            );
+          })}
         </div>
       </PopoverContent>
     </Popover>

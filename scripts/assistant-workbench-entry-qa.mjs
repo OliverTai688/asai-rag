@@ -220,10 +220,12 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       const style = getComputedStyle(node);
       return { backgroundColor: style.backgroundColor, opacity: style.opacity };
     });
+    const assistantWorkbenchCurrent = workbenchSwitchPopover.locator('[data-global-assistant-workbench-current="assistant"]');
     const interviewWorkbenchLink = workbenchSwitchPopover.locator('[data-global-assistant-workbench-link="interview"]');
     const theaterWorkbenchLink = workbenchSwitchPopover.locator('[data-global-assistant-workbench-link="theater"]');
     push(
       (await workbenchSwitchPopover.getAttribute("data-global-assistant-workbench-switch-popover-card-free")) === "true" &&
+        (await workbenchSwitchPopover.getAttribute("data-global-assistant-workbench-switch-surface")) === "three-entry-command-list" &&
         workbenchSwitchPopoverClass.includes("rounded-none") &&
         workbenchSwitchPopoverClass.includes("shadow-none") &&
         workbenchSwitchPopoverClass.includes("ring-0") &&
@@ -242,8 +244,20 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
     );
     push(
       (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-switch-list="true"]').count()) === 1 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-switch-list="true"]').getAttribute("role")) === "list" &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-row]').count()) === 3 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-row][role="listitem"]').count()) === 3 &&
         (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-link]').count()) === 2,
-      `${viewportName} assistant workbench switch renders a two-row link list`,
+      `${viewportName} assistant workbench switch renders a three-entry command list`,
+    );
+    const assistantWorkbenchText = await assistantWorkbenchCurrent.innerText({ timeout: 10000 });
+    push(
+      (await assistantWorkbenchCurrent.getAttribute("aria-current")) === "true" &&
+        assistantWorkbenchText.includes("問誠問 AI") &&
+        assistantWorkbenchText.includes("目前") &&
+        (await assistantWorkbenchCurrent.locator("a,button,[tabindex]").count()) === 0,
+      `${viewportName} assistant workbench switch marks current assistant row without fake disabled control`,
+      assistantWorkbenchText,
     );
     push(
       ((await interviewWorkbenchLink.getAttribute("href")) ?? "").endsWith("/interview") &&
@@ -598,10 +612,16 @@ function assertAssistantSourceGuards() {
   push(
     globalAssistantSource.includes('data-global-assistant-workbench-switch-trigger="true"') &&
       globalAssistantSource.includes('data-global-assistant-workbench-switch-list="true"') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-switch-surface="three-entry-command-list"') &&
+      globalAssistantSource.includes('role="list"') &&
+      globalAssistantSource.includes('role="listitem"') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-current={id}') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-row={id}') &&
       globalAssistantSource.includes('data-global-assistant-workbench-link={id}') &&
+      globalAssistantSource.includes('id: "assistant"') &&
       globalAssistantSource.includes('href: "/interview"') &&
       globalAssistantSource.includes('href: "/theater"'),
-    "global assistant exposes card-free AI workbench switch links",
+    "global assistant exposes card-free three-entry AI workbench switch",
   );
 
   const insightsSource = readFileSync("src/components/assistant/assistant-insights.tsx", "utf8");
