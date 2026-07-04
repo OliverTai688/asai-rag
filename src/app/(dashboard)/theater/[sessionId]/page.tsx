@@ -6243,21 +6243,26 @@ function LegacyHeaderMetaPopover({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-72 max-w-[calc(100vw-2rem)] border border-hairline bg-popover p-3 shadow-none"
+        className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
         data-theater-legacy-header-meta-popover="true"
+        data-theater-legacy-header-meta-popover-card-free="true"
       >
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
             <Gamepad2 className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Stage</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">劇場舞台</p>
             <p className="mt-1 truncate text-sm font-semibold text-ink">{session.clientName}</p>
           </div>
         </div>
-        <div className="mt-3 divide-y divide-hairline border-y border-hairline text-sm" data-theater-legacy-header-meta-rows="true">
+        <div
+          className="mt-3 divide-y divide-hairline border-y border-hairline text-sm"
+          data-theater-legacy-header-meta-rows="true"
+          data-theater-legacy-header-meta-rows-surface="row-list"
+        >
           <div className="flex items-center justify-between gap-3 py-2">
-            <span className="text-muted-foreground">Persona</span>
+            <span className="text-muted-foreground">角色</span>
             <span className="truncate text-right font-medium text-ink">{personaInfo.label}</span>
           </div>
           <div className="flex items-center justify-between gap-3 py-2">

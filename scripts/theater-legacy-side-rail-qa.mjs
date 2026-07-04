@@ -19,6 +19,7 @@ const consoleErrors = [];
 
 mkdirSync(screenshotDir, { recursive: true });
 
+assertLegacySourceGuards();
 await runLegacySideRailProof();
 
 for (const check of checks) {
@@ -75,11 +76,47 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     await headerMetaTrigger.click();
     const headerMetaPopover = page.locator('[data-theater-legacy-header-meta-popover="true"]');
     await headerMetaPopover.waitFor({ state: "visible", timeout: 10000 });
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-theater-legacy-header-meta-popover="true"]');
+      if (!(node instanceof HTMLElement)) return false;
+      return Number(getComputedStyle(node).opacity) >= 0.99;
+    }, null, { timeout: 10000 });
     const headerMetaText = await headerMetaPopover.innerText({ timeout: 10000 });
-    push(headerMetaText.includes("Persona") && headerMetaText.includes("難度"), `${viewportName} header popover keeps persona and difficulty metadata`);
+    const headerMetaClass = (await headerMetaPopover.getAttribute("class")) ?? "";
+    const headerMetaShadow = await headerMetaPopover.evaluate((node) => getComputedStyle(node).boxShadow);
+    const headerMetaStyle = await headerMetaPopover.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { backgroundColor: style.backgroundColor, opacity: style.opacity };
+    });
+    const headerMetaRows = headerMetaPopover.locator('[data-theater-legacy-header-meta-rows="true"]');
+    push(
+      (await headerMetaPopover.getAttribute("data-theater-legacy-header-meta-popover-card-free")) === "true" &&
+        headerMetaClass.includes("rounded-none") &&
+        headerMetaClass.includes("shadow-none") &&
+        headerMetaClass.includes("ring-0") &&
+        headerMetaClass.includes("[animation:none]") &&
+        hasOnlyZeroBoxShadow(headerMetaShadow) &&
+        hasOpaqueSurface(headerMetaStyle),
+      `${viewportName} header popover shell is card-free and opaque`,
+      `${headerMetaClass} shadow=${headerMetaShadow} style=${JSON.stringify(headerMetaStyle)}`,
+    );
+    push(headerMetaText.includes("角色") && headerMetaText.includes("難度"), `${viewportName} header popover keeps persona and difficulty metadata`);
     push(headerMetaText.includes("邏輯懷疑型") && headerMetaText.includes("MEDIUM"), `${viewportName} header popover keeps actual persona and difficulty values`);
     push(headerMetaText.includes("狀態") && headerMetaText.includes("演練中"), `${viewportName} header popover keeps active status metadata`);
-    push((await headerMetaPopover.locator('[data-theater-legacy-header-meta-rows="true"]').count()) === 1, `${viewportName} header popover uses one compact row group`);
+    push(
+      (await headerMetaRows.count()) === 1 &&
+        (await headerMetaRows.getAttribute("data-theater-legacy-header-meta-rows-surface")) === "row-list",
+      `${viewportName} header popover uses one row-list group`,
+    );
+    push(
+      (await headerMetaPopover.locator('[class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) === 0 &&
+        !(await hasElementHorizontalOverflow(headerMetaPopover)),
+      `${viewportName} header popover avoids nested card chrome and overflow`,
+    );
+    await page.screenshot({
+      path: resolve(screenshotDir, `legacy-header-meta-popover-${viewportName}.png`),
+      fullPage: true,
+    });
     await page.keyboard.press("Escape");
 
     const legacyHeaderText = await legacyHeader.innerText({ timeout: 10000 });
@@ -232,6 +269,30 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
   }
 }
 
+function assertLegacySourceGuards() {
+  const pageSource = readFileSync("src/app/(dashboard)/theater/[sessionId]/page.tsx", "utf8");
+  const headerMetaBlock = extractSourceRange(
+    pageSource,
+    "function LegacyHeaderMetaPopover",
+    "function TensionPill",
+  );
+
+  push(
+    headerMetaBlock.includes('data-theater-legacy-header-meta-popover-card-free="true"') &&
+      headerMetaBlock.includes('data-theater-legacy-header-meta-rows-surface="row-list"') &&
+      headerMetaBlock.includes("rounded-none") &&
+      headerMetaBlock.includes("shadow-none") &&
+      headerMetaBlock.includes("ring-0") &&
+      headerMetaBlock.includes("[animation:none]"),
+    "legacy theater header meta source keeps card-free popover markers",
+  );
+  push(
+    !headerMetaBlock.includes("/api/ai/theater/score") &&
+      !headerMetaBlock.includes("data-route-b-stage-workspace"),
+    "legacy theater header meta source does not depend on scoring or Route B surface",
+  );
+}
+
 async function mockLegacyProviderRoutes(page) {
   await page.route("**/api/ai/theater", async (route) => {
     await delay(600);
@@ -282,6 +343,30 @@ async function hasHorizontalOverflow(page) {
 
 function push(condition, label, detail = "") {
   checks.push({ status: condition ? "pass" : "fail", label, detail });
+}
+
+async function hasElementHorizontalOverflow(locator) {
+  return locator.evaluate((node) => node.scrollWidth > node.clientWidth + 1);
+}
+
+function hasOnlyZeroBoxShadow(value) {
+  if (!value || value === "none") return true;
+  const lengths = [...value.matchAll(/-?\d*\.?\d+px/g)].map((match) => Number(match[0].replace("px", "")));
+  return lengths.length > 0 && lengths.every((length) => Math.abs(length) < 0.001);
+}
+
+function hasOpaqueSurface(style) {
+  if (Number(style.opacity) < 0.99) return false;
+  if (!style.backgroundColor || style.backgroundColor === "transparent") return false;
+  const rgbaAlpha = style.backgroundColor.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/);
+  return !rgbaAlpha || Number(rgbaAlpha[1]) >= 0.99;
+}
+
+function extractSourceRange(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  if (start === -1) return "";
+  const end = source.indexOf(endMarker, start + startMarker.length);
+  return source.slice(start, end === -1 ? undefined : end);
 }
 
 function delay(ms) {
