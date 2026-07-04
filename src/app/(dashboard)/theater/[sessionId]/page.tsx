@@ -2880,14 +2880,21 @@ function RouteBObserveModeStrip({ provider }: { provider: RouteBSessionSnapshot[
             data-route-b-observe-info-popover="true"
             style={{ backgroundColor: "var(--popover)", opacity: 1 }}
           >
-            <div className="grid gap-2 text-[11px] text-muted-foreground" data-route-b-observe-boundary-rail="true">
+            <div
+              className="grid gap-2 text-[11px] text-muted-foreground"
+              data-route-b-observe-boundary-rail="true"
+              data-route-b-observe-boundary-copy="advisor"
+              data-provider-call-attempted={String(provider.callAttempted)}
+              data-ai-usage-log-written={String(provider.usageLogWritten)}
+              data-writes-confirmed-crm-fact="false"
+            >
               <p className="text-sm font-semibold text-ink">觀察模式</p>
               <p className="text-xs leading-5">
                 由導演挑選下一位發言者，顧問只旁觀舞台節奏；完成 AI 回覆證明前不生成角色台詞。
               </p>
-              <ContextLine label="AI 呼叫嘗試" value={String(provider.callAttempted)} />
-              <ContextLine label="回覆紀錄" value={String(provider.usageLogWritten)} />
-              <ContextLine label="寫入 CRM 事實" value="false" />
+              <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(provider.callAttempted)} />
+              <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(provider.usageLogWritten)} />
+              <ContextLine label="寫入 CRM 事實" value="不寫入" />
             </div>
           </PopoverContent>
         </Popover>
@@ -2972,11 +2979,15 @@ function RouteBGameChatHud({
                 <div
                   className="grid gap-2 text-xs text-muted-foreground"
                   data-route-b-game-chat-hud-boundary-proof="true"
+                  data-route-b-game-chat-hud-boundary-proof-copy="advisor"
+                  data-provider-call-attempted={String(snapshot.session.provider.callAttempted)}
+                  data-ai-usage-log-written={String(snapshot.session.provider.usageLogWritten)}
+                  data-writes-confirmed-crm-fact="false"
                 >
                   <ContextLine label="角色回覆" value={snapshot.session.provider.callsEnabled ? "已開啟" : "保護中"} />
-                  <ContextLine label="AI 呼叫嘗試" value={String(snapshot.session.provider.callAttempted)} />
-                  <ContextLine label="回覆紀錄" value={String(snapshot.session.provider.usageLogWritten)} />
-                  <ContextLine label="寫入 CRM 事實" value="false" />
+                  <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(snapshot.session.provider.callAttempted)} />
+                  <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(snapshot.session.provider.usageLogWritten)} />
+                  <ContextLine label="寫入 CRM 事實" value="不寫入" />
                 </div>
               </div>
             </PopoverContent>
@@ -3319,9 +3330,14 @@ function RouteBAdvisorComposerSettingsPopover({
             data-route-b-advisor-state-note-card-free="true"
           />
 
-          <div className="grid gap-2 text-[11px] text-muted-foreground">
-            <ContextLine label="需顧問確認" value="true" />
-            <ContextLine label="寫入 CRM 事實" value="false" />
+          <div
+            className="grid gap-2 text-[11px] text-muted-foreground"
+            data-route-b-advisor-settings-boundary-copy="advisor"
+            data-requires-confirmation="true"
+            data-writes-confirmed-crm-fact="false"
+          >
+            <ContextLine label="需顧問確認" value="需要" />
+            <ContextLine label="寫入 CRM 事實" value="不寫入" />
           </div>
         </div>
       </PopoverContent>
@@ -3581,9 +3597,15 @@ function RouteBCommentComposerSettingsPopover({
             />
           </div>
 
-          <div className="grid gap-2 text-[11px] text-muted-foreground" data-route-b-comment-settings-boundary="true">
-            <ContextLine label="需顧問確認" value="true" />
-            <ContextLine label="寫入 CRM 事實" value="false" />
+          <div
+            className="grid gap-2 text-[11px] text-muted-foreground"
+            data-route-b-comment-settings-boundary="true"
+            data-route-b-comment-settings-boundary-copy="advisor"
+            data-requires-confirmation="true"
+            data-writes-confirmed-crm-fact="false"
+          >
+            <ContextLine label="需顧問確認" value="需要" />
+            <ContextLine label="寫入 CRM 事實" value="不寫入" />
           </div>
         </div>
       </PopoverContent>
@@ -3614,12 +3636,19 @@ function RouteBCommentModeBoundaryPopover() {
         data-route-b-comment-provider-guard-popover="true"
         style={{ backgroundColor: "var(--popover)", opacity: 1 }}
       >
-        <div className="grid gap-2 text-[11px] text-muted-foreground">
+        <div
+          className="grid gap-2 text-[11px] text-muted-foreground"
+          data-route-b-comment-provider-guard-boundary-copy="advisor"
+          data-provider-call-attempted="false"
+          data-ai-usage-log-written="false"
+          data-requires-confirmation="true"
+          data-writes-confirmed-crm-fact="false"
+        >
           <p className="text-sm font-semibold text-ink">注記邊界</p>
-          <ContextLine label="AI 呼叫嘗試" value="false" />
-          <ContextLine label="回覆紀錄" value="false" />
-          <ContextLine label="需顧問確認" value="true" />
-          <ContextLine label="寫入 CRM 事實" value="false" />
+          <ContextLine label="AI 呼叫嘗試" value="未嘗試" />
+          <ContextLine label="回覆紀錄" value="未寫入" />
+          <ContextLine label="需顧問確認" value="需要" />
+          <ContextLine label="寫入 CRM 事實" value="不寫入" />
         </div>
       </PopoverContent>
     </Popover>
@@ -5596,11 +5625,18 @@ function RouteBTurnBubble({ snapshot, turn }: { snapshot: RouteBSessionSnapshot;
                   data-route-b-comment-boundary-popover-content="true"
                   style={{ backgroundColor: "var(--popover)", opacity: 1 }}
                 >
-                  <div className="grid gap-2 text-[11px] text-muted-foreground">
-                    <ContextLine label="AI 呼叫嘗試" value="false" />
-                    <ContextLine label="回覆紀錄" value="false" />
-                    <ContextLine label="需顧問確認" value="true" />
-                    <ContextLine label="寫入 CRM 事實" value="false" />
+                  <div
+                    className="grid gap-2 text-[11px] text-muted-foreground"
+                    data-route-b-comment-boundary-copy="advisor"
+                    data-provider-call-attempted="false"
+                    data-ai-usage-log-written="false"
+                    data-requires-confirmation="true"
+                    data-writes-confirmed-crm-fact="false"
+                  >
+                    <ContextLine label="AI 呼叫嘗試" value="未嘗試" />
+                    <ContextLine label="回覆紀錄" value="未寫入" />
+                    <ContextLine label="需顧問確認" value="需要" />
+                    <ContextLine label="寫入 CRM 事實" value="不寫入" />
                   </div>
                 </PopoverContent>
               </Popover>
@@ -5677,11 +5713,18 @@ function RouteBEmptyLane({ body, title }: { body: string; title: string }) {
             data-route-b-empty-lane-boundary-popover-content="true"
             style={{ backgroundColor: "var(--popover)", opacity: 1 }}
           >
-            <div className="grid gap-2 text-[11px] text-muted-foreground">
-              <ContextLine label="AI 呼叫嘗試" value="false" />
-              <ContextLine label="回覆紀錄" value="false" />
-              <ContextLine label="需顧問確認" value="true" />
-              <ContextLine label="寫入 CRM 事實" value="false" />
+            <div
+              className="grid gap-2 text-[11px] text-muted-foreground"
+              data-route-b-empty-lane-boundary-copy="advisor"
+              data-provider-call-attempted="false"
+              data-ai-usage-log-written="false"
+              data-requires-confirmation="true"
+              data-writes-confirmed-crm-fact="false"
+            >
+              <ContextLine label="AI 呼叫嘗試" value="未嘗試" />
+              <ContextLine label="回覆紀錄" value="未寫入" />
+              <ContextLine label="需顧問確認" value="需要" />
+              <ContextLine label="寫入 CRM 事實" value="不寫入" />
             </div>
           </PopoverContent>
         </Popover>

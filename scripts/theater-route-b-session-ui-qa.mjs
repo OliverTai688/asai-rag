@@ -237,11 +237,17 @@ async function assertEmptyStageViewport(browser, viewportName, viewport) {
     const emptyBoundary = page.locator('[data-route-b-empty-lane-boundary-popover-content="true"]');
     await emptyBoundary.waitFor({ state: "visible", timeout: 10000 });
     const emptyBoundaryText = await emptyBoundary.innerText({ timeout: 10000 });
+    const emptyBoundaryFields = emptyBoundary.locator('[data-route-b-empty-lane-boundary-copy="advisor"]');
     push(
-      /AI 呼叫嘗試\s+false/.test(emptyBoundaryText) &&
-        /回覆紀錄\s+false/.test(emptyBoundaryText) &&
-        /寫入 CRM 事實\s+false/.test(emptyBoundaryText) &&
-        !/providerCallAttempted|usageLogWritten|writesConfirmedCrmFact/.test(emptyBoundaryText),
+      metricLineValue(emptyBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
+        metricLineValue(emptyBoundaryText, "回覆紀錄") === "未寫入" &&
+        metricLineValue(emptyBoundaryText, "需顧問確認") === "需要" &&
+        metricLineValue(emptyBoundaryText, "寫入 CRM 事實") === "不寫入" &&
+        !/\b(?:true|false)\b|providerCallAttempted|usageLogWritten|writesConfirmedCrmFact/.test(emptyBoundaryText) &&
+        (await emptyBoundaryFields.getAttribute("data-provider-call-attempted")) === "false" &&
+        (await emptyBoundaryFields.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await emptyBoundaryFields.getAttribute("data-requires-confirmation")) === "true" &&
+        (await emptyBoundaryFields.getAttribute("data-writes-confirmed-crm-fact")) === "false",
       `${viewportName} empty group lane boundary proves no provider and no confirmed CRM write`,
     );
     await page.keyboard.press("Escape");
@@ -367,6 +373,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const gameChatHudProofText = await gameChatHudProofPopover
       .locator('[data-route-b-game-chat-hud-boundary-proof="true"]')
       .innerText({ timeout: 10000 });
+    const gameChatHudProofFields = gameChatHudProofPopover.locator('[data-route-b-game-chat-hud-boundary-proof="true"]');
     push(
       (await gameChatHudProofPopover.getAttribute("data-route-b-game-chat-hud-boundary-proof-popover-card-free")) ===
         "true" &&
@@ -386,11 +393,19 @@ async function assertStageViewport(browser, viewportName, viewport) {
         gameChatHudProofText.includes(label),
       ) &&
         metricLineValue(gameChatHudProofText, "角色回覆") === "保護中" &&
-        metricLineValue(gameChatHudProofText, "AI 呼叫嘗試") === "false" &&
-        metricLineValue(gameChatHudProofText, "回覆紀錄") === "false" &&
-        metricLineValue(gameChatHudProofText, "寫入 CRM 事實") === "false",
-      `${viewportName} game chat HUD boundary proof popover preserves no-provider fields`,
+        metricLineValue(gameChatHudProofText, "AI 呼叫嘗試") === "未嘗試" &&
+        metricLineValue(gameChatHudProofText, "回覆紀錄") === "未寫入" &&
+        metricLineValue(gameChatHudProofText, "寫入 CRM 事實") === "不寫入" &&
+        !/\b(?:true|false)\b/.test(gameChatHudProofText),
+      `${viewportName} game chat HUD boundary proof popover uses advisor-facing no-provider copy`,
       gameChatHudProofText,
+    );
+    push(
+      (await gameChatHudProofFields.getAttribute("data-route-b-game-chat-hud-boundary-proof-copy")) === "advisor" &&
+        (await gameChatHudProofFields.getAttribute("data-provider-call-attempted")) === "false" &&
+        (await gameChatHudProofFields.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await gameChatHudProofFields.getAttribute("data-writes-confirmed-crm-fact")) === "false",
+      `${viewportName} game chat HUD boundary proof keeps raw values in hidden data markers`,
     );
     push(
       (await gameChatHudProofPopover.locator('[data-slot="badge"], [class*="rounded-lg"][class*="border"], [data-slot="card"]').count()) ===
@@ -661,10 +676,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const observeInfoPopover = page.locator('[data-route-b-observe-info-popover="true"]');
     await observeInfoPopover.waitFor({ state: "visible", timeout: 10000 });
     const observeInfoText = await observeInfoPopover.innerText({ timeout: 10000 });
+    const observeInfoFields = observeInfoPopover.locator('[data-route-b-observe-boundary-rail="true"]');
     push(
-      /AI 呼叫嘗試\s+false/.test(observeInfoText) &&
-        /回覆紀錄\s+false/.test(observeInfoText) &&
-        /寫入 CRM 事實\s+false/.test(observeInfoText),
+      metricLineValue(observeInfoText, "AI 呼叫嘗試") === "未嘗試" &&
+        metricLineValue(observeInfoText, "回覆紀錄") === "未寫入" &&
+        metricLineValue(observeInfoText, "寫入 CRM 事實") === "不寫入" &&
+        !/\b(?:true|false)\b/.test(observeInfoText) &&
+        (await observeInfoFields.getAttribute("data-provider-call-attempted")) === "false" &&
+        (await observeInfoFields.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await observeInfoFields.getAttribute("data-writes-confirmed-crm-fact")) === "false",
       `${viewportName} observe strip boundary popover proves no provider and no confirmed CRM write`,
     );
     push(
@@ -3173,6 +3193,16 @@ async function assertStageViewport(browser, viewportName, viewport) {
       (await advisorSettings.locator('select[aria-label="選擇 Route B 狀態更新對象"]').count()) === 0,
       `${viewportName} advisor settings removes state target select chrome`,
     );
+    const advisorSettingsBoundary = advisorSettings.locator('[data-route-b-advisor-settings-boundary-copy="advisor"]');
+    const advisorSettingsBoundaryText = await advisorSettingsBoundary.innerText({ timeout: 10000 });
+    push(
+      metricLineValue(advisorSettingsBoundaryText, "需顧問確認") === "需要" &&
+        metricLineValue(advisorSettingsBoundaryText, "寫入 CRM 事實") === "不寫入" &&
+        !/\b(?:true|false)\b/.test(advisorSettingsBoundaryText) &&
+        (await advisorSettingsBoundary.getAttribute("data-requires-confirmation")) === "true" &&
+        (await advisorSettingsBoundary.getAttribute("data-writes-confirmed-crm-fact")) === "false",
+      `${viewportName} advisor settings boundary keeps advisor copy and raw markers`,
+    );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} composer settings popover has no horizontal overflow`);
     await page.keyboard.press("Escape");
 
@@ -3210,10 +3240,17 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const commentProviderGuard = page.locator('[data-route-b-comment-provider-guard-popover="true"]');
     await commentProviderGuard.waitFor({ state: "visible", timeout: 10000 });
     const commentProviderGuardText = await commentProviderGuard.innerText({ timeout: 10000 });
+    const commentProviderGuardFields = commentProviderGuard.locator('[data-route-b-comment-provider-guard-boundary-copy="advisor"]');
     push(
-      /AI 呼叫嘗試\s+false/.test(commentProviderGuardText) &&
-        /回覆紀錄\s+false/.test(commentProviderGuardText) &&
-        /寫入 CRM 事實\s+false/.test(commentProviderGuardText),
+      metricLineValue(commentProviderGuardText, "AI 呼叫嘗試") === "未嘗試" &&
+        metricLineValue(commentProviderGuardText, "回覆紀錄") === "未寫入" &&
+        metricLineValue(commentProviderGuardText, "需顧問確認") === "需要" &&
+        metricLineValue(commentProviderGuardText, "寫入 CRM 事實") === "不寫入" &&
+        !/\b(?:true|false)\b/.test(commentProviderGuardText) &&
+        (await commentProviderGuardFields.getAttribute("data-provider-call-attempted")) === "false" &&
+        (await commentProviderGuardFields.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await commentProviderGuardFields.getAttribute("data-requires-confirmation")) === "true" &&
+        (await commentProviderGuardFields.getAttribute("data-writes-confirmed-crm-fact")) === "false",
       `${viewportName} comment provider guard proves no provider and no confirmed CRM write`,
     );
     await page.keyboard.press("Escape");
@@ -3288,10 +3325,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const commentSettingsBoundaryText = await commentSettings
       .locator('[data-route-b-comment-settings-boundary="true"]')
       .innerText({ timeout: 10000 });
+    const commentSettingsBoundary = commentSettings.locator('[data-route-b-comment-settings-boundary="true"]');
     push(
-      /需顧問確認\s+true/.test(commentSettingsBoundaryText) &&
-        /寫入 CRM 事實\s+false/.test(commentSettingsBoundaryText) &&
-        !/requiresConfirmation|writesConfirmedCrmFact/.test(commentSettingsBoundaryText),
+      metricLineValue(commentSettingsBoundaryText, "需顧問確認") === "需要" &&
+        metricLineValue(commentSettingsBoundaryText, "寫入 CRM 事實") === "不寫入" &&
+        !/\b(?:true|false)\b|requiresConfirmation|writesConfirmedCrmFact/.test(commentSettingsBoundaryText) &&
+        (await commentSettingsBoundary.getAttribute("data-route-b-comment-settings-boundary-copy")) === "advisor" &&
+        (await commentSettingsBoundary.getAttribute("data-requires-confirmation")) === "true" &&
+        (await commentSettingsBoundary.getAttribute("data-writes-confirmed-crm-fact")) === "false",
       `${viewportName} comment settings boundary uses advisor-facing labels`,
     );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} comment settings popover has no horizontal overflow`);
@@ -3324,11 +3365,17 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const savedBoundaryContent = page.locator('[data-route-b-comment-boundary-popover-content="true"]');
     await savedBoundaryContent.waitFor({ state: "visible", timeout: 10000 });
     const savedBoundaryText = await savedBoundaryContent.innerText({ timeout: 10000 });
+    const savedBoundaryFields = savedBoundaryContent.locator('[data-route-b-comment-boundary-copy="advisor"]');
     push(
-      /AI 呼叫嘗試\s+false/.test(savedBoundaryText) &&
-        /回覆紀錄\s+false/.test(savedBoundaryText) &&
-        /寫入 CRM 事實\s+false/.test(savedBoundaryText) &&
-        !/providerCallAttempted|usageLogWritten|writesConfirmedCrmFact/.test(savedBoundaryText),
+      metricLineValue(savedBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
+        metricLineValue(savedBoundaryText, "回覆紀錄") === "未寫入" &&
+        metricLineValue(savedBoundaryText, "需顧問確認") === "需要" &&
+        metricLineValue(savedBoundaryText, "寫入 CRM 事實") === "不寫入" &&
+        !/\b(?:true|false)\b|providerCallAttempted|usageLogWritten|writesConfirmedCrmFact/.test(savedBoundaryText) &&
+        (await savedBoundaryFields.getAttribute("data-provider-call-attempted")) === "false" &&
+        (await savedBoundaryFields.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await savedBoundaryFields.getAttribute("data-requires-confirmation")) === "true" &&
+        (await savedBoundaryFields.getAttribute("data-writes-confirmed-crm-fact")) === "false",
       `${viewportName} saved comment boundary popover keeps provider and write proof`,
     );
     push(!(await hasElementHorizontalOverflow(savedCommentRow)), `${viewportName} saved comment annotation row has no internal overflow`);
