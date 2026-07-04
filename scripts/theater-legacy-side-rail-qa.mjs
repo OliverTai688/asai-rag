@@ -447,12 +447,41 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     );
     push(
       (await completionStrip.getAttribute("data-theater-legacy-completion-strip-surface")) === "completion-cue" &&
+        (await completionStrip.getAttribute("data-theater-legacy-completion-strip-mode")) === "feedback-anchor" &&
         !completionStripClass.includes("border-y") &&
         !completionStripClass.includes("bg-paper") &&
         !completionStripClass.includes("rounded-lg"),
       `${viewportName} completion state uses the composer shell instead of a nested card`,
     );
-    push(completionStripText.includes("這場演練已完成"), `${viewportName} completion strip keeps finished-state copy`);
+    const completionFeedbackAnchor = completionStrip.locator('[data-theater-legacy-completion-feedback-anchor="true"]');
+    const completionFeedbackAnchorClass = (await completionFeedbackAnchor.getAttribute("class")) ?? "";
+    push(
+      completionStripText.includes("演練完成") &&
+        completionStripText.includes("評分摘要") &&
+        !completionStripText.includes("回到劇場啟動下一場演練"),
+      `${viewportName} completion strip uses compact finished-state copy`,
+    );
+    push(
+      (await completionFeedbackAnchor.count()) === 1 &&
+        (await completionFeedbackAnchor.getAttribute("href")) === "#legacy-theater-feedback" &&
+        (await completionFeedbackAnchor.getAttribute("aria-label")) === "查看評分摘要" &&
+        completionFeedbackAnchorClass.includes("h-10") &&
+        completionFeedbackAnchorClass.includes("w-10") &&
+        completionFeedbackAnchorClass.includes("sm:w-auto"),
+      `${viewportName} completion strip links directly to the feedback rail`,
+    );
+    await completionFeedbackAnchor.click();
+    await page.waitForFunction(
+      () => window.location.hash === "#legacy-theater-feedback" && document.activeElement?.id === "legacy-theater-feedback",
+      null,
+      { timeout: 10000 },
+    );
+    push(
+      (await page.evaluate(() => window.location.hash)) === "#legacy-theater-feedback" &&
+        (await sideRail.evaluate((node) => document.activeElement === node)) &&
+        (await sideRail.isVisible()),
+      `${viewportName} completion feedback anchor scrolls and moves focus to the feedback rail`,
+    );
     push((await page.getByLabel("輸入演練回應").count()) === 0, `${viewportName} completed session hides the reply input`);
     push((await page.locator('[data-theater-legacy-composer-send="true"]').count()) === 0, `${viewportName} completed session hides the send control`);
     push((await page.locator('[data-theater-legacy-score-action="true"]').count()) === 0, `${viewportName} completed session hides the score action`);
@@ -463,6 +492,7 @@ async function assertLegacySideRail(browser, viewportName, viewport, isMobile = 
     await page.keyboard.press("Escape");
     await headerMetaPopover.waitFor({ state: "hidden", timeout: 10000 });
     await clearActiveElement(page);
+    push((await sideRail.getAttribute("id")) === "legacy-theater-feedback", `${viewportName} side rail exposes the completion feedback anchor target`);
     push(readyText.includes("評分摘要") && readyText.includes("8"), `${viewportName} side rail renders score summary`);
     for (const label of ["同理心", "提問力", "清晰度", "異議處理", "締結感"]) {
       push(readyText.includes(label), `${viewportName} side rail keeps score row ${label}`);
@@ -587,6 +617,9 @@ function assertLegacySourceGuards() {
   );
   push(
     sideRailBlock.includes('data-theater-legacy-side-rail-layout="single-surface"') &&
+      sideRailBlock.includes('id="legacy-theater-feedback"') &&
+      sideRailBlock.includes("tabIndex={-1}") &&
+      sideRailBlock.includes("scroll-mt-6") &&
       sideRailBlock.includes('data-theater-legacy-side-rail-command-strip="true"') &&
       sideRailBlock.includes('data-theater-legacy-side-rail-context-trigger="true"') &&
       sideRailBlock.includes('data-theater-legacy-side-rail-context-popover-card-free="true"') &&
@@ -644,12 +677,21 @@ function assertLegacySourceGuards() {
       composerBlock.includes('data-theater-legacy-composer-dock-surface="command-row"') &&
       composerBlock.includes('data-theater-legacy-composer-input-surface="writing-line"') &&
       composerBlock.includes('data-theater-legacy-completion-strip-surface="completion-cue"') &&
+      composerBlock.includes('data-theater-legacy-completion-strip-mode="feedback-anchor"') &&
+      composerBlock.includes('data-theater-legacy-completion-feedback-anchor="true"') &&
+      composerBlock.includes('href="#legacy-theater-feedback"') &&
+      composerBlock.includes("onClick={handleCompletionFeedbackAnchorClick}") &&
+      composerBlock.includes("<TooltipContent>查看評分摘要</TooltipContent>") &&
+      pageSource.includes("function TheaterSimulationContent") &&
+      pageSource.includes("const handleCompletionFeedbackAnchorClick") &&
+      pageSource.includes("target.focus({ preventScroll: true })") &&
       composerBlock.includes("border-hairline") &&
       composerBlock.includes("focus-visible:ring-2") &&
       !composerBlock.includes("<Textarea") &&
       !composerBlock.includes("dark:bg-input") &&
       !composerBlock.includes("border-transparent") &&
       !composerBlock.includes("focus-visible:ring-0") &&
+      !composerBlock.includes("回到劇場啟動下一場演練") &&
       !composerBlock.includes("border-y border-hairline bg-paper py-2") &&
       !composerBlock.includes("border-y border-hairline bg-background py-3") &&
       !composerBlock.includes("rounded-lg") &&

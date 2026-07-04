@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -361,6 +361,18 @@ function TheaterSimulationContent() {
     }
   };
 
+  const handleCompletionFeedbackAnchorClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+
+    const target = document.getElementById("legacy-theater-feedback");
+    if (!target) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ block: "start", behavior: prefersReducedMotion ? "auto" : "smooth" });
+    target.focus({ preventScroll: true });
+    window.history.replaceState(null, "", "#legacy-theater-feedback");
+  };
+
   const handleEndSimulation = async () => {
     setIsLoadingScore(true);
     try {
@@ -520,15 +532,38 @@ function TheaterSimulationContent() {
               </div>
             ) : (
               <div
-                className="mx-auto flex max-w-3xl items-start gap-3 py-3 text-sm leading-6 text-muted-foreground"
+                className="mx-auto flex max-w-3xl items-center justify-between gap-3 py-2 text-sm leading-6 text-muted-foreground"
                 data-theater-legacy-completion-strip="true"
                 data-theater-legacy-completion-strip-card-free="true"
                 data-theater-legacy-completion-strip-surface="completion-cue"
+                data-theater-legacy-completion-strip-mode="feedback-anchor"
               >
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground">
-                  <Trophy className="h-4 w-4" />
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground">
+                    <Trophy className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-ink">演練完成</span>
+                    <span className="block truncate text-xs text-muted-foreground sm:text-sm">評分摘要已在回饋區更新</span>
+                  </span>
                 </span>
-                <span>這場演練已完成。你可以在右側查看評分摘要，或回到劇場啟動下一場演練。</span>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <a
+                        href="#legacy-theater-feedback"
+                        onClick={handleCompletionFeedbackAnchorClick}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full border border-hairline text-xs font-semibold text-ink transition hover:border-ring hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:px-3"
+                        aria-label="查看評分摘要"
+                        data-theater-legacy-completion-feedback-anchor="true"
+                      />
+                    }
+                  >
+                    <Trophy className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">查看評分</span>
+                  </TooltipTrigger>
+                  <TooltipContent>查看評分摘要</TooltipContent>
+                </Tooltip>
               </div>
             )}
           </form>
@@ -6413,7 +6448,10 @@ function LegacySessionSideRail({
 
   return (
     <section
-      className="border-y border-hairline bg-paper/50"
+      id="legacy-theater-feedback"
+      className="scroll-mt-6 border-y border-hairline bg-paper/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      tabIndex={-1}
+      aria-label={score ? "評分摘要" : "評分回饋"}
       data-theater-legacy-side-rail="true"
       data-theater-legacy-side-rail-card-free="true"
       data-theater-legacy-side-rail-layout="single-surface"
