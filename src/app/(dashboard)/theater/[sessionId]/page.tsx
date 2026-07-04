@@ -85,6 +85,7 @@ type RouteBFeedbackReviewStatus = "idle" | "loading" | "ready" | "empty" | "erro
 type RouteBComplianceReviewIntakeStatus = "idle" | "loading" | "ready" | "empty" | "error";
 type RouteBProviderCandidateStatus = "idle" | "generating" | "ready" | "error";
 type RouteBStageMode = "CONVERSE" | "OBSERVE" | "COMMENT";
+type RouteBStageView = "CHAT" | "MAP";
 type RouteBSourceEvidenceMode = "meeting" | "family" | "edge";
 type RouteBReviewMode = "feedback" | "compliance";
 type RouteBFeedbackBrowserMode = "overview" | "perspectives" | "redLines";
@@ -559,6 +560,7 @@ function RouteBSessionStage({
 }) {
   const focusCharacter = snapshot.characters.find((character) => character.isFocus) ?? snapshot.characters[0];
   const [stageMode, setStageMode] = useState<RouteBStageMode>("CONVERSE");
+  const [activeStageView, setActiveStageView] = useState<RouteBStageView>("CHAT");
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const [privateFocusCharacterId, setPrivateFocusCharacterId] = useState<string | null>(null);
   const [stageLane, setStageLane] = useState<"GROUP" | "PRIVATE">("GROUP");
@@ -599,6 +601,7 @@ function RouteBSessionStage({
   const provider = snapshot.session.provider;
   const handlePrivateFocus = (routeBCharacterId: string) => {
     setPrivateFocusCharacterId(routeBCharacterId);
+    setActiveStageView("CHAT");
     setStageLane("PRIVATE");
     setComposerVisibilityScope("PRIVATE");
     setComposerAddresseeRouteBCharacterId(routeBCharacterId);
@@ -982,38 +985,81 @@ function RouteBSessionStage({
       </header>
 
       <main
-        className="grid min-h-[calc(100vh-220px)] flex-1 overflow-hidden border-y border-hairline bg-background xl:grid-cols-[minmax(0,0.95fr)_minmax(420px,1.05fr)]"
+        className="flex min-h-[calc(100vh-220px)] flex-1 flex-col overflow-hidden border-y border-hairline bg-background"
         data-route-b-stage-workspace="single-surface"
         data-route-b-stage-workspace-card-free="true"
         data-route-b-stage-workspace-surface="stage-band"
+        data-route-b-stage-experience="single-tabs"
+        data-route-b-stage-experience-active={activeStageView.toLowerCase()}
       >
-        <section className="flex min-h-[520px] flex-col border-b border-hairline xl:border-b-0 xl:border-r">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-4 py-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Relationship Stage Map
-              </p>
-              <h2 className="mt-1 text-lg font-semibold tracking-tight text-ink">客戶關係舞台</h2>
-            </div>
-            <div className="flex items-center gap-1.5" aria-label="舞台工具列">
-              <RouteBCharacterPopover snapshot={snapshot} />
-              <RouteBRelationshipEvidencePopover relationships={relationships} />
-              <RouteBProviderProofPopover provider={provider} snapshot={snapshot} />
-              <RouteBIconButton
-                icon={<SlidersHorizontal className="h-4 w-4" />}
-                label="進階"
-                onClick={() => setIsAdvancedOpen(true)}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3"
+          data-route-b-stage-experience-header="true"
+          data-route-b-stage-experience-header-card-free="true"
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <div
+              className="inline-flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+              role="tablist"
+              aria-label="劇場工作區"
+              data-route-b-stage-view-tabs="true"
+              data-route-b-stage-view-tabs-card-free="true"
+              data-route-b-stage-view-tabs-surface="icon-rail"
+            >
+              <RouteBStageViewButton
+                active={activeStageView === "CHAT"}
+                icon={<MessageSquare className="h-4 w-4" />}
+                label="聊天舞台"
+                onClick={() => setActiveStageView("CHAT")}
+                tabId="chat"
+              />
+              <RouteBStageViewButton
+                active={activeStageView === "MAP"}
+                icon={<Users className="h-4 w-4" />}
+                label="關係圖"
+                onClick={() => setActiveStageView("MAP")}
+                tabId="map"
               />
             </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                {activeStageView === "MAP" ? "Relationship Stage Map" : "Theater Chat"}
+              </p>
+              <h2 className="mt-1 text-lg font-semibold tracking-tight text-ink">
+                {activeStageView === "MAP" ? "客戶關係舞台" : "劇場聊天室"}
+              </h2>
+            </div>
           </div>
-          <RouteBRelationshipStageMap
-            snapshot={snapshot}
-            privateFocusCharacterId={privateFocusCharacterId}
-            onPrivateFocus={handlePrivateFocus}
-          />
-        </section>
+          <div className="flex items-center gap-1.5" aria-label="舞台工具列">
+            <RouteBCharacterPopover snapshot={snapshot} />
+            <RouteBRelationshipEvidencePopover relationships={relationships} />
+            <RouteBProviderProofPopover provider={provider} snapshot={snapshot} />
+            <RouteBIconButton
+              icon={<SlidersHorizontal className="h-4 w-4" />}
+              label="進階"
+              onClick={() => setIsAdvancedOpen(true)}
+            />
+          </div>
+        </div>
 
-        <section className="flex min-h-[640px] flex-col overflow-hidden">
+        {activeStageView === "MAP" ? (
+          <section
+            className="min-h-0 flex-1 overflow-y-auto"
+            data-route-b-stage-experience-panel="map"
+            data-route-b-stage-map-panel="true"
+          >
+            <RouteBRelationshipStageMap
+              snapshot={snapshot}
+              privateFocusCharacterId={privateFocusCharacterId}
+              onPrivateFocus={handlePrivateFocus}
+            />
+          </section>
+        ) : (
+          <section
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            data-route-b-stage-experience-panel="chat"
+            data-route-b-stage-chat-panel="true"
+          >
             <div
               className="flex min-h-0 flex-1 flex-col"
               data-route-b-stage-lane-browser="true"
@@ -1246,6 +1292,7 @@ function RouteBSessionStage({
               </div>
             </div>
           </section>
+        )}
       </main>
 
       <Sheet open={isAdvancedOpen} onOpenChange={setIsAdvancedOpen}>
@@ -2431,6 +2478,41 @@ function RouteBIconButton({
         aria-label={label}
         className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onClick={onClick}
+        type="button"
+      >
+        {icon}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function RouteBStageViewButton({
+  active,
+  icon,
+  label,
+  onClick,
+  tabId,
+}: {
+  active: boolean;
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+  tabId: "chat" | "map";
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        aria-label={label}
+        aria-selected={active}
+        className={cn(
+          "inline-flex h-9 w-9 items-center justify-center border-r border-hairline transition-colors last:border-r-0 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          active ? "bg-ink text-paper" : "text-muted-foreground hover:bg-muted/40 hover:text-ink",
+        )}
+        data-route-b-stage-view-tab={tabId}
+        data-route-b-stage-view-tab-active={String(active)}
+        onClick={onClick}
+        role="tab"
         type="button"
       >
         {icon}

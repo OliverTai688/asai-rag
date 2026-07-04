@@ -293,11 +293,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
         ?.getAttribute("data-route-b-stage-header-provider");
       return {
         hasStageMode: text.includes("舞台模式"),
-        hasRelationshipStageMap: text.includes("客戶關係舞台") && /relationship\s+stage\s+map/i.test(text),
+        hasStageViewTabs: Boolean(document.querySelector('[data-route-b-stage-view-tabs="true"]')),
+        hasChatViewActive:
+          document.querySelector('[data-route-b-stage-workspace="single-surface"]')?.getAttribute("data-route-b-stage-experience-active") ===
+          "chat",
+        hasMapTab: Boolean(document.querySelector('[data-route-b-stage-view-tab="map"]')),
+        hasChatPanel: Boolean(document.querySelector('[data-route-b-stage-experience-panel="chat"]')),
         hasGroupLane: document.querySelector('[data-route-b-stage-lane-browser="true"]')?.getAttribute("data-route-b-stage-lane") === "group",
         hasPrivateLane: Boolean(document.querySelector('[data-route-b-stage-lane-tabs="true"] [aria-label="私聊"]')),
-        hasFocusCharacter: text.includes("林先生"),
-        hasDecisionMaker: text.includes("林太太"),
         hasProviderGuard: stageHeaderProvider === "guarded-disabled",
         hidesRawProviderGuard: !text.includes("guarded-disabled"),
         hasHorizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
@@ -305,16 +308,21 @@ async function assertStageViewport(browser, viewportName, viewport) {
     });
 
     push(checksFromDom.hasStageMode, `${viewportName} stage renders stage mode label`);
-    push(checksFromDom.hasRelationshipStageMap, `${viewportName} stage renders relationship stage map`);
+    push(
+      checksFromDom.hasStageViewTabs && checksFromDom.hasMapTab && checksFromDom.hasChatPanel,
+      `${viewportName} stage exposes chat/map experience tabs`,
+    );
+    push(checksFromDom.hasChatViewActive, `${viewportName} stage starts in chat experience`);
     push(checksFromDom.hasGroupLane, `${viewportName} stage lane switcher defaults to group`);
     push(checksFromDom.hasPrivateLane, `${viewportName} stage lane switcher exposes private icon`);
-    push(checksFromDom.hasFocusCharacter && checksFromDom.hasDecisionMaker, `${viewportName} stage renders focus and decision-maker characters`);
     push(checksFromDom.hasProviderGuard, `${viewportName} stage keeps guarded-disabled provider proof in data marker`);
     push(checksFromDom.hidesRawProviderGuard, `${viewportName} stage hides raw guarded-disabled provider state in default view`);
     push(!checksFromDom.hasHorizontalOverflow, `${viewportName} stage has no horizontal overflow`);
     await assertRouteBStageHeaderRail(page, viewportName);
     await assertStageWorkspaceSurface(page, viewportName);
+    await openStageView(page, "map");
     await assertRelationshipStageMapSurface(page, viewportName);
+    await openStageView(page, "chat");
     const gameChatHud = page.locator('[data-route-b-game-chat-hud="true"]');
     await gameChatHud.waitFor({ state: "visible", timeout: 10000 });
     const gameChatHudClass = (await gameChatHud.getAttribute("class")) ?? "";
@@ -3352,7 +3360,16 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(200);
 
-    await page.getByRole("button", { name: /與 林太太 私聊/ }).click();
+    await openStageView(page, "map");
+    const mapStageGraph = page.locator('[data-route-b-stage-graph="relationship-map"]');
+    const decisionMakerPrivateTarget = await firstVisibleLocator(
+      mapStageGraph.locator('[data-route-b-private-chat-target="character_spouse"]'),
+    );
+    push(Boolean(decisionMakerPrivateTarget), `${viewportName} stage-map exposes decision-maker private target`);
+    if (decisionMakerPrivateTarget) {
+      await decisionMakerPrivateTarget.click();
+    }
+    await page.locator('[data-route-b-stage-experience-panel="chat"]').waitFor({ state: "visible", timeout: 10000 });
     push(
       (await stageLaneBrowser.getAttribute("data-route-b-stage-lane")) === "private",
       `${viewportName} stage-map character click opens private lane browser`,
@@ -3942,6 +3959,23 @@ async function assertRelationshipStageMapSurface(page, viewportName) {
   }
 }
 
+async function openStageView(page, view) {
+  const workspace = page.locator('[data-route-b-stage-workspace="single-surface"]');
+  await workspace.waitFor({ state: "visible", timeout: 10000 });
+  if ((await workspace.getAttribute("data-route-b-stage-experience-active")) === view) return;
+
+  const tab = page.locator(`[data-route-b-stage-view-tab="${view}"]`);
+  push((await tab.count()) === 1, `stage experience exposes ${view} tab`);
+  await tab.click();
+  await page
+    .locator(`[data-route-b-stage-experience-panel="${view}"]`)
+    .waitFor({ state: "visible", timeout: 10000 });
+  push(
+    (await workspace.getAttribute("data-route-b-stage-experience-active")) === view,
+    `stage experience switches to ${view}`,
+  );
+}
+
 function metricLineValue(text, label) {
   const lines = text
     .split(/\n+/)
@@ -3955,17 +3989,26 @@ async function assertStageWorkspaceSurface(page, viewportName) {
   const stageWorkspace = page.locator('[data-route-b-stage-workspace="single-surface"]');
   await stageWorkspace.waitFor({ state: "visible", timeout: 10000 });
   const workspaceClass = await stageWorkspace.getAttribute("class");
+  const stageViewTabs = stageWorkspace.locator('[data-route-b-stage-view-tabs="true"]');
+  const activePanels = stageWorkspace.locator('[data-route-b-stage-experience-panel]');
   push((await stageWorkspace.count()) === 1, `${viewportName} stage workspace renders one shell`);
   push(
     (await stageWorkspace.getAttribute("data-route-b-stage-workspace-card-free")) === "true" &&
-      (await stageWorkspace.getAttribute("data-route-b-stage-workspace-surface")) === "stage-band",
-    `${viewportName} stage workspace declares card-free surface`,
+      (await stageWorkspace.getAttribute("data-route-b-stage-workspace-surface")) === "stage-band" &&
+      (await stageWorkspace.getAttribute("data-route-b-stage-experience")) === "single-tabs",
+    `${viewportName} stage workspace declares card-free single-tab surface`,
   );
   push(
-    (await stageWorkspace.evaluate((node) =>
-      Array.from(node.children).filter((child) => child.tagName === "SECTION").length,
-    )) === 2,
-    `${viewportName} stage workspace keeps two direct experience regions`,
+    (await stageViewTabs.count()) === 1 &&
+      (await stageViewTabs.getAttribute("data-route-b-stage-view-tabs-card-free")) === "true" &&
+      (await stageViewTabs.getAttribute("data-route-b-stage-view-tabs-surface")) === "icon-rail" &&
+      (await stageViewTabs.locator("[data-route-b-stage-view-tab]").count()) === 2,
+    `${viewportName} stage workspace uses one chat/map icon tab rail`,
+  );
+  push(
+    (await activePanels.count()) === 1 &&
+      ["chat", "map"].includes((await activePanels.getAttribute("data-route-b-stage-experience-panel")) ?? ""),
+    `${viewportName} stage workspace renders one active experience panel`,
   );
   push(
     (await stageWorkspace.locator('[data-slot="card"]').count()) === 0,
