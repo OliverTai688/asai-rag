@@ -4286,6 +4286,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
         metricLineValue(commentProviderGuardText, "回覆紀錄") === "未寫入" &&
         metricLineValue(commentProviderGuardText, "需顧問確認") === "需要" &&
         metricLineValue(commentProviderGuardText, "寫入 CRM 事實") === "不寫入" &&
+        commentProviderGuardText.includes("注記模式只保存情境與待確認狀態") &&
+        commentProviderGuardText.includes("不觸發外部 AI") &&
+        commentProviderGuardText.includes("不寫 CRM 確認事實") &&
         !/\b(?:true|false)\b/.test(commentProviderGuardText) &&
         (await commentProviderGuardFields.getAttribute("data-route-b-comment-provider-guard-fields")) === "popover" &&
         (await commentProviderGuardFields.getAttribute("data-provider-call-attempted")) === "false" &&
@@ -4353,21 +4356,26 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(await commentSettings.isVisible(), `${viewportName} comment settings opens scoped controls popover`);
     push(
       commentSettingsText.includes("注記設定") &&
-        commentSettingsText.includes("注記模式只保存情境與待確認狀態") &&
+        !commentSettingsText.includes("注記模式只保存情境與待確認狀態") &&
+        !commentSettingsText.includes("不觸發外部 AI") &&
+        !commentSettingsText.includes("不寫 CRM 確認事實") &&
         commentSettingsTitleLineCount === 1 &&
         !commentSettingsText.includes("注記設定\n注記設定") &&
         !/Comment Settings|Comment mode|Route B comment/i.test(commentSettingsText),
-      `${viewportName} comment settings uses advisor-facing labels`,
+      `${viewportName} comment settings keeps boundary copy in provider popover only`,
       commentSettingsText,
     );
     push(
       (await commentSettingsHeader.count()) === 1 &&
         (await commentSettingsHeader.getAttribute("data-route-b-comment-settings-header-card-free")) === "true" &&
+        (await commentSettingsHeader.getAttribute("data-route-b-comment-settings-boundary-copy")) === "provider-popover" &&
         commentSettingsHeaderClass.includes("border-y") &&
         commentSettingsHeaderClass.includes("bg-background") &&
         !/rounded-(?:md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(commentSettingsHeaderClass) &&
         commentSettingsHeaderText.includes("注記設定") &&
-        commentSettingsHeaderText.includes("注記模式只保存情境與待確認狀態") &&
+        !commentSettingsHeaderText.includes("注記模式只保存情境與待確認狀態") &&
+        !commentSettingsHeaderText.includes("不觸發外部 AI") &&
+        !commentSettingsHeaderText.includes("不寫 CRM 確認事實") &&
         (await commentSettings.locator("p").filter({ hasText: /^注記設定$/ }).count()) === 0 &&
         !(await hasElementHorizontalOverflow(commentSettingsHeader)),
       `${viewportName} comment settings header is one compact summary rail`,

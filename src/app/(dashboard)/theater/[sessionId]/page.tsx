@@ -4100,11 +4100,10 @@ function RouteBCommentComposerSettingsPopover({
             className="border-y border-hairline bg-background py-2"
             data-route-b-comment-settings-header="compact-rail"
             data-route-b-comment-settings-header-card-free="true"
+            data-route-b-comment-settings-boundary-copy="provider-popover"
+            aria-label="注記設定，邊界證明已收進注記邊界圖示"
           >
             <h3 className="text-sm font-semibold text-ink">注記設定</h3>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              注記模式只保存情境與待確認狀態，不觸發外部 AI、不寫 CRM 確認事實。
-            </p>
           </div>
 
           <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
@@ -4215,6 +4214,9 @@ function RouteBCommentModeBoundaryPopover() {
               情境注記・不呼叫 AI・不寫 CRM
             </p>
           </div>
+          <p className="text-xs leading-5 text-muted-foreground">
+            注記模式只保存情境與待確認狀態，不觸發外部 AI、不寫 CRM 確認事實。
+          </p>
           <ContextLine label="AI 呼叫嘗試" value="未嘗試" />
           <ContextLine label="回覆紀錄" value="未寫入" />
           <ContextLine label="需顧問確認" value="需要" />
