@@ -41,6 +41,7 @@ import {
 
 const ROUTE_B_CREATE_SESSION_TRANSACTION_OPTIONS = { timeout: 60_000 };
 const ROUTE_B_APPEND_TURN_TRANSACTION_OPTIONS = { timeout: 60_000 };
+const ROUTE_B_FEEDBACK_REVIEW_TRANSACTION_OPTIONS = { timeout: 60_000 };
 
 export type RouteBSensitivityApproval = {
   reason: string;
@@ -315,41 +316,44 @@ export async function createRouteBFeedbackReviewForMember(
   sessionId: string,
   input: RouteBFeedbackReviewInput,
 ): Promise<CreateRouteBFeedbackReviewResult> {
-  const data = await prisma.$transaction(async (tx): Promise<CreateRouteBFeedbackReviewResult> => {
-    const record = await tx.theaterSession.findFirst({
-      where: {
-        id: sessionId,
-        organizationId: session.organization.id,
-        ownerId: session.user.id,
-        routeBEnabled: true,
-      },
-      include: routeBSessionInclude,
-    });
+  const data = await prisma.$transaction(
+    async (tx): Promise<CreateRouteBFeedbackReviewResult> => {
+      const record = await tx.theaterSession.findFirst({
+        where: {
+          id: sessionId,
+          organizationId: session.organization.id,
+          ownerId: session.user.id,
+          routeBEnabled: true,
+        },
+        include: routeBSessionInclude,
+      });
 
-    if (!record) {
-      return { status: "NOT_FOUND" };
-    }
+      if (!record) {
+        return { status: "NOT_FOUND" };
+      }
 
-    const feedbackReview = buildTheaterRouteBFeedbackReview({
-      snapshot: toRouteBSessionSnapshot(record),
-      selectedPerspectiveIds: input.selectedPerspectiveIds,
-      notApplicableRedLines: input.notApplicableRedLines,
-    });
-    const sceneState = asRecord(record.sceneState);
+      const feedbackReview = buildTheaterRouteBFeedbackReview({
+        snapshot: toRouteBSessionSnapshot(record),
+        selectedPerspectiveIds: input.selectedPerspectiveIds,
+        notApplicableRedLines: input.notApplicableRedLines,
+      });
+      const sceneState = asRecord(record.sceneState);
 
-    await tx.theaterSession.update({
-      where: { id: sessionId },
-      data: {
-        sceneState: toInputJson({
-          ...sceneState,
-          feedbackReview,
-          writesConfirmedCrmFact: false,
-        }),
-      },
-    });
+      await tx.theaterSession.update({
+        where: { id: sessionId },
+        data: {
+          sceneState: toInputJson({
+            ...sceneState,
+            feedbackReview,
+            writesConfirmedCrmFact: false,
+          }),
+        },
+      });
 
-    return { status: "CREATED", data: feedbackReview };
-  });
+      return { status: "CREATED", data: feedbackReview };
+    },
+    ROUTE_B_FEEDBACK_REVIEW_TRANSACTION_OPTIONS,
+  );
 
   return data;
 }
