@@ -3041,6 +3041,56 @@ async function assertStageViewport(browser, viewportName, viewport) {
           (await redLineBrowser.getAttribute("data-route-b-red-line-browser-card-free")) === "true",
           `${viewportName} red-line browser declares card-free surface`,
         );
+        const redLineHeader = redLineBrowser.locator('[data-route-b-red-line-header="compact-command-rail"]');
+        await redLineHeader.waitFor({ state: "visible", timeout: 10000 });
+        const redLineHeaderClass = (await redLineHeader.getAttribute("class")) ?? "";
+        const redLineHeaderText = await redLineHeader.innerText({ timeout: 10000 });
+        push(
+          (await redLineHeader.getAttribute("data-route-b-red-line-header-card-free")) === "true" &&
+            (await redLineHeader.getAttribute("data-route-b-red-line-header-guidance")) === "popover" &&
+            redLineHeaderClass.includes("border-y") &&
+            redLineHeaderClass.includes("bg-background") &&
+            (await redLineHeader.locator('[data-route-b-red-line-guidance-trigger="true"]').count()) === 1 &&
+            (await redLineHeader.locator('[data-route-b-red-line-toolbar="icon-rail"]').count()) === 1 &&
+            !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(redLineHeaderClass),
+          `${viewportName} red-line browser header compresses guidance and actions into one command rail`,
+          redLineHeaderClass,
+        );
+        push(
+          redLineHeaderText.includes("紅線工作台") &&
+            redLineHeaderText.includes("守門紅線") &&
+            redLineHeaderText.includes("嚴重即時・單條聚焦・顧問處置") &&
+            !redLineHeaderText.includes("沿用系統整理的紅線脈絡"),
+          `${viewportName} red-line browser header keeps only a short summary before popover`,
+          redLineHeaderText,
+        );
+        await redLineHeader.locator('[data-route-b-red-line-guidance-trigger="true"]').click();
+        const redLineGuidancePopover = page.locator('[data-route-b-red-line-guidance-popover="true"]');
+        await redLineGuidancePopover.waitFor({ state: "visible", timeout: 10000 });
+        const redLineGuidancePopoverClass = (await redLineGuidancePopover.getAttribute("class")) ?? "";
+        const redLineGuidanceText = await redLineGuidancePopover.innerText({ timeout: 10000 });
+        push(
+          (await redLineGuidancePopover.getAttribute("data-route-b-red-line-guidance-popover-card-free")) ===
+            "true" &&
+            redLineGuidancePopoverClass.includes("rounded-none") &&
+            redLineGuidancePopoverClass.includes("shadow-none") &&
+            !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(redLineGuidancePopoverClass),
+          `${viewportName} red-line guidance popover is card-free`,
+          redLineGuidancePopoverClass,
+        );
+        push(
+          redLineGuidanceText.includes("沿用系統整理的紅線脈絡顯示嚴重即時項") &&
+            redLineGuidanceText.includes("可標示觀察、佐證、不適用或升級審閱"),
+          `${viewportName} red-line guidance long copy lives inside popover`,
+          redLineGuidanceText,
+        );
+        await clearPointerState(page);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-red-line-guidance-popover-${viewportName}.png`),
+          fullPage: true,
+        });
+        await redLineHeader.locator('[data-route-b-red-line-guidance-trigger="true"]').click();
+        await redLineGuidancePopover.waitFor({ state: "hidden", timeout: 10000 });
         push(
           (await redLineBrowser.locator('[data-route-b-inline-metrics="true"]').count()) === 1,
           `${viewportName} red-line browser uses one inline metric rail`,

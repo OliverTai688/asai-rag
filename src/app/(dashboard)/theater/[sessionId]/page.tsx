@@ -2256,94 +2256,127 @@ function RouteBSevereRedLineWarningPanel({
       data-route-b-red-line-browser-card-free="true"
       data-route-b-red-line-browser-active={selectedWarning?.id ?? "empty"}
     >
-        <div className="flex items-start justify-between gap-3">
+        <div
+          className="flex items-center justify-between gap-3 border-y border-hairline bg-background py-2"
+          data-route-b-red-line-header="compact-command-rail"
+          data-route-b-red-line-header-card-free="true"
+          data-route-b-red-line-header-guidance="popover"
+        >
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               紅線工作台
             </p>
-            <h2 className="mt-1 text-sm font-semibold text-ink">守門紅線</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              沿用系統整理的紅線脈絡顯示嚴重即時項；一次聚焦一條規則，可標示觀察、佐證、不適用或升級審閱。
+            <p className="mt-1 truncate text-sm font-semibold text-ink">守門紅線</p>
+            <p
+              className="mt-1 truncate text-xs leading-5 text-muted-foreground"
+              data-route-b-red-line-header-summary="true"
+            >
+              嚴重即時・單條聚焦・顧問處置
             </p>
           </div>
-          <div
-            className="flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
-            data-route-b-red-line-toolbar="icon-rail"
-            data-route-b-red-line-toolbar-card-free="true"
-          >
-            <Tooltip>
-              <TooltipTrigger
-                type="button"
-                disabled={isBusy}
-                onClick={() => void onRefresh()}
-                aria-label="讀取已保存的紅線處置狀態"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
-                data-route-b-red-line-toolbar-action="read"
-              >
-                {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              </TooltipTrigger>
-              <TooltipContent>讀取狀態</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger
-                type="button"
-                disabled={isBusy}
-                onClick={() => void onSave()}
-                aria-label="保存紅線處置狀態"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
-                data-route-b-red-line-toolbar-action="save"
-              >
-                {status === "saving" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              </TooltipTrigger>
-              <TooltipContent>保存狀態</TooltipContent>
-            </Tooltip>
+          <div className="flex shrink-0 items-center gap-1" data-route-b-red-line-header-actions="icon-rail">
             <Popover>
               <PopoverTrigger
                 type="button"
-                aria-label="紅線工作流邊界證明"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                data-route-b-red-line-boundary-proof-trigger="true"
+                aria-label="守門紅線說明"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-route-b-red-line-guidance-trigger="true"
               >
                 <Info className="h-4 w-4" />
               </PopoverTrigger>
               <PopoverContent
                 align="end"
-                className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
-                data-route-b-red-line-boundary-proof-popover="true"
-                data-route-b-red-line-boundary-proof-popover-card-free="true"
+                className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-red-line-guidance-popover="true"
+                data-route-b-red-line-guidance-popover-card-free="true"
               >
-                <div className="space-y-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      工作流邊界
-                    </p>
-                    <h4 className="mt-1 text-sm font-semibold text-ink">紅線處置邊界</h4>
-                  </div>
-                  <div
-                    className="grid gap-2 text-xs text-muted-foreground"
-                    data-route-b-red-line-boundary-proof="true"
-                    data-route-b-red-line-boundary-workflow-id={actionWorkflow.actionId}
-                    data-route-b-red-line-boundary-persistence={actionWorkflow.persistenceEnvelope.currentPersistence}
-                    data-provider-call-attempted={String(warningPreview.providerBoundary.providerCallAttempted)}
-                    data-ai-usage-log-written={String(warningPreview.providerBoundary.aiUsageLogWritten)}
-                    data-auto-blocks-conversation={String(!warningPreview.displayRules.doNotBlockConversationAutomatically)}
-                    data-creates-formal-finding={String(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)}
-                  >
-                    <ContextLine label="工作流" value="紅線處置流程" />
-                    <ContextLine label="目前保存" value="舞台狀態保存" />
-                    <ContextLine label="已保存筆數" value={String(actionPersistence?.recordCount ?? 0)} />
-                    <ContextLine label="最近更新" value={persistedAt ?? "未讀取"} />
-                    <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(warningPreview.providerBoundary.providerCallAttempted)} />
-                    <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(warningPreview.providerBoundary.aiUsageLogWritten)} />
-                    <ContextLine label="自動阻擋" value={routeBAutoBlockLabel(!warningPreview.displayRules.doNotBlockConversationAutomatically)} />
-                    <ContextLine
-                      label="正式法遵處置"
-                      value={routeBFormalFindingLabel(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)}
-                    />
-                  </div>
-                </div>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Red-line Scope
+                </p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  沿用系統整理的紅線脈絡顯示嚴重即時項；一次聚焦一條規則，可標示觀察、佐證、不適用或升級審閱。
+                </p>
               </PopoverContent>
             </Popover>
+            <div
+              className="flex items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+              data-route-b-red-line-toolbar="icon-rail"
+              data-route-b-red-line-toolbar-card-free="true"
+            >
+              <Tooltip>
+                <TooltipTrigger
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void onRefresh()}
+                  aria-label="讀取已保存的紅線處置狀態"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                  data-route-b-red-line-toolbar-action="read"
+                >
+                  {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                </TooltipTrigger>
+                <TooltipContent>讀取狀態</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void onSave()}
+                  aria-label="保存紅線處置狀態"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                  data-route-b-red-line-toolbar-action="save"
+                >
+                  {status === "saving" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                </TooltipTrigger>
+                <TooltipContent>保存狀態</TooltipContent>
+              </Tooltip>
+              <Popover>
+                <PopoverTrigger
+                  type="button"
+                  aria-label="紅線工作流邊界證明"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-route-b-red-line-boundary-proof-trigger="true"
+                >
+                  <Info className="h-4 w-4" />
+                </PopoverTrigger>
+                <PopoverContent
+                  align="end"
+                  className="max-h-[min(70vh,520px)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                  data-route-b-red-line-boundary-proof-popover="true"
+                  data-route-b-red-line-boundary-proof-popover-card-free="true"
+                >
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        工作流邊界
+                      </p>
+                      <h4 className="mt-1 text-sm font-semibold text-ink">紅線處置邊界</h4>
+                    </div>
+                    <div
+                      className="grid gap-2 text-xs text-muted-foreground"
+                      data-route-b-red-line-boundary-proof="true"
+                      data-route-b-red-line-boundary-workflow-id={actionWorkflow.actionId}
+                      data-route-b-red-line-boundary-persistence={actionWorkflow.persistenceEnvelope.currentPersistence}
+                      data-provider-call-attempted={String(warningPreview.providerBoundary.providerCallAttempted)}
+                      data-ai-usage-log-written={String(warningPreview.providerBoundary.aiUsageLogWritten)}
+                      data-auto-blocks-conversation={String(!warningPreview.displayRules.doNotBlockConversationAutomatically)}
+                      data-creates-formal-finding={String(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)}
+                    >
+                      <ContextLine label="工作流" value="紅線處置流程" />
+                      <ContextLine label="目前保存" value="舞台狀態保存" />
+                      <ContextLine label="已保存筆數" value={String(actionPersistence?.recordCount ?? 0)} />
+                      <ContextLine label="最近更新" value={persistedAt ?? "未讀取"} />
+                      <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(warningPreview.providerBoundary.providerCallAttempted)} />
+                      <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(warningPreview.providerBoundary.aiUsageLogWritten)} />
+                      <ContextLine label="自動阻擋" value={routeBAutoBlockLabel(!warningPreview.displayRules.doNotBlockConversationAutomatically)} />
+                      <ContextLine
+                        label="正式法遵處置"
+                        value={routeBFormalFindingLabel(!warningPreview.displayRules.doNotTreatAsComplianceFindingWithoutEvidence)}
+                      />
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
           </div>
         </div>
 
