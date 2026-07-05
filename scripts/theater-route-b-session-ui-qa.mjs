@@ -1385,12 +1385,50 @@ async function assertStageViewport(browser, viewportName, viewport) {
         Boolean(await advancedDrawer.locator('[data-route-b-advanced-tabs="true"]').count()),
       `${viewportName} advanced sheet opens icon-tab focused panel`,
     );
+    const advancedHeader = advancedDrawer.locator('[data-route-b-advanced-header="compact-rail"]');
+    await advancedHeader.waitFor({ state: "visible", timeout: 10000 });
+    const advancedHeaderClass = (await advancedHeader.getAttribute("class")) ?? "";
+    const advancedHeaderSummary = advancedHeader.locator('[data-route-b-advanced-header-summary="true"]');
+    push(
+      (await advancedHeader.getAttribute("data-route-b-advanced-header-card-free")) === "true" &&
+        advancedHeaderClass.includes("border-b") &&
+        advancedHeaderClass.includes("border-hairline") &&
+        (await advancedHeader.locator('[data-route-b-advanced-info-trigger="true"]').count()) === 1 &&
+        (await advancedHeaderSummary.innerText({ timeout: 10000 })) === "來源・回饋・紅線・脈絡" &&
+        !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(advancedHeaderClass),
+      `${viewportName} advanced sheet header compresses guidance into one card-free rail`,
+      advancedHeaderClass,
+    );
+    await advancedHeader.locator('[data-route-b-advanced-info-trigger="true"]').click();
+    const advancedInfoPopover = page.locator('[data-route-b-advanced-info-popover="true"]');
+    await advancedInfoPopover.waitFor({ state: "visible", timeout: 10000 });
+    const advancedInfoPopoverClass = (await advancedInfoPopover.getAttribute("class")) ?? "";
+    const advancedInfoPopoverText = await advancedInfoPopover.innerText({ timeout: 10000 });
+    push(
+      (await advancedInfoPopover.getAttribute("data-route-b-advanced-info-popover-card-free")) === "true" &&
+        advancedInfoPopoverClass.includes("rounded-none") &&
+        advancedInfoPopoverClass.includes("shadow-none") &&
+        advancedInfoPopoverText.includes("來源證據、五視角回饋、合規紅線與 AI 回覆邊界") &&
+        (await advancedInfoPopover.locator('[data-slot="card"]').count()) === 0 &&
+        !/rounded-(lg|xl|2xl)|shadow-(?!none)|bg-card/.test(advancedInfoPopoverClass),
+      `${viewportName} advanced sheet guidance opens from an info popover`,
+      advancedInfoPopoverClass,
+    );
+    await clearPointerState(page);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-advanced-info-popover-${viewportName}.png`),
+      fullPage: true,
+    });
+    await advancedHeader.locator('[data-route-b-advanced-info-trigger="true"]').click();
+    await advancedInfoPopover.waitFor({ state: "hidden", timeout: 10000 });
     const advancedTabRail = advancedDrawer.locator('[data-route-b-advanced-tab-rail-card-free="true"]');
     await advancedTabRail.waitFor({ state: "visible", timeout: 10000 });
     const advancedTabRailClass = (await advancedTabRail.getAttribute("class")) ?? "";
     push(
       advancedTabRailClass.includes("border-y") &&
         advancedTabRailClass.includes("rounded-none") &&
+        (await advancedTabRail.getAttribute("data-route-b-advanced-tab-rail-surface")) === "icon-only" &&
+        (await advancedTabRail.locator('[data-route-b-advanced-tab-icon-only="true"]').count()) === 4 &&
         !/rounded-lg|shadow-/.test(advancedTabRailClass),
       `${viewportName} advanced sheet tab rail is card-free`,
       advancedTabRailClass,

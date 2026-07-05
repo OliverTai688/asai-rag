@@ -1365,34 +1365,100 @@ function RouteBSessionStage({
           className="w-full overflow-y-auto sm:max-w-md"
           data-theater-advanced-drawer="true"
         >
-          <SheetHeader>
-            <SheetTitle>進階面板</SheetTitle>
-            <SheetDescription>
-              來源證據、五視角回饋、合規紅線與 AI 回覆邊界都收在這裡，需要時再展開。
-            </SheetDescription>
+          <SheetHeader
+            className="border-b border-hairline pb-3 pr-12"
+            data-route-b-advanced-header="compact-rail"
+            data-route-b-advanced-header-card-free="true"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <SheetTitle>進階面板</SheetTitle>
+                <SheetDescription className="sr-only">
+                  來源證據、五視角回饋、合規紅線與 AI 回覆邊界都收在這裡，需要時再展開。
+                </SheetDescription>
+                <p
+                  className="mt-1 truncate text-xs text-muted-foreground"
+                  data-route-b-advanced-header-summary="true"
+                >
+                  來源・回饋・紅線・脈絡
+                </p>
+              </div>
+              <Popover>
+                <PopoverTrigger
+                  type="button"
+                  aria-label="進階面板說明"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-route-b-advanced-info-trigger="true"
+                >
+                  <Info className="h-4 w-4" />
+                </PopoverTrigger>
+                <PopoverContent
+                  align="end"
+                  className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                  data-route-b-advanced-info-popover="true"
+                  data-route-b-advanced-info-popover-card-free="true"
+                >
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Advanced Scope
+                  </p>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    來源證據、五視角回饋、合規紅線與 AI 回覆邊界都收在這裡，需要時再展開。
+                  </p>
+                </PopoverContent>
+              </Popover>
+            </div>
           </SheetHeader>
-          <Tabs defaultValue="sources" className="mt-4 gap-4" data-route-b-advanced-tabs="true">
+          <Tabs defaultValue="sources" className="mt-3 gap-4" data-route-b-advanced-tabs="true">
             <TabsList
               aria-label="劇場進階面板分類"
               variant="line"
               className="grid min-h-11 w-full grid-cols-4 rounded-none border-y border-hairline bg-background p-0"
               data-route-b-advanced-tab-rail-card-free="true"
+              data-route-b-advanced-tab-rail-surface="icon-only"
             >
-              <TabsTrigger value="sources" aria-label="來源證據" className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium">
+              <TabsTrigger
+                value="sources"
+                aria-label="來源證據"
+                title="來源證據"
+                className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium"
+                data-route-b-advanced-tab="sources"
+                data-route-b-advanced-tab-icon-only="true"
+              >
                 <BrainCircuit className="h-4 w-4" />
-                來源證據
+                <span className="sr-only">來源證據</span>
               </TabsTrigger>
-              <TabsTrigger value="review" aria-label="質化回饋" className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium">
+              <TabsTrigger
+                value="review"
+                aria-label="質化回饋"
+                title="質化回饋"
+                className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium"
+                data-route-b-advanced-tab="review"
+                data-route-b-advanced-tab-icon-only="true"
+              >
                 <Trophy className="h-4 w-4" />
-                質化回饋
+                <span className="sr-only">質化回饋</span>
               </TabsTrigger>
-              <TabsTrigger value="risk" aria-label="合規紅線" className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium">
+              <TabsTrigger
+                value="risk"
+                aria-label="合規紅線"
+                title="合規紅線"
+                className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium"
+                data-route-b-advanced-tab="risk"
+                data-route-b-advanced-tab-icon-only="true"
+              >
                 <CircleAlert className="h-4 w-4" />
-                合規紅線
+                <span className="sr-only">合規紅線</span>
               </TabsTrigger>
-              <TabsTrigger value="context" aria-label="舞台脈絡" className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium">
+              <TabsTrigger
+                value="context"
+                aria-label="舞台脈絡"
+                title="舞台脈絡"
+                className="h-10 flex-col gap-0.5 rounded-none border-0 px-1 text-[11px] font-medium"
+                data-route-b-advanced-tab="context"
+                data-route-b-advanced-tab-icon-only="true"
+              >
                 <ShieldCheck className="h-4 w-4" />
-                舞台脈絡
+                <span className="sr-only">舞台脈絡</span>
               </TabsTrigger>
             </TabsList>
 
