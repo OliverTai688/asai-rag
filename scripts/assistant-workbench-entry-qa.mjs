@@ -220,12 +220,14 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       const style = getComputedStyle(node);
       return { backgroundColor: style.backgroundColor, opacity: style.opacity };
     });
-    const assistantWorkbenchCurrent = workbenchSwitchPopover.locator('[data-global-assistant-workbench-current="assistant"]');
-    const interviewWorkbenchLink = workbenchSwitchPopover.locator('[data-global-assistant-workbench-link="interview"]');
-    const theaterWorkbenchLink = workbenchSwitchPopover.locator('[data-global-assistant-workbench-link="theater"]');
+    const workbenchTabs = workbenchSwitchPopover.locator('[data-global-assistant-workbench-tabs="true"]');
+    const workbenchTabTriggers = workbenchTabs.locator("[data-global-assistant-workbench-tab]");
+    const assistantWorkbenchTab = workbenchSwitchPopover.locator('[data-global-assistant-workbench-tab="assistant"]');
+    const interviewWorkbenchTab = workbenchSwitchPopover.locator('[data-global-assistant-workbench-tab="interview"]');
+    const theaterWorkbenchTab = workbenchSwitchPopover.locator('[data-global-assistant-workbench-tab="theater"]');
     push(
       (await workbenchSwitchPopover.getAttribute("data-global-assistant-workbench-switch-popover-card-free")) === "true" &&
-        (await workbenchSwitchPopover.getAttribute("data-global-assistant-workbench-switch-surface")) === "three-entry-command-list" &&
+        (await workbenchSwitchPopover.getAttribute("data-global-assistant-workbench-switch-surface")) === "icon-tabs-focused-panel" &&
         workbenchSwitchPopoverClass.includes("rounded-none") &&
         workbenchSwitchPopoverClass.includes("shadow-none") &&
         workbenchSwitchPopoverClass.includes("ring-0") &&
@@ -243,32 +245,69 @@ async function assertAssistantWorkbench(browser, viewportName, viewport, isMobil
       `${viewportName} assistant workbench switch popover avoids nested card surfaces`,
     );
     push(
-      (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-switch-list="true"]').count()) === 1 &&
-        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-switch-list="true"]').getAttribute("role")) === "list" &&
-        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-row]').count()) === 3 &&
-        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-row][role="listitem"]').count()) === 3 &&
-        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-link]').count()) === 2,
-      `${viewportName} assistant workbench switch renders a three-entry command list`,
+      (await workbenchTabs.count()) === 1 &&
+        (await workbenchTabs.getAttribute("role")) === "tablist" &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-switch-list="true"]').getAttribute("role")) === "tablist" &&
+        (await workbenchTabTriggers.count()) === 3 &&
+        (await workbenchTabTriggers.locator("svg").count()) === 3 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-tab-icon-only="true"]').count()) === 3 &&
+        (await assistantWorkbenchTab.getAttribute("aria-label")) === "問誠問 AI" &&
+        (await interviewWorkbenchTab.getAttribute("aria-label")) === "AI 了解客戶" &&
+        (await theaterWorkbenchTab.getAttribute("aria-label")) === "AI 劇場演練",
+      `${viewportName} assistant workbench switch renders labeled icon tabs`,
     );
+    const assistantWorkbenchCurrent = workbenchSwitchPopover.locator('[data-global-assistant-workbench-current="assistant"]');
     const assistantWorkbenchText = await assistantWorkbenchCurrent.innerText({ timeout: 10000 });
     push(
+      (await assistantWorkbenchTab.getAttribute("aria-selected")) === "true" &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-panel="assistant"]').count()) === 1 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-panel]').count()) === 1 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-row]').count()) === 1 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-link]').count()) === 0 &&
       (await assistantWorkbenchCurrent.getAttribute("aria-current")) === "true" &&
         assistantWorkbenchText.includes("問誠問 AI") &&
         assistantWorkbenchText.includes("目前") &&
         (await assistantWorkbenchCurrent.locator("a,button,[tabindex]").count()) === 0,
-      `${viewportName} assistant workbench switch marks current assistant row without fake disabled control`,
+      `${viewportName} assistant workbench switch starts on one current assistant panel without fake disabled control`,
       assistantWorkbenchText,
     );
+    await assistantWorkbenchTab.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => {
+      return document.activeElement?.getAttribute("data-global-assistant-workbench-tab") === "interview";
+    }, null, { timeout: 10000 });
+    const interviewWorkbenchLink = workbenchSwitchPopover.locator('[data-global-assistant-workbench-link="interview"]');
     push(
-      ((await interviewWorkbenchLink.getAttribute("href")) ?? "").endsWith("/interview") &&
+      (await interviewWorkbenchTab.getAttribute("aria-selected")) === "true" &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-panel="interview"]').count()) === 1 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-panel]').count()) === 1 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-row]').count()) === 1 &&
+        (await interviewWorkbenchLink.count()) === 1 &&
+        ((await interviewWorkbenchLink.getAttribute("href")) ?? "").endsWith("/interview"),
+      `${viewportName} assistant workbench switch keyboard-selects interview route panel`,
+    );
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => {
+      return document.activeElement?.getAttribute("data-global-assistant-workbench-tab") === "theater";
+    }, null, { timeout: 10000 });
+    const theaterWorkbenchLink = workbenchSwitchPopover.locator('[data-global-assistant-workbench-link="theater"]');
+    push(
+      (await theaterWorkbenchTab.getAttribute("aria-selected")) === "true" &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-panel="theater"]').count()) === 1 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-panel]').count()) === 1 &&
+        (await workbenchSwitchPopover.locator('[data-global-assistant-workbench-row]').count()) === 1 &&
+        (await theaterWorkbenchLink.count()) === 1 &&
         ((await theaterWorkbenchLink.getAttribute("href")) ?? "").endsWith("/theater"),
-      `${viewportName} assistant workbench switch keeps interview and theater routes`,
+      `${viewportName} assistant workbench switch keyboard-selects theater route panel`,
     );
     await page.screenshot({
       path: resolve(screenshotDir, `assistant-workbench-switch-${viewportName}.png`),
       fullPage: true,
     });
     await page.keyboard.press("Escape");
+    if (await workbenchSwitchPopover.isVisible()) {
+      await page.keyboard.press("Escape");
+    }
     await workbenchSwitchPopover.waitFor({ state: "hidden", timeout: 10000 });
     push(
       (await panel.getAttribute("data-global-assistant-panel-state")) === "open",
@@ -754,17 +793,25 @@ function assertAssistantSourceGuards() {
 
   push(
     globalAssistantSource.includes('data-global-assistant-workbench-switch-trigger="true"') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-tabs="true"') &&
       globalAssistantSource.includes('data-global-assistant-workbench-switch-list="true"') &&
-      globalAssistantSource.includes('data-global-assistant-workbench-switch-surface="three-entry-command-list"') &&
-      globalAssistantSource.includes('role="list"') &&
-      globalAssistantSource.includes('role="listitem"') &&
-      globalAssistantSource.includes('data-global-assistant-workbench-current={id}') &&
-      globalAssistantSource.includes('data-global-assistant-workbench-row={id}') &&
-      globalAssistantSource.includes('data-global-assistant-workbench-link={id}') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-switch-surface="icon-tabs-focused-panel"') &&
+      globalAssistantSource.includes('role="tablist"') &&
+      globalAssistantSource.includes('role="tab"') &&
+      globalAssistantSource.includes('role="tabpanel"') &&
+      globalAssistantSource.includes('aria-selected={isActive}') &&
+      globalAssistantSource.includes('aria-controls={panelId}') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-tab={id}') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-tab-icon-only="true"') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-panel={activeEntry.id}') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-current="assistant"') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-row="assistant"') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-row={activeEntry.id}') &&
+      globalAssistantSource.includes('data-global-assistant-workbench-link={activeEntry.id}') &&
       globalAssistantSource.includes('id: "assistant"') &&
       globalAssistantSource.includes('href: "/interview"') &&
       globalAssistantSource.includes('href: "/theater"'),
-    "global assistant exposes card-free three-entry AI workbench switch",
+    "global assistant exposes card-free icon-tab AI workbench switch",
   );
 
   const insightsSource = readFileSync("src/components/assistant/assistant-insights.tsx", "utf8");

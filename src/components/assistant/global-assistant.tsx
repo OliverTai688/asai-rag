@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useAssistantStore } from "@/domains/assistant/store";
@@ -734,37 +735,75 @@ export function GlobalAssistant() {
   );
 }
 
+type AssistantWorkbenchId = "assistant" | "interview" | "theater";
+type AssistantWorkbenchEntry = {
+  id: AssistantWorkbenchId;
+  href?: string;
+  current?: boolean;
+  label: string;
+  description: string;
+  Icon: typeof MessageSquare;
+};
+
+const assistantWorkbenchEntries: AssistantWorkbenchEntry[] = [
+  {
+    id: "assistant",
+    current: true,
+    label: "問誠問 AI",
+    description: "頁面摘要與下一步",
+    Icon: Bot,
+  },
+  {
+    id: "interview",
+    href: "/interview",
+    label: "AI 了解客戶",
+    description: "訪談、記憶與資料補強",
+    Icon: MessageSquare,
+  },
+  {
+    id: "theater",
+    href: "/theater",
+    label: "AI 劇場演練",
+    description: "關係舞台與情境練習",
+    Icon: Theater,
+  },
+];
+
 function AssistantWorkbenchSwitchPopover() {
-  const entries: Array<{
-    id: "assistant" | "interview" | "theater";
-    href?: string;
-    current?: boolean;
-    label: string;
-    description: string;
-    Icon: typeof MessageSquare;
-  }> = [
-    {
-      id: "assistant",
-      current: true,
-      label: "問誠問 AI",
-      description: "目前工作台・頁面摘要與下一步",
-      Icon: Bot,
+  const [activeWorkbenchId, setActiveWorkbenchId] = useState<AssistantWorkbenchId>("assistant");
+  const tabRefs = useRef<Record<AssistantWorkbenchId, HTMLButtonElement | null>>({
+    assistant: null,
+    interview: null,
+    theater: null,
+  });
+  const activeEntry = assistantWorkbenchEntries.find((entry) => entry.id === activeWorkbenchId) ?? assistantWorkbenchEntries[0]!;
+  const ActiveIcon = activeEntry.Icon;
+
+  const activateWorkbench = useCallback((id: AssistantWorkbenchId, focusTab = false) => {
+    setActiveWorkbenchId(id);
+    if (focusTab) {
+      window.requestAnimationFrame(() => tabRefs.current[id]?.focus());
+    }
+  }, []);
+
+  const handleTabKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLButtonElement>, id: AssistantWorkbenchId) => {
+      const currentIndex = assistantWorkbenchEntries.findIndex((entry) => entry.id === id);
+      const lastIndex = assistantWorkbenchEntries.length - 1;
+      let nextIndex = currentIndex;
+
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = currentIndex === lastIndex ? 0 : currentIndex + 1;
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = currentIndex === 0 ? lastIndex : currentIndex - 1;
+      if (event.key === "Home") nextIndex = 0;
+      if (event.key === "End") nextIndex = lastIndex;
+
+      if (nextIndex !== currentIndex) {
+        event.preventDefault();
+        activateWorkbench(assistantWorkbenchEntries[nextIndex]!.id, true);
+      }
     },
-    {
-      id: "interview",
-      href: "/interview",
-      label: "AI 了解客戶",
-      description: "訪談、記憶與資料補強",
-      Icon: MessageSquare,
-    },
-    {
-      id: "theater",
-      href: "/theater",
-      label: "AI 劇場演練",
-      description: "關係舞台與情境練習",
-      Icon: Theater,
-    },
-  ];
+    [activateWorkbench]
+  );
 
   return (
     <Popover>
@@ -788,60 +827,90 @@ function AssistantWorkbenchSwitchPopover() {
         className="w-72 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
         data-global-assistant-workbench-switch-popover="true"
         data-global-assistant-workbench-switch-popover-card-free="true"
-        data-global-assistant-workbench-switch-surface="three-entry-command-list"
-      >
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI Workbench</p>
-        <div
-          className="mt-3 divide-y divide-hairline border-y border-hairline"
-          data-global-assistant-workbench-switch-list="true"
-          role="list"
+        data-global-assistant-workbench-switch-surface="icon-tabs-focused-panel"
         >
-          {entries.map(({ id, href, current, label, description, Icon }) => {
-            const content = (
-              <>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
-                  <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-ink">{label}</span>
-                  <span className="block truncate text-[11px] leading-5 text-muted-foreground">{description}</span>
-                </span>
-                {current ? (
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">目前</span>
-                ) : (
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
-                )}
-              </>
-            );
-
-            if (href) {
-              return (
-                <Link
-                  key={id}
-                  href={href}
-                  className="flex items-center gap-3 py-3 text-left transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  data-global-assistant-workbench-link={id}
-                  data-global-assistant-workbench-row={id}
-                  role="listitem"
-                >
-                  {content}
-                </Link>
-              );
-            }
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI 工作台</p>
+        <div
+          className="mt-3 grid grid-cols-3 border-y border-hairline"
+          aria-label="AI 工作台"
+          data-global-assistant-workbench-tabs="true"
+          data-global-assistant-workbench-switch-list="true"
+          role="tablist"
+        >
+          {assistantWorkbenchEntries.map(({ id, label, Icon }) => {
+            const isActive = activeWorkbenchId === id;
+            const tabId = `global-assistant-workbench-tab-${id}`;
+            const panelId = `global-assistant-workbench-panel-${id}`;
 
             return (
-              <div
+              <button
                 key={id}
-                className="flex items-center gap-3 py-3 text-left"
-                aria-current="true"
-                data-global-assistant-workbench-current={id}
-                data-global-assistant-workbench-row={id}
-                role="listitem"
+                ref={(node) => {
+                  tabRefs.current[id] = node;
+                }}
+                id={tabId}
+                type="button"
+                role="tab"
+                aria-label={label}
+                aria-controls={panelId}
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
+                title={label}
+                data-active={isActive ? "true" : undefined}
+                data-global-assistant-workbench-tab={id}
+                data-global-assistant-workbench-tab-icon-only="true"
+                className={cn(
+                  "inline-flex h-10 items-center justify-center border-x border-b-2 border-x-transparent border-b-transparent bg-transparent text-muted-foreground transition-colors hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  isActive && "border-b-ring bg-background text-ink hover:text-ink"
+                )}
+                onClick={() => activateWorkbench(id)}
+                onKeyDown={(event) => handleTabKeyDown(event, id)}
               >
-                {content}
-              </div>
+                <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </button>
             );
           })}
+        </div>
+        <div
+          id={`global-assistant-workbench-panel-${activeEntry.id}`}
+          className="mt-3 border-y border-hairline py-3"
+          aria-labelledby={`global-assistant-workbench-tab-${activeEntry.id}`}
+          data-global-assistant-workbench-panel={activeEntry.id}
+          role="tabpanel"
+        >
+          {activeEntry.current ? (
+            <div
+              className="flex items-center gap-3 text-left"
+              aria-current="true"
+              data-global-assistant-workbench-current="assistant"
+              data-global-assistant-workbench-row="assistant"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+                <ActiveIcon className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-ink">{activeEntry.label}</span>
+                <span className="block truncate text-[11px] leading-5 text-muted-foreground">{activeEntry.description}</span>
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">目前</span>
+            </div>
+          ) : activeEntry.href ? (
+            <Link
+              href={activeEntry.href}
+              className="flex items-center gap-3 text-left transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-global-assistant-workbench-link={activeEntry.id}
+              data-global-assistant-workbench-row={activeEntry.id}
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
+                <ActiveIcon className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-ink">{activeEntry.label}</span>
+                <span className="block truncate text-[11px] leading-5 text-muted-foreground">{activeEntry.description}</span>
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+            </Link>
+          ) : null}
         </div>
       </PopoverContent>
     </Popover>
