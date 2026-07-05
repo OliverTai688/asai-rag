@@ -3501,6 +3501,69 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} context browser uses advisor-facing labels`,
           contextBrowserText,
         );
+        const contextHeader = contextBrowser.locator('[data-route-b-context-header="compact-command-rail"]');
+        await contextHeader.waitFor({ state: "visible", timeout: 10000 });
+        const contextHeaderClass = (await contextHeader.getAttribute("class")) ?? "";
+        const contextHeaderText = await contextHeader.innerText({ timeout: 10000 });
+        push(
+          (await contextHeader.getAttribute("data-route-b-context-header-card-free")) === "true" &&
+            (await contextHeader.getAttribute("data-route-b-context-header-guidance")) === "popover" &&
+            contextHeaderClass.includes("border-y") &&
+            contextHeaderClass.includes("bg-background") &&
+            (await contextHeader.locator('[data-route-b-context-guidance-trigger="true"]').count()) === 1 &&
+            (await contextHeader.locator('[data-route-b-context-tabs="icon-rail"]').count()) === 1 &&
+            !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(contextHeaderClass),
+          `${viewportName} context browser header compresses guidance and tabs into one command rail`,
+          contextHeaderClass,
+        );
+        push(
+          contextHeaderText.includes("脈絡瀏覽") &&
+            contextHeaderText.includes("AI 回覆邊界") &&
+            contextHeaderText.includes("只讀脈絡・五類切換・不寫 CRM") &&
+            !contextHeaderText.includes("AI 回覆證明保持鎖定") &&
+            !contextHeaderText.includes("舞台脈絡只供顧問檢視"),
+          `${viewportName} context browser header keeps only a short summary before popover`,
+          contextHeaderText,
+        );
+        const contextTabs = contextHeader.locator('[data-route-b-context-tabs="icon-rail"]');
+        const contextTabsClass = (await contextTabs.getAttribute("class")) ?? "";
+        push(
+          (await contextTabs.getAttribute("data-route-b-context-tabs-card-free")) === "true" &&
+            contextTabsClass.includes("border-y") &&
+            contextTabsClass.includes("bg-background") &&
+            (await contextTabs.locator('[data-route-b-context-tab-card-free="true"]').count()) === 5 &&
+            !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(contextTabsClass),
+          `${viewportName} context browser tabs collapse into a flat icon rail`,
+          contextTabsClass,
+        );
+        await contextHeader.locator('[data-route-b-context-guidance-trigger="true"]').click();
+        const contextGuidancePopover = page.locator('[data-route-b-context-guidance-popover="true"]');
+        await contextGuidancePopover.waitFor({ state: "visible", timeout: 10000 });
+        const contextGuidancePopoverClass = (await contextGuidancePopover.getAttribute("class")) ?? "";
+        const contextGuidanceText = await contextGuidancePopover.innerText({ timeout: 10000 });
+        push(
+          (await contextGuidancePopover.getAttribute("data-route-b-context-guidance-popover-card-free")) ===
+            "true" &&
+            contextGuidancePopoverClass.includes("rounded-none") &&
+            contextGuidancePopoverClass.includes("shadow-none") &&
+            !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(contextGuidancePopoverClass),
+          `${viewportName} context guidance popover is card-free`,
+          contextGuidancePopoverClass,
+        );
+        push(
+          contextGuidanceText.includes("AI 回覆證明保持鎖定，需由圖示開啟邊界細節") &&
+            contextGuidanceText.includes("舞台脈絡只供顧問檢視與切換") &&
+            contextGuidanceText.includes("不寫入 CRM 確認事實"),
+          `${viewportName} context guidance long copy lives inside popover`,
+          contextGuidanceText,
+        );
+        await clearPointerState(page);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-context-guidance-popover-${viewportName}.png`),
+          fullPage: true,
+        });
+        await contextHeader.locator('[data-route-b-context-guidance-trigger="true"]').click();
+        await contextGuidancePopover.waitFor({ state: "hidden", timeout: 10000 });
         let visibleContextTabCount = 0;
         for (const contextLabel of ["AI 回覆邊界", "導演開場", "關係脈絡", "旁白補問", "可見性規則"]) {
           const contextTab = contextBrowser.getByRole("tab", { name: contextLabel });
@@ -3519,6 +3582,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
               (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-strip-card-free")) === "true" &&
                 (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-proof-fields")) === "popover" &&
                 (await advancedProviderStrip.locator('[data-route-b-advanced-provider-summary="true"]').count()) === 1 &&
+                (await advancedProviderStrip
+                  .locator('[data-route-b-advanced-provider-summary-copy="compact"]')
+                  .count()) === 1 &&
                 advancedProviderStripClass.includes("border-y") &&
                 advancedProviderStripClass.includes("bg-background") &&
                 !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(advancedProviderStripClass),
@@ -3535,6 +3601,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               (await advancedProviderStrip.locator('[data-route-b-inline-metrics="true"]').count()) === 0 &&
                 (await advancedProviderStrip.locator('[data-route-b-advanced-provider-proof="true"]').count()) === 0 &&
+                advancedProviderStripText.includes("保護中・不寫 CRM・需紀錄") &&
+                !advancedProviderStripText.includes("角色回覆必須先完成回覆紀錄證明") &&
                 !["AI 呼叫嘗試", "使用者可讀", "回合欄位隔離", "AI 內容保留", "需紀錄的 AI 動作"].some((label) =>
                   advancedProviderStripText.includes(label) || contextBrowserTextBeforeProviderProof.includes(label),
                 ),
@@ -3563,6 +3631,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               ["角色回覆", "AI 呼叫嘗試", "回覆紀錄", "使用者可讀", "回合欄位隔離", "AI 內容保留", "需紀錄的 AI 動作"].every((label) =>
                 advancedProviderProofText.includes(label),
               ) &&
+                advancedProviderProofText.includes("角色回覆必須先完成回覆紀錄證明") &&
                 metricLineValue(advancedProviderProofText, "AI 呼叫嘗試") === "未嘗試" &&
                 metricLineValue(advancedProviderProofText, "回覆紀錄") === "未寫入" &&
                 metricLineValue(advancedProviderProofText, "使用者可讀") === "只限顧問" &&

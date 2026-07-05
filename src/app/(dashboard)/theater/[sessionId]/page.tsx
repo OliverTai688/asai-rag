@@ -3041,37 +3041,81 @@ function RouteBContextBrowser({
       data-route-b-context-browser-active={selectedContext.id}
     >
       <div className="border-b border-hairline p-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div
+          className="flex items-center justify-between gap-3 border-y border-hairline bg-background py-2"
+          data-route-b-context-header="compact-command-rail"
+          data-route-b-context-header-card-free="true"
+          data-route-b-context-header-guidance="popover"
+        >
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               脈絡瀏覽
             </p>
             <h3 className="mt-1 truncate text-sm font-semibold text-ink">{selectedContext.label}</h3>
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
-              {selectedContext.summary}
+            <p
+              className="mt-1 truncate text-xs leading-5 text-muted-foreground"
+              data-route-b-context-header-summary="true"
+            >
+              只讀脈絡・五類切換・不寫 CRM
             </p>
           </div>
-          <div className="flex shrink-0 gap-1" role="tablist" aria-label="舞台脈絡分類">
-            {contexts.map((context) => (
-              <Tooltip key={context.id}>
-                <TooltipTrigger
-                  aria-label={context.label}
-                  aria-selected={selectedContext.id === context.id}
-                  className={cn(
-                    "inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    selectedContext.id === context.id
-                      ? "bg-ink text-paper"
-                      : "bg-paper text-muted-foreground hover:text-ink",
-                  )}
-                  onClick={() => setActiveContext(context.id)}
-                  role="tab"
-                  type="button"
-                >
-                  {context.icon}
-                </TooltipTrigger>
-                <TooltipContent>{context.label}</TooltipContent>
-              </Tooltip>
-            ))}
+          <div className="flex shrink-0 items-center gap-1" data-route-b-context-header-actions="icon-rail">
+            <Popover>
+              <PopoverTrigger
+                type="button"
+                aria-label="舞台脈絡說明"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-route-b-context-guidance-trigger="true"
+              >
+                <Info className="h-4 w-4" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-context-guidance-popover="true"
+                data-route-b-context-guidance-popover-card-free="true"
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Context Scope
+                </p>
+                <p className="mt-2 text-sm font-semibold text-ink">{selectedContext.label}</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  {selectedContext.summary}
+                </p>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                  舞台脈絡只供顧問檢視與切換，不呼叫 AI、不寫入 CRM 確認事實。
+                </p>
+              </PopoverContent>
+            </Popover>
+            <div
+              className="flex items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+              role="tablist"
+              aria-label="舞台脈絡分類"
+              data-route-b-context-tabs="icon-rail"
+              data-route-b-context-tabs-card-free="true"
+            >
+              {contexts.map((context) => (
+                <Tooltip key={context.id}>
+                  <TooltipTrigger
+                    aria-label={context.label}
+                    aria-selected={selectedContext.id === context.id}
+                    className={cn(
+                      "inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      selectedContext.id === context.id
+                        ? "bg-ink text-paper"
+                        : "text-muted-foreground hover:text-ink",
+                    )}
+                    onClick={() => setActiveContext(context.id)}
+                    role="tab"
+                    type="button"
+                    data-route-b-context-tab-card-free="true"
+                  >
+                    {context.icon}
+                  </TooltipTrigger>
+                  <TooltipContent>{context.label}</TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -3131,8 +3175,11 @@ function RouteBProviderGuardStrip({
         <div className="min-w-0" data-route-b-advanced-provider-summary="true">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI 回覆邊界</p>
           <p className="mt-1 text-sm font-semibold text-ink">舞台 AI 回覆邊界</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            AI 回覆仍在保護模式；角色回覆必須先完成回覆紀錄證明。
+          <p
+            className="mt-1 text-xs leading-5 text-muted-foreground"
+            data-route-b-advanced-provider-summary-copy="compact"
+          >
+            保護中・不寫 CRM・需紀錄
           </p>
         </div>
         <div
@@ -3160,6 +3207,9 @@ function RouteBProviderGuardStrip({
                     AI 回覆證明
                   </p>
                   <h4 className="mt-1 text-sm font-semibold text-ink">進階面板邊界</h4>
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                    AI 回覆仍在保護模式；角色回覆必須先完成回覆紀錄證明。
+                  </p>
                 </div>
                 <div
                   className="grid gap-2 text-xs text-muted-foreground"
