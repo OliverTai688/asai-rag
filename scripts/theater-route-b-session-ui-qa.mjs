@@ -1884,6 +1884,56 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const feedbackInnerBrowser = reviewBrowser.locator('[data-route-b-feedback-inner-browser="true"]');
         await feedbackInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await feedbackInnerBrowser.isVisible(), `${viewportName} review tab renders focused feedback browser`);
+        const feedbackHeader = feedbackInnerBrowser.locator('[data-route-b-feedback-header="compact-command-rail"]');
+        await feedbackHeader.waitFor({ state: "visible", timeout: 10000 });
+        const feedbackHeaderClass = (await feedbackHeader.getAttribute("class")) ?? "";
+        const feedbackHeaderText = await feedbackHeader.innerText({ timeout: 10000 });
+        push(
+          (await feedbackHeader.getAttribute("data-route-b-feedback-header-card-free")) === "true" &&
+            (await feedbackHeader.getAttribute("data-route-b-feedback-header-guidance")) === "popover" &&
+            feedbackHeaderClass.includes("border-y") &&
+            feedbackHeaderClass.includes("bg-background") &&
+            (await feedbackHeader.locator('[data-route-b-feedback-guidance-trigger="true"]').count()) === 1 &&
+            (await feedbackHeader.locator('[data-route-b-feedback-toolbar="icon-rail"]').count()) === 1 &&
+            !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(feedbackHeaderClass),
+          `${viewportName} feedback review header compresses guidance and actions into one command rail`,
+          feedbackHeaderClass,
+        );
+        push(
+          feedbackHeaderText.includes("演練回顧") &&
+            feedbackHeaderText.includes("五視角回顧") &&
+            feedbackHeaderText.includes("質化・無排名・不寫 CRM") &&
+            !feedbackHeaderText.includes("保存於劇場狀態"),
+          `${viewportName} feedback review header keeps only a short summary before popover`,
+          feedbackHeaderText,
+        );
+        await feedbackHeader.locator('[data-route-b-feedback-guidance-trigger="true"]').click();
+        const feedbackGuidancePopover = page.locator('[data-route-b-feedback-guidance-popover="true"]');
+        await feedbackGuidancePopover.waitFor({ state: "visible", timeout: 10000 });
+        const feedbackGuidancePopoverClass = (await feedbackGuidancePopover.getAttribute("class")) ?? "";
+        const feedbackGuidanceText = await feedbackGuidancePopover.innerText({ timeout: 10000 });
+        push(
+          (await feedbackGuidancePopover.getAttribute("data-route-b-feedback-guidance-popover-card-free")) ===
+            "true" &&
+            feedbackGuidancePopoverClass.includes("rounded-none") &&
+            feedbackGuidancePopoverClass.includes("shadow-none") &&
+            !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(feedbackGuidancePopoverClass),
+          `${viewportName} feedback guidance popover is card-free`,
+          feedbackGuidancePopoverClass,
+        );
+        push(
+          feedbackGuidanceText.includes("質化回顧、無總分排名") &&
+            feedbackGuidanceText.includes("不寫 CRM 確認事實"),
+          `${viewportName} feedback guidance long copy lives inside popover`,
+          feedbackGuidanceText,
+        );
+        await clearPointerState(page);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-feedback-guidance-popover-${viewportName}.png`),
+          fullPage: true,
+        });
+        await feedbackHeader.locator('[data-route-b-feedback-guidance-trigger="true"]').click();
+        await feedbackGuidancePopover.waitFor({ state: "hidden", timeout: 10000 });
         const feedbackToolbar = feedbackInnerBrowser.locator('[data-route-b-feedback-toolbar="icon-rail"]');
         const feedbackToolbarClass = (await feedbackToolbar.getAttribute("class")) ?? "";
         push(
@@ -2405,6 +2455,56 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const complianceInnerBrowser = reviewBrowser.locator('[data-route-b-compliance-inner-browser="true"]');
         await complianceInnerBrowser.waitFor({ state: "visible", timeout: 10000 });
         push(await complianceInnerBrowser.isVisible(), `${viewportName} review tab renders focused compliance browser`);
+        const complianceHeader = complianceInnerBrowser.locator('[data-route-b-compliance-header="compact-command-rail"]');
+        await complianceHeader.waitFor({ state: "visible", timeout: 10000 });
+        const complianceHeaderClass = (await complianceHeader.getAttribute("class")) ?? "";
+        const complianceHeaderText = await complianceHeader.innerText({ timeout: 10000 });
+        push(
+          (await complianceHeader.getAttribute("data-route-b-compliance-header-card-free")) === "true" &&
+            (await complianceHeader.getAttribute("data-route-b-compliance-header-guidance")) === "popover" &&
+            complianceHeaderClass.includes("border-y") &&
+            complianceHeaderClass.includes("bg-background") &&
+            (await complianceHeader.locator('[data-route-b-compliance-guidance-trigger="true"]').count()) === 1 &&
+            (await complianceHeader.locator('[data-route-b-compliance-toolbar="icon-rail"]').count()) === 1 &&
+            !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(complianceHeaderClass),
+          `${viewportName} compliance intake header compresses guidance and action into one command rail`,
+          complianceHeaderClass,
+        );
+        push(
+          complianceHeaderText.includes("合規候選") &&
+            complianceHeaderText.includes("待審閱候選") &&
+            complianceHeaderText.includes("需要佐證・升級候選・不發通知") &&
+            !complianceHeaderText.includes("不代表正式案件處理"),
+          `${viewportName} compliance intake header keeps only a short summary before popover`,
+          complianceHeaderText,
+        );
+        await complianceHeader.locator('[data-route-b-compliance-guidance-trigger="true"]').click();
+        const complianceGuidancePopover = page.locator('[data-route-b-compliance-guidance-popover="true"]');
+        await complianceGuidancePopover.waitFor({ state: "visible", timeout: 10000 });
+        const complianceGuidancePopoverClass = (await complianceGuidancePopover.getAttribute("class")) ?? "";
+        const complianceGuidanceText = await complianceGuidancePopover.innerText({ timeout: 10000 });
+        push(
+          (await complianceGuidancePopover.getAttribute("data-route-b-compliance-guidance-popover-card-free")) ===
+            "true" &&
+            complianceGuidancePopoverClass.includes("rounded-none") &&
+            complianceGuidancePopoverClass.includes("shadow-none") &&
+            !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(complianceGuidancePopoverClass),
+          `${viewportName} compliance guidance popover is card-free`,
+          complianceGuidancePopoverClass,
+        );
+        push(
+          complianceGuidanceText.includes("從已保存五視角回顧建立候選清單") &&
+            complianceGuidanceText.includes("不會發出真實通報"),
+          `${viewportName} compliance guidance long copy lives inside popover`,
+          complianceGuidanceText,
+        );
+        await clearPointerState(page);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-compliance-guidance-popover-${viewportName}.png`),
+          fullPage: true,
+        });
+        await complianceHeader.locator('[data-route-b-compliance-guidance-trigger="true"]').click();
+        await complianceGuidancePopover.waitFor({ state: "hidden", timeout: 10000 });
         const complianceToolbar = complianceInnerBrowser.locator('[data-route-b-compliance-toolbar="icon-rail"]');
         const complianceToolbarClass = (await complianceToolbar.getAttribute("class")) ?? "";
         push(

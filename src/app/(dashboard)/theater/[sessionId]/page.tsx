@@ -4201,25 +4201,56 @@ function RouteBFeedbackReviewPanel({
       data-route-b-feedback-inner-browser="true"
       data-route-b-feedback-inner-browser-active={selectedFeedbackView.id}
     >
-        <div className="flex items-start justify-between gap-3">
-          <div>
+        <div
+          className="flex items-center justify-between gap-3 border-y border-hairline bg-background py-2"
+          data-route-b-feedback-header="compact-command-rail"
+          data-route-b-feedback-header-card-free="true"
+          data-route-b-feedback-header-guidance="popover"
+        >
+          <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               演練回顧
             </p>
-            <h2 className="mt-1 text-sm font-semibold text-ink">五視角回顧</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              質化回顧、無總分排名；保存於劇場狀態，不寫 CRM 確認事實。
+            <p className="mt-1 truncate text-sm font-semibold text-ink">五視角回顧</p>
+            <p
+              className="mt-1 truncate text-xs leading-5 text-muted-foreground"
+              data-route-b-feedback-header-summary="true"
+            >
+              質化・無排名・不寫 CRM
             </p>
           </div>
-          <BrainCircuit className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-grid grid-cols-2 border-y border-hairline bg-background px-1 py-0.5"
-            data-route-b-feedback-toolbar="icon-rail"
-            data-route-b-feedback-toolbar-card-free="true"
+            className="flex shrink-0 items-center gap-1"
+            data-route-b-feedback-header-actions="icon-rail"
           >
+            <Popover>
+              <PopoverTrigger
+                type="button"
+                aria-label="五視角回顧說明"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-route-b-feedback-guidance-trigger="true"
+              >
+                <Info className="h-4 w-4" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-feedback-guidance-popover="true"
+                data-route-b-feedback-guidance-popover-card-free="true"
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Review Boundary
+                </p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  質化回顧、無總分排名；保存於劇場狀態，不寫 CRM 確認事實。
+                </p>
+              </PopoverContent>
+            </Popover>
+            <div
+              className="inline-grid grid-cols-2 border-y border-hairline bg-background px-1 py-0.5"
+              data-route-b-feedback-toolbar="icon-rail"
+              data-route-b-feedback-toolbar-card-free="true"
+            >
             <Tooltip>
               <TooltipTrigger
                 type="button"
@@ -4246,6 +4277,7 @@ function RouteBFeedbackReviewPanel({
               </TooltipTrigger>
               <TooltipContent>{status === "generating" ? "生成中" : "生成回顧"}</TooltipContent>
             </Tooltip>
+            </div>
           </div>
         </div>
 
@@ -4784,25 +4816,56 @@ function RouteBComplianceReviewIntakePanel({
       data-route-b-compliance-inner-browser="true"
       data-route-b-compliance-inner-browser-active={selectedComplianceView.id}
     >
-        <div className="flex items-start justify-between gap-3">
-          <div>
+        <div
+          className="flex items-center justify-between gap-3 border-y border-hairline bg-background py-2"
+          data-route-b-compliance-header="compact-command-rail"
+          data-route-b-compliance-header-card-free="true"
+          data-route-b-compliance-header-guidance="popover"
+        >
+          <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               合規候選
             </p>
-            <h2 className="mt-1 text-sm font-semibold text-ink">待審閱候選</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              從已保存五視角回顧建立候選清單；需要佐證與升級審閱都不代表正式案件處理，也不會發出真實通報。
+            <p className="mt-1 truncate text-sm font-semibold text-ink">待審閱候選</p>
+            <p
+              className="mt-1 truncate text-xs leading-5 text-muted-foreground"
+              data-route-b-compliance-header-summary="true"
+            >
+              需要佐證・升級候選・不發通知
             </p>
           </div>
-          <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-grid grid-cols-1 border-y border-hairline bg-background px-1 py-0.5"
-            data-route-b-compliance-toolbar="icon-rail"
-            data-route-b-compliance-toolbar-card-free="true"
+            className="flex shrink-0 items-center gap-1"
+            data-route-b-compliance-header-actions="icon-rail"
           >
+            <Popover>
+              <PopoverTrigger
+                type="button"
+                aria-label="待審閱候選說明"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-route-b-compliance-guidance-trigger="true"
+              >
+                <Info className="h-4 w-4" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-compliance-guidance-popover="true"
+                data-route-b-compliance-guidance-popover-card-free="true"
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Compliance Boundary
+                </p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  從已保存五視角回顧建立候選清單；需要佐證與升級審閱都不代表正式案件處理，也不會發出真實通報。
+                </p>
+              </PopoverContent>
+            </Popover>
+            <div
+              className="inline-grid grid-cols-1 border-y border-hairline bg-background px-1 py-0.5"
+              data-route-b-compliance-toolbar="icon-rail"
+              data-route-b-compliance-toolbar-card-free="true"
+            >
             <Tooltip>
               <TooltipTrigger
                 type="button"
@@ -4816,6 +4879,7 @@ function RouteBComplianceReviewIntakePanel({
               </TooltipTrigger>
               <TooltipContent>{isBusy ? "讀取中" : "讀取候選"}</TooltipContent>
             </Tooltip>
+            </div>
           </div>
         </div>
 
