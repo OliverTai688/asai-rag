@@ -2,6 +2,8 @@
 
 Last updated: 2026-07-06
 
+- 2026-07-06 resolved/UI-proof update / Route B observe rail: 本輪未新增 operator/schema/provider 決策。`RouteBObserveModeStrip` 已把「下一回合預覽」與「觀察模式邊界」併入同一條 observe inline action rail；observe 模式下不再另顯 composer action rail，也不在 visible observe metadata 顯示 `AI 回覆保護中` / provider 狀態，狀態改由 `data-route-b-observe-provider-state` 與邊界 popover 保留。完整 `node scripts/theater-route-b-session-ui-qa.mjs` 通過 desktop/mobile proof，新增 `route-b-session-stage-observe-rail-{desktop,mobile}.png`，log 無 `FAIL` / `P2028`，`AiUsageLog before=6 after=6`。剩餘人工事項仍只是既有 pnpm dependency approval blocker。
+
 - 2026-07-06 resolved/UI-proof update / Route B provider proof neutral label: 本輪未新增需要 operator 決策的產品 blocker。`RouteBProviderProofPopover` 與 `RouteBComposerProviderProofPopover` 的 trigger/title/header 已從 `AI 回覆邊界` / `AI 回覆範圍證明` / `AI 回覆邊界證明` 收斂為 `回覆保護範圍`；composer proof popover 加上高度限制、scroll 與上移 offset，targeted desktop/mobile browser proof 證明不再壓住 composer dock。Targeted proof 也驗 no card shell、no horizontal overflow、safety metrics retained、`AiUsageLog before=6 after=6`。Context tab/guidance 的 `AI 回覆邊界` 語意標籤刻意保留，沒有做全域替換。
 
 - 2026-07-05 resolved/UI-proof update / Route B context header neutral rail: 本輪未新增需要 operator 決策的產品 blocker。`RouteBContextBrowser` header 已中性化，只保留 `脈絡瀏覽` 與 `只讀脈絡・五類切換・不寫 CRM`，active context label 移到 icon tab semantics (`aria-label` / `aria-selected` / `data-route-b-context-browser-active`) 與 guidance popover。`node scripts/theater-route-b-session-ui-qa.mjs` 通過 desktop/mobile browser proof，新增檢查 `context browser keeps active label in icon tab semantics` 與 `context provider guard keeps boundary label in icon tab and popover only`，`AiUsageLog` 保持 `before=6 after=6`。剩餘人工/環境事項仍只是既有 pnpm dependency approval blocker；本輪 UI 變更不需要新增決策。

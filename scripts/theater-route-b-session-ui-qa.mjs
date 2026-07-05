@@ -759,6 +759,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
       (await composerDock.locator('[data-route-b-observe-strip="true"]').count()) === 1 &&
       (await observeStrip.getAttribute("data-route-b-observe-card-free")) === "true" &&
         (await observeStrip.getAttribute("data-route-b-observe-surface")) === "inline-flow" &&
+        (await observeStrip.getAttribute("data-route-b-observe-provider-state")) === "guarded" &&
         (await observeStrip.getAttribute("data-provider-call-attempted")) === "false" &&
         (await observeStrip.getAttribute("data-ai-usage-log-written")) === "false" &&
         (await observeStrip.getAttribute("data-writes-confirmed-crm-fact")) === "false" &&
@@ -773,23 +774,38 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} observe strip avoids nested card-like controls`,
     );
     const observeMetadataText = await observeStrip.locator('[data-route-b-observe-metadata="true"]').innerText({ timeout: 10000 });
+    const observeMetadata = observeStrip.locator('[data-route-b-observe-metadata="true"]');
+    const observeActions = observeStrip.locator('[data-route-b-observe-actions="preview-locked"]');
     push(
-      observeMetadataText.includes("AI 回覆保護中") &&
-        !/provider (locked|on)|provider 保護中|provider 已開啟/.test(observeMetadataText),
-      `${viewportName} observe strip uses advisor AI reply copy`,
+      observeMetadataText.includes("觀察回合") &&
+        observeMetadataText.includes("導演預覽") &&
+        !/AI 回覆|provider|保護中|已開啟/.test(observeMetadataText) &&
+        (await observeMetadata.getAttribute("data-route-b-observe-provider-copy")) === "popover-only" &&
+        (await observeMetadata.getAttribute("data-route-b-observe-provider-state")) === "guarded" &&
+        (await observeMetadata.getAttribute("data-route-b-observe-provider-enabled")) === "false",
+      `${viewportName} observe strip keeps provider state out of the visible rail`,
       observeMetadataText,
     );
+    const observeActionsClass = (await observeActions.getAttribute("class")) ?? "";
     push(
-      (await modeDock.locator('[data-route-b-observe-actions="preview-locked"]').count()) === 1 &&
-        (await composerActions.locator('[data-route-b-composer-action="next-turn-preview"]').count()) === 1 &&
-        (await composerActions.locator('[data-route-b-composer-action="provider-proof-locked"]').count()) === 0,
-      `${viewportName} observe actions collapse to preview-only locked state`,
+      (await observeActions.count()) === 1 &&
+        (await observeActions.getAttribute("data-route-b-observe-actions-card-free")) === "true" &&
+        (await observeActions.getAttribute("data-route-b-observe-actions-surface")) === "icon-rail" &&
+        observeActionsClass.includes("border-y") &&
+        observeActionsClass.includes("bg-background") &&
+        !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(observeActionsClass) &&
+        (await observeActions.locator('[data-route-b-composer-action="next-turn-preview"]').count()) === 1 &&
+        (await observeActions.locator('[data-route-b-composer-action="provider-proof-locked"]').count()) === 0 &&
+        (await modeDock.locator('[data-route-b-composer-actions="true"]').count()) === 0,
+      `${viewportName} observe actions live inside the strip icon rail`,
+      observeActionsClass,
     );
     await observeStrip.getByRole("button", { name: "觀察模式邊界" }).click();
     const observeInfoPopover = page.locator('[data-route-b-observe-info-popover="true"]');
     await observeInfoPopover.waitFor({ state: "visible", timeout: 10000 });
     const observeInfoText = await observeInfoPopover.innerText({ timeout: 10000 });
     const observeInfoFields = observeInfoPopover.locator('[data-route-b-observe-boundary-rail="true"]');
+    const observeInfoPopoverClass = (await observeInfoPopover.getAttribute("class")) ?? "";
     push(
       metricLineValue(observeInfoText, "AI 呼叫嘗試") === "未嘗試" &&
         metricLineValue(observeInfoText, "回覆紀錄") === "未寫入" &&
@@ -801,9 +817,19 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} observe strip boundary popover proves no provider and no confirmed CRM write`,
     );
     push(
-      (await observeInfoPopover.locator('[data-route-b-observe-boundary-rail="true"]').count()) === 1,
-      `${viewportName} observe boundary popover uses semantic rail marker`,
+      (await observeInfoPopover.locator('[data-route-b-observe-boundary-rail="true"]').count()) === 1 &&
+        (await observeInfoPopover.getAttribute("data-route-b-observe-info-popover-card-free")) === "true" &&
+        observeInfoPopoverClass.includes("rounded-none") &&
+        observeInfoPopoverClass.includes("shadow-none") &&
+        observeInfoPopoverClass.includes("ring-0") &&
+        !(await hasElementHorizontalOverflow(observeInfoPopover)),
+      `${viewportName} observe boundary popover uses a card-free semantic marker`,
+      observeInfoPopoverClass,
     );
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-observe-rail-${viewportName}.png`),
+      fullPage: true,
+    });
     await page.keyboard.press("Escape");
     await modeDock.getByRole("button", { name: "對話模式", exact: true }).click();
     push(

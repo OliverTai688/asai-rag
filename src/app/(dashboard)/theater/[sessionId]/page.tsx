@@ -1,7 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -948,6 +958,23 @@ function RouteBSessionStage({
     }
   };
 
+  const renderNextTurnPopover = () => (
+    <RouteBNextTurnPopover
+      appendCandidate={pendingAppendCandidate}
+      appendUsageLogId={pendingAppendUsageLogId}
+      draft={nextTurnDraft}
+      error={nextTurnError}
+      isAppending={isConfirmingNextTurnAppend}
+      onConfirmAppend={handleConfirmNextTurnAppend}
+      onGenerateProviderCandidate={generateNextTurnProviderCandidate}
+      onRefresh={fetchNextTurnDraft}
+      providerCandidateError={providerCandidateError}
+      providerCandidateStatus={providerCandidateStatus}
+      snapshot={snapshot}
+      status={nextTurnStatus}
+    />
+  );
+
   return (
     <div className="mx-auto flex min-h-[calc(100vh-88px)] w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4 lg:px-8">
       <header
@@ -1269,7 +1296,7 @@ function RouteBSessionStage({
                   onStatePatchTargetRouteBCharacterIdChange={setComposerStatePatchTargetRouteBCharacterId}
                 />
               ) : (
-                <RouteBObserveModeStrip provider={provider} />
+                <RouteBObserveModeStrip nextTurnAction={renderNextTurnPopover()} provider={provider} />
               )}
               <div
                 className="mx-auto mt-1 flex max-w-3xl flex-wrap items-center justify-between gap-2"
@@ -1308,51 +1335,23 @@ function RouteBSessionStage({
                     tabId="comment"
                   />
                 </div>
-                <div
-                  className="flex items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
-                  data-route-b-composer-actions="true"
-                  data-route-b-composer-actions-card-free="true"
-                  data-route-b-composer-actions-surface="icon-rail"
-                >
-                  {stageMode === "COMMENT" ? (
-                    <RouteBCommentModeBoundaryPopover />
-                  ) : stageMode === "OBSERVE" ? (
-                    <div className="flex items-center gap-2" data-route-b-observe-actions="preview-locked">
-                      <RouteBNextTurnPopover
-                        appendCandidate={pendingAppendCandidate}
-                        appendUsageLogId={pendingAppendUsageLogId}
-                        draft={nextTurnDraft}
-                        error={nextTurnError}
-                        isAppending={isConfirmingNextTurnAppend}
-                        onConfirmAppend={handleConfirmNextTurnAppend}
-                        onGenerateProviderCandidate={generateNextTurnProviderCandidate}
-                        onRefresh={fetchNextTurnDraft}
-                        providerCandidateError={providerCandidateError}
-                        providerCandidateStatus={providerCandidateStatus}
-                        snapshot={snapshot}
-                        status={nextTurnStatus}
-                      />
-                    </div>
-                  ) : (
-                    <>
-                      <RouteBNextTurnPopover
-                        appendCandidate={pendingAppendCandidate}
-                        appendUsageLogId={pendingAppendUsageLogId}
-                        draft={nextTurnDraft}
-                        error={nextTurnError}
-                        isAppending={isConfirmingNextTurnAppend}
-                        onConfirmAppend={handleConfirmNextTurnAppend}
-                        onGenerateProviderCandidate={generateNextTurnProviderCandidate}
-                        onRefresh={fetchNextTurnDraft}
-                        providerCandidateError={providerCandidateError}
-                        providerCandidateStatus={providerCandidateStatus}
-                        snapshot={snapshot}
-                        status={nextTurnStatus}
-                      />
-                      <RouteBComposerProviderProofPopover provider={provider} />
-                    </>
-                  )}
-                </div>
+                {stageMode === "OBSERVE" ? null : (
+                  <div
+                    className="flex items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+                    data-route-b-composer-actions="true"
+                    data-route-b-composer-actions-card-free="true"
+                    data-route-b-composer-actions-surface="icon-rail"
+                  >
+                    {stageMode === "COMMENT" ? (
+                      <RouteBCommentModeBoundaryPopover />
+                    ) : (
+                      <>
+                        {renderNextTurnPopover()}
+                        <RouteBComposerProviderProofPopover provider={provider} />
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </section>
@@ -3342,7 +3341,13 @@ function RouteBProviderGuardStrip({
   );
 }
 
-function RouteBObserveModeStrip({ provider }: { provider: RouteBSessionSnapshot["session"]["provider"] }) {
+function RouteBObserveModeStrip({
+  nextTurnAction,
+  provider,
+}: {
+  nextTurnAction: ReactNode;
+  provider: RouteBSessionSnapshot["session"]["provider"];
+}) {
   return (
     <div
       className="mx-auto max-w-3xl py-1"
@@ -3353,6 +3358,7 @@ function RouteBObserveModeStrip({ provider }: { provider: RouteBSessionSnapshot[
       data-provider-call-attempted={String(provider.callAttempted)}
       data-ai-usage-log-written={String(provider.usageLogWritten)}
       data-writes-confirmed-crm-fact="false"
+      data-route-b-observe-provider-state={provider.callsEnabled ? "enabled" : "guarded"}
     >
       <div className="flex items-start gap-2">
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground">
@@ -3363,53 +3369,59 @@ function RouteBObserveModeStrip({ provider }: { provider: RouteBSessionSnapshot[
             className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground"
             data-route-b-observe-metadata="true"
             data-route-b-observe-summary="true"
+            data-route-b-observe-provider-copy="popover-only"
+            data-route-b-observe-provider-enabled={String(provider.callsEnabled)}
+            data-route-b-observe-provider-state={provider.callsEnabled ? "enabled" : "guarded"}
           >
             <span className="font-medium text-ink">觀察回合</span>
             <span>導演預覽</span>
-            <span
-              data-route-b-observe-provider-copy="advisor"
-              data-route-b-observe-provider-enabled={String(provider.callsEnabled)}
-            >
-              {provider.callsEnabled ? "AI 回覆已開啟" : "AI 回覆保護中"}
-            </span>
           </div>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            旁觀角色互動，下一步由預覽 popover 管理。
+            只觀察舞台節奏；下一步進預覽。
           </p>
         </div>
-        <Popover>
-          <PopoverTrigger
-            type="button"
-            aria-label="觀察模式邊界"
-            className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            data-route-b-observe-info-trigger="true"
-          >
-            <Info className="h-3.5 w-3.5" />
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            className="w-[min(320px,calc(100vw-2rem))] border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
-            data-route-b-observe-info-popover="true"
-            style={{ backgroundColor: "var(--popover)", opacity: 1 }}
-          >
-            <div
-              className="grid gap-2 text-[11px] text-muted-foreground"
-              data-route-b-observe-boundary-rail="true"
-              data-route-b-observe-boundary-copy="advisor"
-              data-provider-call-attempted={String(provider.callAttempted)}
-              data-ai-usage-log-written={String(provider.usageLogWritten)}
-              data-writes-confirmed-crm-fact="false"
+        <div
+          className="mt-0.5 flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+          data-route-b-observe-actions="preview-locked"
+          data-route-b-observe-actions-card-free="true"
+          data-route-b-observe-actions-surface="icon-rail"
+        >
+          {nextTurnAction}
+          <Popover>
+            <PopoverTrigger
+              type="button"
+              aria-label="觀察模式邊界"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-route-b-observe-info-trigger="true"
             >
-              <p className="text-sm font-semibold text-ink">觀察模式</p>
-              <p className="text-xs leading-5">
-                由導演挑選下一位發言者，顧問只旁觀舞台節奏；完成 AI 回覆證明前不生成角色台詞。
-              </p>
-              <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(provider.callAttempted)} />
-              <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(provider.usageLogWritten)} />
-              <ContextLine label="寫入 CRM 事實" value="不寫入" />
-            </div>
-          </PopoverContent>
-        </Popover>
+              <Info className="h-3.5 w-3.5" />
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-[min(320px,calc(100vw-2rem))] rounded-none border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+              data-route-b-observe-info-popover="true"
+              data-route-b-observe-info-popover-card-free="true"
+              style={{ backgroundColor: "var(--popover)", opacity: 1 }}
+            >
+              <div
+                className="grid gap-2 text-[11px] text-muted-foreground"
+                data-route-b-observe-boundary-rail="true"
+                data-route-b-observe-boundary-copy="advisor"
+                data-provider-call-attempted={String(provider.callAttempted)}
+                data-ai-usage-log-written={String(provider.usageLogWritten)}
+                data-writes-confirmed-crm-fact="false"
+              >
+                <p className="text-sm font-semibold text-ink">觀察模式</p>
+                <p className="text-xs leading-5">
+                  顧問只觀察舞台節奏；下一輪預覽前不生成角色台詞。
+                </p>
+                <ContextLine label="AI 呼叫嘗試" value={routeBProviderAttemptLabel(provider.callAttempted)} />
+                <ContextLine label="回覆紀錄" value={routeBProviderUsageLogLabel(provider.usageLogWritten)} />
+                <ContextLine label="寫入 CRM 事實" value="不寫入" />
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
     </div>
   );
