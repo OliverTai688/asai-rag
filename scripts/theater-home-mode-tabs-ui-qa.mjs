@@ -231,41 +231,93 @@ async function assertHeaderActions(page, viewportName) {
   await headerActions.waitFor({ state: "visible", timeout: 10000 });
   push((await headerActions.locator('[data-theater-utility-rail="true"]').count()) === 1, `${viewportName} header keeps one utility rail`);
   const utilityTriggers = headerActions.locator("[data-theater-utility-trigger]");
-  push((await utilityTriggers.count()) === 2, `${viewportName} header keeps two utility icon triggers`);
+  push((await utilityTriggers.count()) === 1, `${viewportName} header consolidates utility actions into one icon trigger`);
+  push(
+    (await headerActions.locator('[data-theater-utility-trigger="review"], [data-theater-utility-trigger="history"]').count()) === 0,
+    `${viewportName} header removes separate review/history triggers`,
+  );
 
-  for (const triggerName of ["review", "history"]) {
-    const trigger = headerActions.locator(`[data-theater-utility-trigger="${triggerName}"]`);
-    const className = (await trigger.getAttribute("class")) ?? "";
-    push(!className.includes("border-hairline"), `${viewportName} ${triggerName} trigger removes individual bordered button chrome`);
-    push(!className.includes("bg-paper"), `${viewportName} ${triggerName} trigger removes individual paper pill`);
-  }
+  const activityTrigger = headerActions.locator('[data-theater-utility-trigger="activity"]');
+  const triggerClass = (await activityTrigger.getAttribute("class")) ?? "";
+  const triggerLabel = (await activityTrigger.getAttribute("aria-label")) ?? "";
+  push(triggerLabel.startsWith("劇場活動"), `${viewportName} activity trigger has an accessible workbench label`, triggerLabel);
+  push(!triggerClass.includes("border-hairline"), `${viewportName} activity trigger removes individual bordered button chrome`);
+  push(!triggerClass.includes("bg-paper"), `${viewportName} activity trigger removes individual paper pill`);
 
   const surfaceTabs = headerActions.locator('[data-theater-surface-tabs="true"]');
   push((await surfaceTabs.count()) === 0, `${viewportName} header actions do not contain surface tabs`);
   push(!(await hasElementHorizontalOverflow(headerActions)), `${viewportName} header actions have no internal horizontal overflow`);
 
-  await headerActions.locator('[data-theater-utility-trigger="review"]').click();
-  const reviewPopover = page.locator('[data-theater-review-popover="true"]');
-  await reviewPopover.waitFor({ state: "visible", timeout: 10000 });
+  await activityTrigger.click();
+  const activityPopover = page.locator('[data-theater-activity-popover="true"]');
+  await activityPopover.waitFor({ state: "visible", timeout: 10000 });
+  const activityPopoverClass = (await activityPopover.getAttribute("class")) ?? "";
+  const activityPopoverShadow = await activityPopover.evaluate((node) => getComputedStyle(node).boxShadow);
   push(
-    (await reviewPopover.getAttribute("data-theater-popover-card-free")) === "true",
-    `${viewportName} review popover is card-free`,
+    (await activityPopover.getAttribute("data-theater-activity-popover-card-free")) === "true" &&
+      (await activityPopover.getAttribute("data-theater-activity-popover-surface")) === "icon-tabs" &&
+      activityPopoverClass.includes("rounded-none") &&
+      activityPopoverClass.includes("shadow-none") &&
+      activityPopoverClass.includes("ring-0") &&
+      hasOnlyZeroBoxShadow(activityPopoverShadow),
+    `${viewportName} activity popover is one card-free tabbed surface`,
+    `${activityPopoverClass} shadow=${activityPopoverShadow}`,
   );
-  push((await reviewPopover.locator(".rounded-lg").count()) === 0, `${viewportName} review popover has no rounded card rows`);
-  push((await reviewPopover.locator('[data-theater-review-counts="true"]').count()) === 1, `${viewportName} review popover uses inline counts`);
-  push(!(await hasElementHorizontalOverflow(reviewPopover)), `${viewportName} review popover has no internal horizontal overflow`);
-  await page.keyboard.press("Escape");
 
-  await headerActions.locator('[data-theater-utility-trigger="history"]').click();
-  const historyPopover = page.locator('[data-theater-history-popover="true"]');
-  await historyPopover.waitFor({ state: "visible", timeout: 10000 });
+  const activityTabs = activityPopover.locator('[data-theater-activity-tabs="true"]');
+  push((await activityTabs.count()) === 1, `${viewportName} activity popover contains one icon tab rail`);
+  push((await activityTabs.getByRole("tab").count()) === 2, `${viewportName} activity popover exposes review/history tabs`);
+  const reviewTab = activityTabs.locator('[data-theater-activity-tab="review"]');
+  const historyTab = activityTabs.locator('[data-theater-activity-tab="history"]');
   push(
-    (await historyPopover.getAttribute("data-theater-popover-card-free")) === "true",
-    `${viewportName} history popover is card-free`,
+    (await reviewTab.getAttribute("aria-controls")) === "theater-activity-review-panel" &&
+      (await historyTab.getAttribute("aria-controls")) === "theater-activity-history-panel",
+    `${viewportName} activity tabs are associated with panels`,
   );
-  push((await historyPopover.locator(".rounded-lg").count()) === 0, `${viewportName} history popover has no rounded card rows`);
-  push(!(await hasElementHorizontalOverflow(historyPopover)), `${viewportName} history popover has no internal horizontal overflow`);
+
+  push((await reviewTab.getAttribute("aria-selected")) === "true", `${viewportName} activity popover defaults to review tab`);
+  const reviewPanel = activityPopover.locator('[data-theater-activity-panel="review"]');
+  await reviewPanel.waitFor({ state: "visible", timeout: 10000 });
+  push((await reviewPanel.locator('[data-theater-review-counts="true"]').count()) === 1, `${viewportName} review panel keeps inline counts`);
+  push((await reviewPanel.innerText()).includes("不代表正式法遵處置"), `${viewportName} review panel keeps safety boundary copy`);
+  push((await reviewPanel.locator(".rounded-lg").count()) === 0, `${viewportName} review panel has no rounded card rows`);
+  push(!(await hasElementHorizontalOverflow(reviewPanel)), `${viewportName} review panel has no internal horizontal overflow`);
+
+  await reviewTab.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction(() => {
+    const history = document.querySelector('[data-theater-activity-tab="history"]');
+    return history?.getAttribute("aria-selected") === "true" && document.activeElement === history;
+  }, null, { timeout: 10000 });
+  const historyPanel = activityPopover.locator('[data-theater-activity-panel="history"]');
+  await historyPanel.waitFor({ state: "visible", timeout: 10000 });
+  push((await historyPanel.locator('[data-theater-history-row-list="true"]').count()) === 1, `${viewportName} history panel keeps recent session links`);
+  push((await historyPanel.locator(".rounded-lg").count()) === 0, `${viewportName} history panel has no rounded card rows`);
+  push(!(await hasElementHorizontalOverflow(historyPanel)), `${viewportName} history panel has no internal horizontal overflow`);
+
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForFunction(() => {
+    const review = document.querySelector('[data-theater-activity-tab="review"]');
+    return review?.getAttribute("aria-selected") === "true" && document.activeElement === review;
+  }, null, { timeout: 10000 });
+  await historyTab.focus();
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => document.querySelector('[data-theater-activity-tab="history"]')?.getAttribute("aria-selected") === "true", null, {
+    timeout: 10000,
+  });
+  await reviewTab.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelector('[data-theater-activity-tab="review"]')?.getAttribute("aria-selected") === "true", null, {
+    timeout: 10000,
+  });
+
+  await page.screenshot({
+    path: resolve(screenshotDir, `theater-home-activity-popover-${viewportName}.png`),
+    fullPage: true,
+  });
   await page.keyboard.press("Escape");
+  await activityPopover.waitFor({ state: "hidden", timeout: 10000 });
+  push(await activityTrigger.evaluate((node) => document.activeElement === node), `${viewportName} activity popover returns focus to trigger after Escape`);
 }
 
 async function assertSurfaceTabs(page, viewportName) {

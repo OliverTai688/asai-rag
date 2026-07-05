@@ -452,13 +452,14 @@ function TheaterListContent() {
 
         <div className="flex flex-wrap items-center justify-end gap-1.5" data-theater-header-actions="true">
           <div className="inline-flex items-center gap-1 border-y border-hairline py-0.5" data-theater-utility-rail="true">
-            <ReviewQueuePopover
+            <TheaterActivityPopover
               queue={complianceReviewQueue}
               loading={complianceReviewQueueLoading}
               error={complianceReviewQueueError}
+              sessions={theaterSessions}
+              routeBSessions={routeBSessions}
               onOpenSession={(sessionId) => router.push(`/theater/${sessionId}`)}
             />
-            <HistoryPopover sessions={theaterSessions} />
           </div>
         </div>
       </header>
@@ -989,17 +990,24 @@ function PanelHeading({ icon, title }: { icon: React.ReactNode; title: string })
   );
 }
 
-function ReviewQueuePopover({
+function TheaterActivityPopover({
   error,
   loading,
   queue,
+  routeBSessions,
+  sessions,
   onOpenSession,
 }: {
   error: string | null;
   loading: boolean;
   queue: RouteBComplianceReviewQueue | null;
+  routeBSessions: RouteBEnterableSession[];
+  sessions: TheaterSession[];
   onOpenSession: (sessionId: string) => void;
 }) {
+  const [activeTab, setActiveTab] = useState<"review" | "history">("review");
+  const reviewTabRef = useRef<HTMLButtonElement | null>(null);
+  const historyTabRef = useRef<HTMLButtonElement | null>(null);
   const items = queue?.items ?? [];
   const reviewBoundary = queue?.reviewBoundary;
   const boundaryFlags: Array<{ label: string; ok: boolean }> = [
@@ -1010,18 +1018,48 @@ function ReviewQueuePopover({
   ];
   const count = queue?.candidateCount ?? 0;
   const hasUnmetBoundary = Boolean(reviewBoundary) && boundaryFlags.some((flag) => !flag.ok);
+  const orderedRouteBSessions = routeBSessions
+    .slice()
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  const orderedSessions = sessions
+    .slice()
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  const recentRouteBSessions = orderedRouteBSessions.slice(0, 5);
+  const recentSessions = orderedSessions.slice(0, Math.max(0, 5 - recentRouteBSessions.length));
+  const totalHistoryCount = orderedRouteBSessions.length + orderedSessions.length;
+  const focusActivityTab = (tab: "review" | "history") => {
+    setActiveTab(tab);
+    window.requestAnimationFrame(() => {
+      (tab === "review" ? reviewTabRef : historyTabRef).current?.focus();
+    });
+  };
+  const handleActivityTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      focusActivityTab(activeTab === "review" ? "history" : "review");
+    }
+    if (event.key === "Home") {
+      event.preventDefault();
+      focusActivityTab("review");
+    }
+    if (event.key === "End") {
+      event.preventDefault();
+      focusActivityTab("history");
+    }
+  };
 
   return (
     <Popover>
       <PopoverTrigger
         type="button"
-        aria-label={count ? `審閱佇列，${count} 項待審閱` : "審閱佇列"}
-        data-theater-utility-trigger="review"
+        aria-label={count ? `劇場活動，${count} 項待審閱` : "劇場活動"}
+        data-theater-utility-trigger="activity"
+        data-theater-activity-trigger="true"
         className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <ShieldCheck className="h-4 w-4" />
+        <Clock3 className="h-4 w-4" />
         {count > 0 || hasUnmetBoundary ? (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold tabular-nums text-paper">
+          <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold tabular-nums text-paper">
             {count > 0 ? count : "!"}
           </span>
         ) : null}
@@ -1029,148 +1067,205 @@ function ReviewQueuePopover({
       <PopoverContent
         side="bottom"
         align="end"
-        className="max-h-[70vh] w-80 overflow-y-auto"
-        data-theater-review-popover="true"
-        data-theater-popover-card-free="true"
+        className="max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+        data-theater-activity-popover="true"
+        data-theater-activity-popover-card-free="true"
+        data-theater-activity-popover-surface="icon-tabs"
       >
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-ink">審閱佇列</p>
-          <Badge variant="outline" className="rounded-full">{queue?.status ?? "NO_PROVIDER"}</Badge>
-        </div>
-        <p className="text-xs leading-5 text-muted-foreground">
-          只整理 Route B 待審閱候選，不代表正式法遵處置，也不會發真實通知。
-        </p>
-
-        <div className="flex flex-wrap gap-x-4 gap-y-2 border-y border-hairline py-2" data-theater-review-counts="true">
-          <ReviewCount label="待審閱" value={queue?.candidateCount ?? 0} />
-          <ReviewCount label="需要佐證" value={queue?.needsEvidenceCount ?? 0} />
-          <ReviewCount label="升級候選" value={queue?.escalationCount ?? 0} />
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Theater activity</p>
+          <span className="text-[10px] tabular-nums text-muted-foreground">
+            {count} 待審閱 · {totalHistoryCount} 歷史
+          </span>
         </div>
 
-        {hasUnmetBoundary ? (
-          <p className="flex items-start gap-2 border-y border-destructive/30 py-2.5 text-xs leading-5 text-destructive">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>有安全邊界未確認，請檢查下方清單。</span>
-          </p>
-        ) : null}
+        <div
+          className="mt-3 grid grid-cols-2 border-y border-hairline"
+          role="tablist"
+          aria-label="劇場活動切換"
+          data-theater-activity-tabs="true"
+        >
+          <button
+            ref={reviewTabRef}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "review"}
+            aria-controls="theater-activity-review-panel"
+            aria-label={count ? `審閱佇列，${count} 項待審閱` : "審閱佇列"}
+            className={cn(
+              "relative inline-flex h-10 items-center justify-center border-r border-hairline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              activeTab === "review" ? "bg-ink text-paper" : "text-muted-foreground hover:text-ink",
+            )}
+            onClick={() => setActiveTab("review")}
+            onKeyDown={handleActivityTabKeyDown}
+            data-theater-activity-tab="review"
+          >
+            <ShieldCheck className="h-4 w-4" />
+            {count > 0 || hasUnmetBoundary ? (
+              <span className={cn(
+                "absolute right-2 top-1.5 h-1.5 w-1.5 rounded-full",
+                activeTab === "review" ? "bg-paper" : "bg-ink",
+              )} />
+            ) : null}
+            <span className="sr-only">審閱佇列</span>
+          </button>
+          <button
+            ref={historyTabRef}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "history"}
+            aria-controls="theater-activity-history-panel"
+            aria-label={totalHistoryCount ? `最近演練，${totalHistoryCount} 場` : "最近演練"}
+            className={cn(
+              "inline-flex h-10 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              activeTab === "history" ? "bg-ink text-paper" : "text-muted-foreground hover:text-ink",
+            )}
+            onClick={() => setActiveTab("history")}
+            onKeyDown={handleActivityTabKeyDown}
+            data-theater-activity-tab="history"
+          >
+            <History className="h-4 w-4" />
+            <span className="sr-only">最近演練</span>
+          </button>
+        </div>
 
-        {loading ? (
-          <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
-            正在整理待審閱候選…
-          </p>
-        ) : null}
+        {activeTab === "review" ? (
+          <section
+            id="theater-activity-review-panel"
+            role="tabpanel"
+            aria-label="審閱佇列"
+            className="pt-3"
+            data-theater-activity-panel="review"
+            data-theater-review-popover-panel="true"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-ink">審閱佇列</p>
+              <Badge variant="outline" className="rounded-full">{queue?.status ?? "NO_PROVIDER"}</Badge>
+            </div>
+            <p className="text-xs leading-5 text-muted-foreground">
+              只整理 Route B 待審閱候選，不代表正式法遵處置，也不會發真實通知。
+            </p>
 
-        {error ? (
-          <p className="border-y border-destructive/30 py-3 text-sm leading-6 text-destructive">
-            {error}
-          </p>
-        ) : null}
+            <div className="flex flex-wrap gap-x-4 gap-y-2 border-y border-hairline py-2" data-theater-review-counts="true">
+              <ReviewCount label="待審閱" value={queue?.candidateCount ?? 0} />
+              <ReviewCount label="需要佐證" value={queue?.needsEvidenceCount ?? 0} />
+              <ReviewCount label="升級候選" value={queue?.escalationCount ?? 0} />
+            </div>
 
-        {!loading && !error && items.length === 0 ? (
-          <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
-            目前沒有待審閱候選。
-          </p>
-        ) : null}
+            {hasUnmetBoundary ? (
+              <p className="flex items-start gap-2 border-y border-destructive/30 py-2.5 text-xs leading-5 text-destructive">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>有安全邊界未確認，請檢查下方清單。</span>
+              </p>
+            ) : null}
 
-        {items.length ? (
-          <div className="divide-y divide-hairline border-y border-hairline" data-theater-review-row-list="true">
-            {items.slice(0, 3).map((item) => (
-              <div key={item.sessionId} className="py-3" data-theater-review-row="true">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-xs text-muted-foreground">{item.sessionId}</p>
-                  <Badge variant="outline" className="rounded-full">{item.candidateCount} 項</Badge>
-                </div>
-                <div className="mt-2 divide-y divide-hairline border-y border-hairline">
-                  {item.candidates.slice(0, 2).map((candidate) => (
-                    <div key={candidate.id} className="py-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant={candidate.actionState === "ESCALATE" ? "destructive" : "outline"} className="rounded-full">
-                          {candidate.actionState === "ESCALATE" ? "升級候選" : "需要佐證"}
-                        </Badge>
-                        <span className="text-xs font-semibold text-ink">{candidate.label}</span>
-                      </div>
-                      <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{candidate.safeSummary}</p>
+            {loading ? (
+              <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
+                正在整理待審閱候選…
+              </p>
+            ) : null}
+
+            {error ? (
+              <p className="border-y border-destructive/30 py-3 text-sm leading-6 text-destructive">
+                {error}
+              </p>
+            ) : null}
+
+            {!loading && !error && items.length === 0 ? (
+              <p className="border-y border-dashed border-hairline py-3 text-sm leading-6 text-muted-foreground">
+                目前沒有待審閱候選。
+              </p>
+            ) : null}
+
+            {items.length ? (
+              <div className="divide-y divide-hairline border-y border-hairline" data-theater-review-row-list="true">
+                {items.slice(0, 3).map((item) => (
+                  <div key={item.sessionId} className="py-3" data-theater-review-row="true">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-xs text-muted-foreground">{item.sessionId}</p>
+                      <Badge variant="outline" className="rounded-full">{item.candidateCount} 項</Badge>
                     </div>
+                    <div className="mt-2 divide-y divide-hairline border-y border-hairline">
+                      {item.candidates.slice(0, 2).map((candidate) => (
+                        <div key={candidate.id} className="py-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant={candidate.actionState === "ESCALATE" ? "destructive" : "outline"} className="rounded-full">
+                              {candidate.actionState === "ESCALATE" ? "升級候選" : "需要佐證"}
+                            </Badge>
+                            <span className="text-xs font-semibold text-ink">{candidate.label}</span>
+                          </div>
+                          <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{candidate.safeSummary}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-2.5 h-9 w-full rounded-full"
+                      onClick={() => onOpenSession(item.sessionId)}
+                    >
+                      開啟劇場檢視
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="border-t border-hairline pt-2.5">
+              <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">安全邊界</p>
+              <ul className="grid gap-1">
+                {boundaryFlags.map((flag) => (
+                  <li key={flag.label} className="flex items-center gap-2 text-xs text-ink">
+                    <Check className={cn("h-3.5 w-3.5 shrink-0", flag.ok ? "text-[#2E7D32]" : "text-muted-foreground")} />
+                    <span>{flag.label}</span>
+                    {!flag.ok ? <span className="ml-auto text-[11px] text-muted-foreground">未確認</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ) : (
+          <section
+            id="theater-activity-history-panel"
+            role="tabpanel"
+            aria-label="最近演練"
+            className="pt-3"
+            data-theater-activity-panel="history"
+            data-theater-history-popover-panel="true"
+          >
+            <p className="text-sm font-semibold text-ink">最近演練</p>
+            {recentRouteBSessions.length || recentSessions.length ? (
+              <div className="divide-y divide-hairline border-y border-hairline" data-theater-history-row-list="true">
+                {recentRouteBSessions.map((session) => (
+                  <RecentRouteBActivityRow key={session.id} session={session} />
+                ))}
+                {recentSessions.map((session) => (
+                  <RecentSessionRow key={session.id} session={session} />
+                ))}
+              </div>
+            ) : (
+              <p className="border-y border-dashed border-hairline py-4 text-sm leading-6 text-muted-foreground">
+                尚無歷史演練。
+              </p>
+            )}
+            {orderedRouteBSessions.length + orderedSessions.length > 5 ? (
+              <details className="group border-y border-hairline">
+                <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between text-sm font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
+                  <span>完整歷史・{totalHistoryCount} 場</span>
+                  <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
+                </summary>
+                <div className="divide-y divide-hairline border-t border-hairline">
+                  {orderedRouteBSessions.slice(5).map((session) => (
+                    <RecentRouteBActivityRow key={session.id} session={session} compact />
+                  ))}
+                  {orderedSessions.slice(recentSessions.length).map((session) => (
+                    <RecentSessionRow key={session.id} session={session} compact />
                   ))}
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-2.5 h-9 w-full rounded-full"
-                  onClick={() => onOpenSession(item.sessionId)}
-                >
-                  開啟劇場檢視
-                </Button>
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="border-t border-hairline pt-2.5">
-          <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">安全邊界</p>
-          <ul className="grid gap-1">
-            {boundaryFlags.map((flag) => (
-              <li key={flag.label} className="flex items-center gap-2 text-xs text-ink">
-                <Check className={cn("h-3.5 w-3.5 shrink-0", flag.ok ? "text-[#2E7D32]" : "text-muted-foreground")} />
-                <span>{flag.label}</span>
-                {!flag.ok ? <span className="ml-auto text-[11px] text-muted-foreground">未確認</span> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function HistoryPopover({ sessions }: { sessions: TheaterSession[] }) {
-  const ordered = sessions
-    .slice()
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-  const recent = ordered.slice(0, 5);
-
-  return (
-    <Popover>
-      <PopoverTrigger
-        type="button"
-        aria-label={ordered.length ? `最近演練，${ordered.length} 場` : "最近演練"}
-        data-theater-utility-trigger="history"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <History className="h-4 w-4" />
-      </PopoverTrigger>
-      <PopoverContent
-        side="bottom"
-        align="end"
-        className="max-h-[70vh] w-80 overflow-y-auto"
-        data-theater-history-popover="true"
-        data-theater-popover-card-free="true"
-      >
-        <p className="text-sm font-semibold text-ink">最近演練</p>
-        {recent.length ? (
-          <div className="divide-y divide-hairline border-y border-hairline" data-theater-history-row-list="true">
-            {recent.map((session) => (
-              <RecentSessionRow key={session.id} session={session} />
-            ))}
-          </div>
-        ) : (
-          <p className="border-y border-dashed border-hairline py-4 text-sm leading-6 text-muted-foreground">
-            尚無歷史演練。
-          </p>
+              </details>
+            ) : null}
+          </section>
         )}
-        {ordered.length > 5 ? (
-          <details className="group border-y border-hairline">
-            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between text-sm font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
-              <span>完整歷史・{ordered.length} 場</span>
-              <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
-            </summary>
-            <div className="divide-y divide-hairline border-t border-hairline">
-              {ordered.slice(5).map((session) => (
-                <RecentSessionRow key={session.id} session={session} compact />
-              ))}
-            </div>
-          </details>
-        ) : null}
       </PopoverContent>
     </Popover>
   );
@@ -1572,6 +1667,34 @@ function EnterTheaterView({
         ))}
       </div>
     </section>
+  );
+}
+
+function RecentRouteBActivityRow({ compact, session }: { compact?: boolean; session: RouteBEnterableSession }) {
+  return (
+    <a
+      href={`/theater/${session.id}`}
+      className={cn(
+        "grid min-h-11 gap-1 py-3 transition hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        compact ? "pl-2" : "",
+      )}
+      data-theater-history-row="true"
+      data-theater-history-row-source="route-b"
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="truncate text-sm font-semibold text-ink">{session.focusName} 的多角色劇場</span>
+        <Badge variant="outline" className="rounded-full">
+          {session.status === "COMPLETED" ? "完成" : "可進入"}
+        </Badge>
+      </span>
+      <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Users className="h-3.5 w-3.5" />
+        {session.characterCount} 位角色
+        <span>・</span>
+        <Clock3 className="h-3.5 w-3.5" />
+        <FormattedTime isoString={session.updatedAt} format="date" />
+      </span>
+    </a>
   );
 }
 
