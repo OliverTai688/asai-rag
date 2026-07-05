@@ -3805,6 +3805,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
         const contextHeaderText = await contextHeader.innerText({ timeout: 10000 });
         push(
           (await contextHeader.getAttribute("data-route-b-context-header-card-free")) === "true" &&
+            (await contextHeader.getAttribute("data-route-b-context-header-active-label")) === "icon-tabs" &&
             (await contextHeader.getAttribute("data-route-b-context-header-guidance")) === "popover" &&
             contextHeaderClass.includes("border-y") &&
             contextHeaderClass.includes("bg-background") &&
@@ -3816,8 +3817,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
         );
         push(
           contextHeaderText.includes("脈絡瀏覽") &&
-            contextHeaderText.includes("AI 回覆邊界") &&
             contextHeaderText.includes("只讀脈絡・五類切換・不寫 CRM") &&
+            !["AI 回覆邊界", "導演開場", "關係脈絡", "旁白補問", "可見性規則"].some((label) =>
+              contextHeaderText.includes(label),
+            ) &&
             !contextHeaderText.includes("AI 回覆證明保持鎖定") &&
             !contextHeaderText.includes("舞台脈絡只供顧問檢視"),
           `${viewportName} context browser header keeps only a short summary before popover`,
@@ -3825,6 +3828,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
         );
         const contextTabs = contextHeader.locator('[data-route-b-context-tabs="icon-rail"]');
         const contextTabsClass = (await contextTabs.getAttribute("class")) ?? "";
+        const defaultGuardTab = contextTabs.getByRole("tab", { name: "AI 回覆邊界" });
+        const defaultGuardTabCount = await defaultGuardTab.count();
+        const defaultGuardTabSelected =
+          defaultGuardTabCount === 1 ? await defaultGuardTab.getAttribute("aria-selected") : null;
         push(
           (await contextTabs.getAttribute("data-route-b-context-tabs-card-free")) === "true" &&
             contextTabsClass.includes("border-y") &&
@@ -3833,6 +3840,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
             !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(contextTabsClass),
           `${viewportName} context browser tabs collapse into a flat icon rail`,
           contextTabsClass,
+        );
+        push(
+          defaultGuardTabCount === 1 &&
+            defaultGuardTabSelected === "true" &&
+            (await contextBrowser.getAttribute("data-route-b-context-browser-active")) === "guard",
+          `${viewportName} context browser keeps active label in icon tab semantics`,
+          `count=${defaultGuardTabCount} selected=${defaultGuardTabSelected ?? ""}`,
         );
         await contextHeader.locator('[data-route-b-context-guidance-trigger="true"]').click();
         const contextGuidancePopover = page.locator('[data-route-b-context-guidance-popover="true"]');
@@ -3849,7 +3863,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
           contextGuidancePopoverClass,
         );
         push(
-          contextGuidanceText.includes("AI 回覆證明保持鎖定，需由圖示開啟邊界細節") &&
+          contextGuidanceText.includes("AI 回覆邊界") &&
+            contextGuidanceText.includes("AI 回覆證明保持鎖定，需由圖示開啟邊界細節") &&
             contextGuidanceText.includes("舞台脈絡只供顧問檢視與切換") &&
             contextGuidanceText.includes("不寫入 CRM 確認事實"),
           `${viewportName} context guidance long copy lives inside popover`,
@@ -3896,11 +3911,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
               advancedProviderStripClass,
             );
             push(
-              visibleBoundaryLabelCountBeforeProviderProof === 1 &&
+              visibleBoundaryLabelCountBeforeProviderProof === 0 &&
                 !advancedProviderStripText.includes("AI 回覆邊界") &&
                 !advancedProviderStripText.includes("舞台 AI 回覆邊界") &&
                 advancedProviderStripText.includes("回覆證明收在圖示內；舞台狀態不寫回 CRM"),
-              `${viewportName} context provider guard collapses duplicate boundary copy into one header label`,
+              `${viewportName} context provider guard keeps boundary label in icon tab and popover only`,
               contextBrowserTextBeforeProviderProof,
             );
             push(

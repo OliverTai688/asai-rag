@@ -3129,13 +3129,13 @@ function RouteBContextBrowser({
           className="flex items-center justify-between gap-3 border-y border-hairline bg-background py-2"
           data-route-b-context-header="compact-command-rail"
           data-route-b-context-header-card-free="true"
+          data-route-b-context-header-active-label="icon-tabs"
           data-route-b-context-header-guidance="popover"
         >
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               脈絡瀏覽
             </p>
-            <h3 className="mt-1 truncate text-sm font-semibold text-ink">{selectedContext.label}</h3>
             <p
               className="mt-1 truncate text-xs leading-5 text-muted-foreground"
               data-route-b-context-header-summary="true"
