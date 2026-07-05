@@ -1014,13 +1014,6 @@ function RouteBSessionStage({
               data-route-b-stage-header-rail-density="compact-mobile"
             >
               <span className="shrink-0 font-semibold text-ink" data-route-b-stage-header-mode="route-b">舞台模式</span>
-              <span
-                className="min-w-0 truncate"
-                data-route-b-stage-header-provider="guarded-disabled"
-                data-route-b-stage-header-provider-copy="advisor"
-              >
-                AI 回覆保護中
-              </span>
               <span className="shrink-0 tabular-nums">{snapshot.characters.length} 角色</span>
               <Popover>
                 <PopoverTrigger
@@ -1028,6 +1021,8 @@ function RouteBSessionStage({
                   aria-label="舞台摘要"
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
                   data-route-b-stage-header-summary-trigger="true"
+                  data-route-b-stage-header-provider="guarded-disabled"
+                  data-route-b-stage-header-provider-copy="popover-only"
                 >
                   <Info className="h-4 w-4" />
                 </PopoverTrigger>

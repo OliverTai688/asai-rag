@@ -4675,36 +4675,36 @@ async function assertRouteBStageHeaderRail(page, viewportName) {
   await headerRail.waitFor({ state: "visible", timeout: 10000 });
   const headerRailClass = (await headerRail.getAttribute("class")) ?? "";
   const headerRailText = await headerRail.innerText({ timeout: 10000 });
-  const providerState = await headerRail
-    .locator('[data-route-b-stage-header-provider]')
-    .getAttribute("data-route-b-stage-header-provider");
-  const providerCopy = await headerRail
-    .locator('[data-route-b-stage-header-provider]')
-    .getAttribute("data-route-b-stage-header-provider-copy");
+  const summaryTrigger = headerRail.locator('[data-route-b-stage-header-summary-trigger="true"]');
+  const providerState = await summaryTrigger.getAttribute("data-route-b-stage-header-provider");
+  const providerCopy = await summaryTrigger.getAttribute("data-route-b-stage-header-provider-copy");
   push(
     headerRailClass.includes("border-y") &&
       headerRailClass.includes("bg-background") &&
       (await headerRail.getAttribute("data-route-b-stage-header-rail-density")) === "compact-mobile" &&
       headerRailText.includes("舞台模式") &&
-      headerRailText.includes("AI 回覆保護中") &&
+      /\d+\s*角色/.test(headerRailText) &&
+      !headerRailText.includes("AI 回覆保護中") &&
+      !headerRailText.includes("回覆保護中") &&
       !headerRailText.includes("guarded-disabled") &&
       !/rounded-(lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(headerRailClass),
     `${viewportName} stage header metadata is a compact flat rail`,
     headerRailClass,
   );
   push(
-    providerState === "guarded-disabled" && providerCopy === "advisor",
-    `${viewportName} stage header keeps raw provider state in data proof`,
+    providerState === "guarded-disabled" && providerCopy === "popover-only",
+    `${viewportName} stage header keeps raw provider state on the summary trigger`,
   );
   push(
-    !headerRailText.includes("guarded-disabled"),
-    `${viewportName} stage header hides raw provider state from metadata rail`,
+    !/AI 回覆|回覆保護中|guarded-disabled/.test(headerRailText),
+    `${viewportName} stage header keeps provider state out of the visible rail`,
+    headerRailText,
   );
   push(
     (await stageHeader.locator('[data-slot="badge"], .group\\/badge').count()) === 0,
     `${viewportName} stage header removes visible badge chips`,
   );
-  await headerRail.getByRole("button", { name: "舞台摘要" }).click();
+  await summaryTrigger.click();
   const summaryPopover = page.locator('[data-route-b-stage-header-summary-popover="true"]');
   await summaryPopover.waitFor({ state: "visible", timeout: 10000 });
   const summaryPopoverClass = (await summaryPopover.getAttribute("class")) ?? "";
