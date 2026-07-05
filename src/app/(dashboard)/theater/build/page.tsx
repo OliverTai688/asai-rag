@@ -13,6 +13,7 @@ import {
   ClipboardList,
   Lightbulb,
   Loader2,
+  MessageSquare,
   Mic,
   MicOff,
   PanelRightOpen,
@@ -21,6 +22,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Theater,
+  StickyNote,
   UsersRound,
 } from "lucide-react";
 
@@ -58,6 +60,7 @@ import {
 import type { RouteBSessionSnapshot } from "@/domains/theater/route-b-session";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
+type ComposerMode = "ANSWER" | "COMMENT";
 type InputMode = "TEXT" | "VOICE";
 type DataClass = "fact" | "inference" | "unknown";
 type MaterialCategory = "focus" | "scenario" | "role" | "relationship" | "objection" | "sensitive" | "note";
@@ -141,6 +144,15 @@ const CATEGORY_OPTIONS: Array<{ id: MaterialCategory; Icon: typeof Theater }> = 
   { id: "objection", Icon: AlertTriangle },
   { id: "sensitive", Icon: AlertCircle },
   { id: "note", Icon: ClipboardList },
+];
+
+const COMPOSER_MODE_TABS: Array<{
+  id: ComposerMode;
+  label: string;
+  Icon: typeof Theater;
+}> = [
+  { id: "ANSWER", label: "訪談回答", Icon: MessageSquare },
+  { id: "COMMENT", label: "情境註記", Icon: StickyNote },
 ];
 
 const PACKAGE_SHEET_TABS: Array<{
@@ -360,6 +372,7 @@ export default function TheaterBuildPage() {
   const [isStartingRouteB, setIsStartingRouteB] = useState(false);
   const [routeBStartError, setRouteBStartError] = useState<string | null>(null);
 
+  const [composerMode, setComposerMode] = useState<ComposerMode>("ANSWER");
   const [inputMode, setInputMode] = useState<InputMode>("TEXT");
   const [voiceUsed, setVoiceUsed] = useState(false);
   const voice = useVoiceRecorder({
@@ -377,6 +390,7 @@ export default function TheaterBuildPage() {
     ? "重新啟用麥克風"
     : "開始語音錄音";
   const voiceDisabled = voice.status === "DENIED" || voice.status === "UNSUPPORTED";
+  const sendButtonLabel = composerMode === "COMMENT" ? "加入情境註記" : "送出回答";
   const showVoiceComposerStatus = inputMode === "VOICE" && (voiceUsed || Boolean(voice.error));
   const localPacket = useMemo<TheaterBuildPacket>(() => {
     return buildTheaterFieldBuildContext({
@@ -555,6 +569,14 @@ export default function TheaterBuildPage() {
     if (!trimmed || isStreaming) return;
     if (voice.isBusy) voice.cancel();
 
+    if (composerMode === "COMMENT") {
+      setMessages((prev) => [...prev, { role: "user", content: `情境註記：${trimmed}` }]);
+      setMaterials((prev) => [...prev, `UNKNOWN: scenario_note=${trimmed}`]);
+      setDraft("");
+      setError(null);
+      return;
+    }
+
     const nextMessages: ChatMessage[] = [...messages, { role: "user", content: trimmed }];
     setMessages(nextMessages);
     setDraft("");
@@ -631,6 +653,34 @@ export default function TheaterBuildPage() {
 
   function handleDraftChange(value: string) {
     setDraft(value);
+  }
+
+  function activateComposerMode(mode: ComposerMode, focusTab = false) {
+    setComposerMode(mode);
+    if (mode === "ANSWER" && inputMode !== "VOICE") setInputMode("TEXT");
+    if (focusTab) {
+      window.requestAnimationFrame(() => {
+        document.getElementById(`theater-build-composer-mode-${mode.toLowerCase()}`)?.focus();
+      });
+    }
+  }
+
+  function handleComposerModeKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>, mode: ComposerMode) {
+    const currentIndex = COMPOSER_MODE_TABS.findIndex((item) => item.id === mode);
+    const nextIndex = currentIndex === 0 ? 1 : 0;
+
+    if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      event.preventDefault();
+      activateComposerMode(COMPOSER_MODE_TABS[nextIndex]!.id, true);
+    }
+    if (event.key === "Home") {
+      event.preventDefault();
+      activateComposerMode(COMPOSER_MODE_TABS[0]!.id, true);
+    }
+    if (event.key === "End") {
+      event.preventDefault();
+      activateComposerMode(COMPOSER_MODE_TABS[COMPOSER_MODE_TABS.length - 1]!.id, true);
+    }
   }
 
   function activatePackageSheetView(view: PackageSheetView, focusTab = false) {
@@ -864,7 +914,55 @@ export default function TheaterBuildPage() {
             className="border-y border-hairline bg-paper py-2 transition focus-within:border-ring"
             data-theater-build-command-dock="true"
             data-theater-build-command-dock-card-free="true"
+            data-theater-build-command-dock-layout="composer-mode-tabs"
           >
+            <div
+              className="flex items-center justify-between gap-3 border-b border-hairline px-2 pb-2"
+              data-theater-build-composer-mode-rail="true"
+            >
+              <div
+                className="flex items-center gap-1"
+                aria-label="建場輸入模式"
+                data-theater-build-composer-mode-tabs="true"
+                role="tablist"
+              >
+                {COMPOSER_MODE_TABS.map(({ id, label, Icon }) => {
+                  const active = composerMode === id;
+
+                  return (
+                    <Tooltip key={id}>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            id={`theater-build-composer-mode-${id.toLowerCase()}`}
+                            type="button"
+                            variant={active ? "monoOutline" : "ghost"}
+                            size="icon-sm"
+                            role="tab"
+                            aria-label={label}
+                            aria-selected={active}
+                            tabIndex={active ? 0 : -1}
+                            data-theater-build-composer-mode-tab={id.toLowerCase()}
+                            data-theater-build-composer-mode-tab-icon-only="true"
+                            onClick={() => activateComposerMode(id)}
+                            onKeyDown={(event) => handleComposerModeKeyDown(event, id)}
+                          />
+                        }
+                      >
+                        <Icon className="size-3.5" aria-hidden="true" />
+                      </TooltipTrigger>
+                      <TooltipContent>{label}</TooltipContent>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+              <p
+                className="truncate text-xs font-medium text-muted-foreground"
+                data-theater-build-composer-mode-summary="true"
+              >
+                {composerMode === "COMMENT" ? "情境註記" : inputMode === "VOICE" ? "語音回答" : "訪談回答"}
+              </p>
+            </div>
             <Textarea
               value={draft}
               onChange={(event) => handleDraftChange(event.target.value)}
@@ -878,14 +976,16 @@ export default function TheaterBuildPage() {
                 }
               }}
               placeholder={
-                inputMode === "VOICE"
+                composerMode === "COMMENT"
+                  ? "註記情境、氛圍、顧問提醒；不呼叫 AI…"
+                  : inputMode === "VOICE"
                   ? "語音轉寫會出現在這裡，送出前可修正…"
                   : clientName && segmentIndex === 0
                     ? "例如：初次見面、保單健檢、理賠說明…"
                     : segment.coreQuestions[0]?.text ?? "輸入你的回答…"
               }
               disabled={isStreaming}
-              aria-label={inputMode === "VOICE" ? "語音轉寫，可手動修正後送出" : "你的回答"}
+              aria-label={composerMode === "COMMENT" ? "情境註記" : inputMode === "VOICE" ? "語音轉寫，可手動修正後送出" : "你的回答"}
               className="min-h-20 resize-none rounded-none border-0 bg-transparent px-0 py-2 shadow-none focus-visible:border-transparent focus-visible:ring-0 disabled:bg-transparent"
               data-theater-build-input="true"
             />
@@ -931,7 +1031,7 @@ export default function TheaterBuildPage() {
                         type="submit"
                         variant="mono"
                         size="icon-lg"
-                        aria-label="送出回答"
+                        aria-label={sendButtonLabel}
                         disabled={!draft.trim() || isStreaming}
                         data-theater-build-send="true"
                       />
@@ -939,7 +1039,7 @@ export default function TheaterBuildPage() {
                   >
                     {isStreaming ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
                   </TooltipTrigger>
-                  <TooltipContent>送出回答</TooltipContent>
+                  <TooltipContent>{sendButtonLabel}</TooltipContent>
                 </Tooltip>
               </div>
             </div>

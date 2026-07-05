@@ -131,10 +131,23 @@ async function assertViewport(browser, viewportName, viewport, isMobile = false)
     const commandDockClass = (await commandDock.getAttribute("class")) ?? "";
     push(
       (await commandDock.getAttribute("data-theater-build-command-dock-card-free")) === "true" &&
+        (await commandDock.getAttribute("data-theater-build-command-dock-layout")) === "composer-mode-tabs" &&
         commandDockClass.includes("border-y") &&
         !hasCardClass(commandDockClass),
       `${viewportName} theater build command dock is a flat strip`,
       commandDockClass,
+    );
+    const composerModeTabs = commandDock.locator('[data-theater-build-composer-mode-tabs="true"]');
+    const answerModeTab = commandDock.locator('[data-theater-build-composer-mode-tab="answer"]');
+    const commentModeTab = commandDock.locator('[data-theater-build-composer-mode-tab="comment"]');
+    push(
+      (await composerModeTabs.count()) === 1 &&
+        (await composerModeTabs.getAttribute("role")) === "tablist" &&
+        (await commandDock.locator('[data-theater-build-composer-mode-tab-icon-only="true"]').count()) === 2 &&
+        (await answerModeTab.getAttribute("aria-label")) === "訪談回答" &&
+        (await commentModeTab.getAttribute("aria-label")) === "情境註記" &&
+        (await answerModeTab.getAttribute("aria-selected")) === "true",
+      `${viewportName} theater build composer uses icon mode tabs`,
     );
 
     const input = page.locator('[data-theater-build-input="true"]');
@@ -147,6 +160,33 @@ async function assertViewport(browser, viewportName, viewport, isMobile = false)
     await input.fill("先練習高資產家庭的第一次拜訪");
     push(!(await send.isDisabled()), `${viewportName} theater build send enables after text entry`);
     await input.fill("");
+    await commentModeTab.click();
+    push(
+      (await commentModeTab.getAttribute("aria-selected")) === "true" &&
+        (await input.getAttribute("aria-label")) === "情境註記" &&
+        ((await input.getAttribute("placeholder")) ?? "").includes("不呼叫 AI") &&
+        ((await page.locator('[data-theater-build-composer-mode-summary="true"]').textContent()) ?? "").trim() === "情境註記",
+      `${viewportName} theater build composer switches to local comment mode`,
+    );
+    await input.fill("客戶提到家族會議氣氛緊張，劇場要先觀察沉默角色。");
+    push((await send.getAttribute("aria-label")) === "加入情境註記", `${viewportName} theater build comment mode changes send action`);
+    await send.click();
+    await page.getByText("情境註記：客戶提到家族會議氣氛緊張，劇場要先觀察沉默角色。").waitFor({ timeout: 10000 });
+    push(
+      theaterBuildRequests === 0 &&
+        routeBSessionRequests === 0 &&
+        (await input.inputValue()) === "",
+      `${viewportName} theater build comment mode appends local context without provider calls`,
+    );
+    await answerModeTab.click();
+    push(
+      (await answerModeTab.getAttribute("aria-selected")) === "true" &&
+        (await input.getAttribute("aria-label")) === "你的回答",
+      `${viewportName} theater build composer returns to answer mode`,
+    );
+    await input.focus();
+    await page.mouse.move(16, 16);
+    await page.waitForTimeout(200);
     push((await page.getByLabel(/開始語音錄音|重新啟用麥克風/).count()) === 1, `${viewportName} theater build mic control keeps aria label`);
     push(theaterBuildRequests === 0, `${viewportName} theater build proof does not call /api/ai/theater-build`);
     push(routeBSessionRequests === 0, `${viewportName} theater build proof does not create Route B session`);
@@ -338,6 +378,12 @@ function assertSourceMarkers() {
     'data-theater-build-status-rail-card-free="true"',
     'data-theater-build-message-card-free="true"',
     'data-theater-build-command-dock-card-free="true"',
+    'data-theater-build-command-dock-layout="composer-mode-tabs"',
+    'data-theater-build-composer-mode-rail="true"',
+    'data-theater-build-composer-mode-tabs="true"',
+    'data-theater-build-composer-mode-tab-icon-only="true"',
+    'data-theater-build-composer-mode-summary="true"',
+    'label: "情境註記"',
     'data-theater-build-send="true"',
     'data-theater-build-source-review="visit"',
     'data-theater-build-source-review="client"',
