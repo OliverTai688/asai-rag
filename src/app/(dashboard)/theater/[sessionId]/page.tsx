@@ -4154,16 +4154,6 @@ function RouteBCommentComposerSettingsPopover({
             />
           </div>
 
-          <div
-            className="grid gap-2 text-[11px] text-muted-foreground"
-            data-route-b-comment-settings-boundary="true"
-            data-route-b-comment-settings-boundary-copy="advisor"
-            data-requires-confirmation="true"
-            data-writes-confirmed-crm-fact="false"
-          >
-            <ContextLine label="需顧問確認" value="需要" />
-            <ContextLine label="寫入 CRM 事實" value="不寫入" />
-          </div>
         </div>
       </PopoverContent>
     </Popover>

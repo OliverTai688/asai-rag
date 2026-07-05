@@ -4432,18 +4432,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
         (await commentSettings.locator('select[aria-label="選擇注記對象"]').count()) === 0,
       `${viewportName} comment settings removes target select chrome`,
     );
-    const commentSettingsBoundaryText = await commentSettings
-      .locator('[data-route-b-comment-settings-boundary="true"]')
-      .innerText({ timeout: 10000 });
-    const commentSettingsBoundary = commentSettings.locator('[data-route-b-comment-settings-boundary="true"]');
     push(
-      metricLineValue(commentSettingsBoundaryText, "需顧問確認") === "需要" &&
-        metricLineValue(commentSettingsBoundaryText, "寫入 CRM 事實") === "不寫入" &&
-        !/\b(?:true|false)\b|requiresConfirmation|writesConfirmedCrmFact/.test(commentSettingsBoundaryText) &&
-        (await commentSettingsBoundary.getAttribute("data-route-b-comment-settings-boundary-copy")) === "advisor" &&
-        (await commentSettingsBoundary.getAttribute("data-requires-confirmation")) === "true" &&
-        (await commentSettingsBoundary.getAttribute("data-writes-confirmed-crm-fact")) === "false",
-      `${viewportName} comment settings boundary uses advisor-facing labels`,
+      (await commentSettings.locator('[data-route-b-comment-settings-boundary="true"]').count()) === 0 &&
+        !commentSettingsText.includes("需顧問確認") &&
+        !commentSettingsText.includes("寫入 CRM 事實") &&
+        !/requiresConfirmation|writesConfirmedCrmFact/.test(commentSettingsText),
+      `${viewportName} comment settings keeps boundary metrics in shield popover only`,
+      commentSettingsText,
     );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} comment settings popover has no horizontal overflow`);
     await page.screenshot({
