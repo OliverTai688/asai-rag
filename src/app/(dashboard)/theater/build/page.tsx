@@ -18,6 +18,7 @@ import {
   PanelRightOpen,
   Plus,
   Send,
+  SlidersHorizontal,
   Sparkles,
   Theater,
   UsersRound,
@@ -25,6 +26,13 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Sheet,
   SheetContent,
@@ -118,6 +126,22 @@ const CATEGORY_LABEL: Record<MaterialCategory, string> = {
   sensitive: "敏感點",
   note: "其他備註",
 };
+
+const DATA_CLASS_OPTIONS: Array<{ id: DataClass; Icon: typeof Theater }> = [
+  { id: "fact", Icon: CheckCircle2 },
+  { id: "inference", Icon: Lightbulb },
+  { id: "unknown", Icon: CircleHelp },
+];
+
+const CATEGORY_OPTIONS: Array<{ id: MaterialCategory; Icon: typeof Theater }> = [
+  { id: "focus", Icon: UsersRound },
+  { id: "scenario", Icon: Theater },
+  { id: "role", Icon: UsersRound },
+  { id: "relationship", Icon: Lightbulb },
+  { id: "objection", Icon: AlertTriangle },
+  { id: "sensitive", Icon: AlertCircle },
+  { id: "note", Icon: ClipboardList },
+];
 
 const PACKAGE_SHEET_TABS: Array<{
   id: PackageSheetView;
@@ -1585,33 +1609,94 @@ function AddMaterialForm({ onAdd }: { onAdd: (text: string, dataClass: DataClass
   const [category, setCategory] = useState<MaterialCategory>("focus");
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs leading-5 text-muted-foreground">直接編輯場域建構包。推論與待確認不會被當成事實。</p>
-      <div className="grid grid-cols-2 gap-2">
-        <select
-          value={category}
-          onChange={(event) => setCategory(event.target.value as MaterialCategory)}
-          className="h-9 rounded-md border border-hairline bg-card px-2 text-sm text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
-          aria-label="素材類別"
-        >
-          {(Object.keys(CATEGORY_LABEL) as MaterialCategory[]).map((value) => (
-            <option key={value} value={value}>
-              {CATEGORY_LABEL[value]}
-            </option>
-          ))}
-        </select>
-        <select
-          value={dataClass}
-          onChange={(event) => setDataClass(event.target.value as DataClass)}
-          className="h-9 rounded-md border border-hairline bg-card px-2 text-sm text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
-          aria-label="資料可信度"
-        >
-          {(Object.keys(CLASS_LABEL) as DataClass[]).map((value) => (
-            <option key={value} value={value}>
-              {CLASS_LABEL[value]}
-            </option>
-          ))}
-        </select>
+    <div className="space-y-3" data-theater-build-add-material-form="true" data-theater-build-add-material-layout="compact-popover">
+      <div
+        className="flex items-center justify-between gap-3 border-y border-hairline py-2"
+        data-theater-build-add-material-settings-summary="true"
+      >
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-ink">{CATEGORY_LABEL[category]}</p>
+          <p className="truncate text-xs text-muted-foreground">{CLASS_LABEL[dataClass]}</p>
+        </div>
+        <Popover>
+          <PopoverTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="調整素材分類與可信度"
+                data-theater-build-add-material-settings-trigger="true"
+              />
+            }
+          >
+            <SlidersHorizontal className="size-4" aria-hidden="true" />
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            side="bottom"
+            className="w-80 rounded-md border border-hairline bg-popover p-0 shadow-none ring-0"
+            data-theater-build-add-material-settings-popover="true"
+          >
+            <PopoverHeader className="border-b border-hairline p-3">
+              <PopoverTitle className="text-sm">素材設定</PopoverTitle>
+            </PopoverHeader>
+            <div className="space-y-4 p-3">
+              <div data-theater-build-add-material-category-options="true">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">類別</p>
+                <div className="mt-2 divide-y divide-hairline border-y border-hairline">
+                  {CATEGORY_OPTIONS.map(({ id, Icon }) => {
+                    const selected = category === id;
+
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className={
+                          "flex min-h-9 w-full items-center gap-2 px-1 text-left text-sm transition-colors hover:bg-paper-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+                          (selected ? "font-semibold text-ink" : "text-muted-foreground")
+                        }
+                        aria-pressed={selected}
+                        data-selected={selected ? "true" : undefined}
+                        data-theater-build-add-material-category-option={id}
+                        onClick={() => setCategory(id)}
+                      >
+                        <Icon className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+                        <span>{CATEGORY_LABEL[id]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div data-theater-build-add-material-class-options="true">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">可信度</p>
+                <div className="mt-2 grid grid-cols-3 border-y border-hairline">
+                  {DATA_CLASS_OPTIONS.map(({ id, Icon }) => {
+                    const selected = dataClass === id;
+
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className={
+                          "flex min-h-10 flex-col items-center justify-center gap-1 border-r border-hairline px-1 text-center text-[11px] transition-colors last:border-r-0 hover:bg-paper-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+                          (selected ? "font-semibold text-ink" : "text-muted-foreground")
+                        }
+                        aria-pressed={selected}
+                        data-selected={selected ? "true" : undefined}
+                        data-theater-build-add-material-class-option={id}
+                        onClick={() => setDataClass(id)}
+                      >
+                        <Icon className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+                        <span>{CLASS_LABEL[id]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
       <Textarea
         value={text}

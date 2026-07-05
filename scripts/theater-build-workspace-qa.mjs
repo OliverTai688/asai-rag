@@ -178,6 +178,7 @@ async function assertViewport(browser, viewportName, viewport, isMobile = false)
     const summaryTab = packageSheet.locator('[data-theater-build-package-sheet-tab="summary"]');
     const charactersTab = packageSheet.locator('[data-theater-build-package-sheet-tab="characters"]');
     const materialsTab = packageSheet.locator('[data-theater-build-package-sheet-tab="materials"]');
+    const addTab = packageSheet.locator('[data-theater-build-package-sheet-tab="add"]');
     const startTab = packageSheet.locator('[data-theater-build-package-sheet-tab="start"]');
     push(
       (await packageTabs.count()) === 1 &&
@@ -188,6 +189,7 @@ async function assertViewport(browser, viewportName, viewport, isMobile = false)
         (await summaryTab.getAttribute("aria-label")) === "概要" &&
         (await charactersTab.getAttribute("aria-label")) === "角色" &&
         (await materialsTab.getAttribute("aria-label")) === "素材" &&
+        (await addTab.getAttribute("aria-label")) === "補素材" &&
         (await startTab.getAttribute("aria-label")) === "開演",
       `${viewportName} theater build package sheet uses labeled icon tabs`,
     );
@@ -229,7 +231,55 @@ async function assertViewport(browser, viewportName, viewport, isMobile = false)
       (await page.locator('[data-theater-build-draft-list-card-free="true"]').count()) >= 3,
       `${viewportName} theater build material layer rows are card-free`,
     );
-    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => {
+      return document.activeElement?.getAttribute("data-theater-build-package-sheet-tab") === "add";
+    }, null, { timeout: 10000 });
+    const addPanel = page.locator('[data-theater-build-package-sheet-panel="add"]');
+    push(
+      (await addTab.getAttribute("aria-selected")) === "true" &&
+        (await addPanel.count()) === 1 &&
+        (await page.locator('[data-theater-build-package-sheet-panel]').count()) === 1 &&
+        (await addPanel.locator('[data-theater-build-add-material-form="true"]').count()) === 1 &&
+        (await addPanel.locator('[data-theater-build-add-material-settings-summary="true"]').count()) === 1 &&
+        (await addPanel.locator('[data-theater-build-add-material-settings-trigger="true"]').count()) === 1 &&
+        (await addPanel.locator("select").count()) === 0,
+      `${viewportName} theater build package add-material panel is compact`,
+    );
+    const settingsTrigger = addPanel.locator('[data-theater-build-add-material-settings-trigger="true"]');
+    push(
+      (await settingsTrigger.getAttribute("aria-label")) === "調整素材分類與可信度",
+      `${viewportName} theater build add-material settings trigger is icon-only with aria label`,
+    );
+    await settingsTrigger.click();
+    const settingsPopover = page.locator('[data-theater-build-add-material-settings-popover="true"]');
+    await settingsPopover.waitFor({ state: "visible", timeout: 10000 });
+    push(
+      (await settingsPopover.locator('[data-theater-build-add-material-category-option]').count()) === 7 &&
+        (await settingsPopover.locator('[data-theater-build-add-material-class-option]').count()) === 3 &&
+        (await settingsPopover.locator('[data-theater-build-add-material-category-options="true"]').count()) === 1 &&
+        (await settingsPopover.locator('[data-theater-build-add-material-class-options="true"]').count()) === 1,
+      `${viewportName} theater build add-material settings live in a popover`,
+    );
+    await settingsPopover.locator('[data-theater-build-add-material-category-option="role"]').click();
+    await settingsPopover.locator('[data-theater-build-add-material-class-option="unknown"]').click();
+    const addPanelText = ((await addPanel.textContent()) ?? "").trim();
+    const materialInputPlaceholder = (await addPanel.getByLabel("素材內容").getAttribute("placeholder")) ?? "";
+    push(
+      addPanelText.includes("陪演角色") &&
+        addPanelText.includes("待確認") &&
+        materialInputPlaceholder.includes("王太太|DECISION_MAKER"),
+      `${viewportName} theater build add-material popover updates local form state`,
+      `${addPanelText} placeholder=${materialInputPlaceholder}`,
+    );
+    await page.screenshot({
+      path: resolve(screenshotDir, `theater-build-add-material-popover-${viewportName}.png`),
+      fullPage: true,
+    });
+    await settingsTrigger.click();
+    await settingsPopover.waitFor({ state: "hidden", timeout: 10000 });
+    await addTab.focus();
+    await page.keyboard.press("ArrowRight");
     await page.waitForFunction(() => {
       return document.activeElement?.getAttribute("data-theater-build-package-sheet-tab") === "start";
     }, null, { timeout: 10000 });
@@ -309,6 +359,12 @@ function assertSourceMarkers() {
     'data-theater-build-material-rail="true"',
     'data-theater-build-material-rail-card-free="true"',
     'data-theater-build-draft-list-card-free="true"',
+    'data-theater-build-add-material-form="true"',
+    'data-theater-build-add-material-layout="compact-popover"',
+    'data-theater-build-add-material-settings-summary="true"',
+    'data-theater-build-add-material-settings-trigger="true"',
+    'data-theater-build-add-material-settings-popover="true"',
+    'aria-label="調整素材分類與可信度"',
     'data-theater-build-completion-note-card-free="true"',
     'data-family-profile-stage-review="true"',
     'data-meeting-signal-stage-cards="true"',
@@ -333,6 +389,7 @@ function assertSourceMarkers() {
     ["SourcePreviewList", sliceBetween(source, "function SourcePreviewList", "function DraftRow")],
     ["DraftRow", sliceBetween(source, "function DraftRow", "function DraftList")],
     ["DraftList", sliceBetween(source, "function DraftList", "function AddMaterialForm")],
+    ["AddMaterialForm", sliceBetween(source, "function AddMaterialForm", "type VisitTheaterHandoffResponse")],
   ];
 
   for (const [name, slice] of flatSlices) {
@@ -349,6 +406,7 @@ function assertSourceMarkers() {
     ["TheaterBuildPackageSheet", sliceBetween(source, "<Sheet open={panelOpen}", "function PanelSection")],
     ["DraftRow", sliceBetween(source, "function DraftRow", "function DraftList")],
     ["DraftList", sliceBetween(source, "function DraftList", "function AddMaterialForm")],
+    ["AddMaterialForm", sliceBetween(source, "function AddMaterialForm", "type VisitTheaterHandoffResponse")],
   ];
 
   for (const [name, slice] of strictSheetSlices) {
