@@ -3802,11 +3802,10 @@ function RouteBAdvisorComposerSettingsPopover({
             className="border-y border-hairline bg-background py-2"
             data-route-b-advisor-settings-header="compact-rail"
             data-route-b-advisor-settings-header-card-free="true"
+            data-route-b-advisor-settings-boundary-copy="composer-proof-popover"
+            aria-label="發話設定，邊界證明已收進回覆保護範圍圖示"
           >
             <h3 className="text-sm font-semibold text-ink">發話設定</h3>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              範圍、私聊對象與待確認狀態都在這裡設定，主舞台只保留輸入節奏。
-            </p>
           </div>
 
           <div className="grid gap-1 border-b border-hairline pb-3 text-xs font-medium text-muted-foreground">
@@ -3884,15 +3883,6 @@ function RouteBAdvisorComposerSettingsPopover({
             data-route-b-advisor-state-note-card-free="true"
           />
 
-          <div
-            className="grid gap-2 text-[11px] text-muted-foreground"
-            data-route-b-advisor-settings-boundary-copy="advisor"
-            data-requires-confirmation="true"
-            data-writes-confirmed-crm-fact="false"
-          >
-            <ContextLine label="需顧問確認" value="需要" />
-            <ContextLine label="寫入 CRM 事實" value="不寫入" />
-          </div>
         </div>
       </PopoverContent>
     </Popover>

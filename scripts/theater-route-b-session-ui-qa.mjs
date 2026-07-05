@@ -691,6 +691,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
         (await composerProviderProofFields.getAttribute("data-route-b-composer-provider-proof-fields")) === "popover" &&
         (await composerProviderProofFields.getAttribute("data-provider-call-attempted")) === "false" &&
         (await composerProviderProofFields.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await composerProviderProofFields.getAttribute("data-requires-confirmation")) === "true" &&
         (await composerProviderProofFields.getAttribute("data-writes-confirmed-crm-fact")) === "false",
       `${viewportName} composer provider proof popover proves no provider and no confirmed CRM write`,
     );
@@ -4097,21 +4098,24 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const advisorSettingsHeaderText = await advisorSettingsHeader.innerText({ timeout: 10000 });
     push(
       advisorSettingsText.includes("發話設定") &&
-        advisorSettingsText.includes("範圍、私聊對象與待確認狀態") &&
+        !advisorSettingsText.includes("範圍、私聊對象與待確認狀態") &&
+        !advisorSettingsText.includes("主舞台只保留輸入節奏") &&
         advisorSettingsTitleLineCount === 1 &&
         !advisorSettingsText.includes("發話設定\n發話設定") &&
         !/Speak Settings/i.test(advisorSettingsText),
-      `${viewportName} advisor settings uses advisor-facing labels`,
+      `${viewportName} advisor settings keeps header copy title-only`,
       advisorSettingsText,
     );
     push(
       (await advisorSettingsHeader.count()) === 1 &&
         (await advisorSettingsHeader.getAttribute("data-route-b-advisor-settings-header-card-free")) === "true" &&
+        (await advisorSettingsHeader.getAttribute("data-route-b-advisor-settings-boundary-copy")) === "composer-proof-popover" &&
         advisorSettingsHeaderClass.includes("border-y") &&
         advisorSettingsHeaderClass.includes("bg-background") &&
         !/rounded-(?:md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(advisorSettingsHeaderClass) &&
         advisorSettingsHeaderText.includes("發話設定") &&
-        advisorSettingsHeaderText.includes("範圍、私聊對象與待確認狀態") &&
+        !advisorSettingsHeaderText.includes("範圍、私聊對象與待確認狀態") &&
+        !advisorSettingsHeaderText.includes("主舞台只保留輸入節奏") &&
         (await advisorSettings.locator("p").filter({ hasText: /^發話設定$/ }).count()) === 0 &&
         !(await hasElementHorizontalOverflow(advisorSettingsHeader)),
       `${viewportName} advisor settings header is one compact summary rail`,
@@ -4219,15 +4223,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
       (await advisorSettings.locator('select[aria-label="選擇狀態更新對象"]').count()) === 0,
       `${viewportName} advisor settings removes state target select chrome`,
     );
-    const advisorSettingsBoundary = advisorSettings.locator('[data-route-b-advisor-settings-boundary-copy="advisor"]');
-    const advisorSettingsBoundaryText = await advisorSettingsBoundary.innerText({ timeout: 10000 });
     push(
-      metricLineValue(advisorSettingsBoundaryText, "需顧問確認") === "需要" &&
-        metricLineValue(advisorSettingsBoundaryText, "寫入 CRM 事實") === "不寫入" &&
-        !/\b(?:true|false)\b/.test(advisorSettingsBoundaryText) &&
-        (await advisorSettingsBoundary.getAttribute("data-requires-confirmation")) === "true" &&
-        (await advisorSettingsBoundary.getAttribute("data-writes-confirmed-crm-fact")) === "false",
-      `${viewportName} advisor settings boundary keeps advisor copy and raw markers`,
+      (await advisorSettings.locator('[data-route-b-advisor-settings-boundary-copy="advisor"]').count()) === 0 &&
+        !advisorSettingsText.includes("需顧問確認") &&
+        !advisorSettingsText.includes("寫入 CRM 事實") &&
+        !/requiresConfirmation|writesConfirmedCrmFact/.test(advisorSettingsText) &&
+        metricLineValue(composerProviderProofText, "需顧問確認") === "需要" &&
+        metricLineValue(composerProviderProofText, "寫入 CRM 事實") === "不寫入",
+      `${viewportName} advisor settings keeps boundary metrics in composer proof popover only`,
+      advisorSettingsText,
     );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} composer settings popover has no horizontal overflow`);
     await page.screenshot({
