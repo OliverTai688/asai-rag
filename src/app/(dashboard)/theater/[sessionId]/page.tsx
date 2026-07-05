@@ -2905,9 +2905,15 @@ function RouteBProviderProofPopover({
         data-route-b-provider-proof-popover-card-free="true"
       >
         <div className="space-y-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI 回覆邊界</p>
-            <h3 className="mt-1 text-sm font-semibold text-ink">範圍證明</h3>
+          <div
+            className="border-y border-hairline bg-background py-2"
+            data-route-b-provider-proof-header="proof-rail"
+            data-route-b-provider-proof-header-card-free="true"
+          >
+            <h3 className="text-sm font-semibold text-ink">AI 回覆範圍證明</h3>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              不呼叫 AI・需顧問確認・不寫 CRM
+            </p>
           </div>
           <div
             className="grid gap-2 text-xs text-muted-foreground"

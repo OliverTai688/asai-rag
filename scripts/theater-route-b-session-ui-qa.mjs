@@ -905,11 +905,33 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} provider proof popover shell is card-free`,
       `${providerProofPopoverClass} shadow=${providerProofPopoverShadow}`,
     );
+    const providerProofHeader = providerProofPopover.locator('[data-route-b-provider-proof-header="proof-rail"]');
+    const providerProofHeaderClass = (await providerProofHeader.getAttribute("class")) ?? "";
+    const providerProofHeaderText = await providerProofHeader.innerText({ timeout: 10000 });
+    push(
+      (await providerProofHeader.count()) === 1 &&
+      (await providerProofHeader.getAttribute("data-route-b-provider-proof-header-card-free")) === "true" &&
+        providerProofHeaderClass.includes("border-y") &&
+        providerProofHeaderClass.includes("bg-background") &&
+        !/rounded-(?:md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(providerProofHeaderClass) &&
+        providerProofHeaderText.includes("AI 回覆範圍證明") &&
+        providerProofHeaderText.includes("不呼叫 AI") &&
+        providerProofHeaderText.includes("需顧問確認") &&
+        providerProofHeaderText.includes("不寫 CRM") &&
+        !providerProofHeaderText.includes("AI 回覆邊界\n範圍證明") &&
+        !(await hasElementHorizontalOverflow(providerProofHeader)),
+      `${viewportName} provider proof header is a flat rail`,
+      `${providerProofHeaderClass} text=${providerProofHeaderText}`,
+    );
     push(
       (await providerProofPopover.locator('[data-slot="card"]').count()) === 0,
       `${viewportName} provider proof popover avoids nested card surfaces`,
     );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} provider guard popover has no horizontal overflow`);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-provider-proof-${viewportName}.png`),
+      fullPage: true,
+    });
     await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: "下一回合預覽" }).click();
