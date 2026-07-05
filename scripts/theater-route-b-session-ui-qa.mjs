@@ -1562,12 +1562,25 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser preserves optional card-level source type markers`,
             );
             const meetingSignalSourceText = await meetingSignalSource.innerText({ timeout: 10000 });
+            const meetingSignalSummaryRail = meetingSignalSource.locator(
+              '[data-route-b-meeting-signal-source-summary-rail="true"]',
+            );
+            const meetingSignalSummaryRailClass = (await meetingSignalSummaryRail.getAttribute("class")) ?? "";
             push(
-              meetingSignalSourceText.includes("則會議訊號") &&
+              (await meetingSignalSummaryRail.getAttribute("data-route-b-meeting-signal-source-summary-rail-card-free")) ===
+                "true" &&
+                meetingSignalSummaryRailClass.includes("border-y") &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(meetingSignalSummaryRailClass),
+              `${viewportName} source browser meeting signal summary is a flat rail`,
+              meetingSignalSummaryRailClass,
+            );
+            push(
+              ["訊號", "待確認", "補問"].every((label) => meetingSignalSourceText.includes(label)) &&
+                !meetingSignalSourceText.includes("會議訊號來源") &&
                 !/stage card|sourceType|MEETING_QUICK_NOTE_WRITEBACK_BRIDGE|REDACTED_SOURCE_TYPE|UNKNOWN|INFERENCE|FACT/i.test(
                   meetingSignalSourceText,
                 ),
-              `${viewportName} source browser meeting signal copy avoids card language`,
+              `${viewportName} source browser meeting signal copy avoids duplicated child header and card language`,
               meetingSignalSourceText,
             );
             push(
@@ -1666,6 +1679,18 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser family profile summary uses one inline metric rail`,
             );
             const familyProfileSourceText = await familyProfileSource.innerText({ timeout: 10000 });
+            const familyProfileSummaryRail = familyProfileSource.locator(
+              '[data-route-b-family-profile-source-summary-rail="true"]',
+            );
+            const familyProfileSummaryRailClass = (await familyProfileSummaryRail.getAttribute("class")) ?? "";
+            push(
+              (await familyProfileSummaryRail.getAttribute("data-route-b-family-profile-source-summary-rail-card-free")) ===
+                "true" &&
+                familyProfileSummaryRailClass.includes("border-y") &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(familyProfileSummaryRailClass),
+              `${viewportName} source browser family profile summary count is a flat rail`,
+              familyProfileSummaryRailClass,
+            );
             push(
               ["確認狀態", "來源摘要"].every((label) =>
                 familyProfileSourceText.includes(label),
@@ -1673,8 +1698,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser family profile keeps summary labels`,
             );
             push(
-              !/profile|Fact status|Source refs|safe counts|factStatus|source count/i.test(familyProfileSourceText),
-              `${viewportName} source browser family profile uses advisor-facing copy`,
+              ["人物", "線索", "待確認"].every((label) => familyProfileSourceText.includes(label)) &&
+                !familyProfileSourceText.includes("人物脈絡來源") &&
+                !/profile|Fact status|Source refs|safe counts|factStatus|source count/i.test(familyProfileSourceText),
+              `${viewportName} source browser family profile uses advisor-facing copy without duplicated child header`,
               familyProfileSourceText,
             );
             push(
@@ -1784,6 +1811,18 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const edgeShadowRails = edgeShadowSource.locator('[data-route-b-inline-metrics="true"]');
             const edgeShadowText = await edgeShadowSource.innerText({ timeout: 10000 });
             const edgeShadowRowCount = await edgeShadowRows.count();
+            const edgeShadowSummaryRail = edgeShadowSource.locator(
+              '[data-route-b-edge-shadow-source-summary-rail="boundary-only"]',
+            );
+            const edgeShadowSummaryRailClass = (await edgeShadowSummaryRail.getAttribute("class")) ?? "";
+            push(
+              (await edgeShadowSummaryRail.getAttribute("data-route-b-edge-shadow-source-summary-rail-card-free")) ===
+                "true" &&
+                edgeShadowSummaryRailClass.includes("border-y") &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(edgeShadowSummaryRailClass),
+              `${viewportName} source browser edge shadow boundary prompt is a flat rail`,
+              edgeShadowSummaryRailClass,
+            );
             push(edgeShadowRowCount >= 2, `${viewportName} source browser edge shadow renders compact row list`);
             push(
               (await edgeShadowRowList.locator('[data-route-b-inline-metrics="true"]').count()) ===
@@ -1801,10 +1840,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser edge shadow keeps summary labels`,
             );
             push(
-              !/edge shadow|unsupported|sourceMembers|candidateEdges|Edge types|Fact status|Warnings|schema/i.test(
+              !edgeShadowText.includes("關係線索來源") &&
+                edgeShadowText.includes("只讀關係候選") &&
+                !/edge shadow|unsupported|sourceMembers|candidateEdges|Edge types|Fact status|Warnings|schema/i.test(
                 edgeShadowText,
               ),
-              `${viewportName} source browser edge shadow uses advisor-facing copy`,
+              `${viewportName} source browser edge shadow uses advisor-facing copy without duplicated child header`,
               edgeShadowText,
             );
             push(

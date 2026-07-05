@@ -1650,18 +1650,22 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
       data-route-b-meeting-signal-source-grounding="true"
       data-route-b-meeting-signal-source-type-summary={renderModel.sourceTypeChips.length ? "visible" : "empty"}
     >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
-            <BrainCircuit className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-ink">會議訊號來源</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {renderModel.cardCount} 則會議訊號・{renderModel.unknownCount} 個待確認・{renderModel.narratorQuestionCount} 個旁白補問
-              </p>
-            </div>
-          </div>
+        <div
+          className="flex items-center justify-between gap-3 border-y border-hairline bg-background py-2"
+          data-route-b-meeting-signal-source-summary-rail="true"
+          data-route-b-meeting-signal-source-summary-rail-card-free="true"
+        >
+          <RouteBInlineMetricRail
+            ariaLabel="會議訊號來源摘要"
+            className="min-w-0 flex-1 border-0 py-0"
+            metrics={[
+              { label: "訊號", value: renderModel.cardCount },
+              { label: "待確認", value: renderModel.unknownCount },
+              { label: "補問", value: renderModel.narratorQuestionCount },
+            ]}
+          />
           <div
-            className="flex shrink-0 items-center border-y border-hairline bg-background"
+            className="flex shrink-0 items-center"
             data-route-b-meeting-signal-source-boundary-proof-rail="true"
           >
             <Popover>
@@ -1774,18 +1778,22 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
 
   return (
     <div className="space-y-4" data-route-b-family-profile-source-grounding="true">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
-            <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-ink">人物脈絡來源</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {grounding.memberCount} 位人物・{grounding.fieldCount} 項背景線索・{grounding.unknownFieldCount} 項待確認
-              </p>
-            </div>
-          </div>
+        <div
+          className="flex items-center justify-between gap-3 border-y border-hairline bg-background py-2"
+          data-route-b-family-profile-source-summary-rail="true"
+          data-route-b-family-profile-source-summary-rail-card-free="true"
+        >
+          <RouteBInlineMetricRail
+            ariaLabel="人物脈絡來源數量"
+            className="min-w-0 flex-1 border-0 py-0"
+            metrics={[
+              { label: "人物", value: grounding.memberCount },
+              { label: "線索", value: grounding.fieldCount },
+              { label: "待確認", value: grounding.unknownFieldCount },
+            ]}
+          />
           <div
-            className="flex shrink-0 items-center border-y border-hairline bg-background"
+            className="flex shrink-0 items-center"
             data-route-b-family-profile-source-boundary-proof-rail="true"
           >
             <Popover>
@@ -1884,18 +1892,16 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
 
   return (
     <div className="space-y-4" data-route-b-edge-shadow-source-grounding="true">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-ink">關係線索來源</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {grounding.sourceMemberCount} 位成員・{grounding.candidateEdgeCount} 條待確認關係・{grounding.unsupportedRelationCount} 項需整理
-              </p>
-            </div>
-          </div>
+        <div
+          className="flex items-center justify-between gap-3 border-y border-hairline bg-background py-2"
+          data-route-b-edge-shadow-source-summary-rail="boundary-only"
+          data-route-b-edge-shadow-source-summary-rail-card-free="true"
+        >
+          <p className="min-w-0 truncate text-xs leading-5 text-muted-foreground">
+            只讀關係候選・需顧問確認・不寫 CRM
+          </p>
           <div
-            className="flex shrink-0 items-center border-y border-hairline bg-background"
+            className="flex shrink-0 items-center"
             data-route-b-edge-shadow-source-boundary-proof-rail="true"
           >
             <Popover>
@@ -1918,7 +1924,7 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                       來源邊界
                     </p>
-                    <h4 className="mt-1 text-sm font-semibold text-ink">關係邊邊界</h4>
+                    <h4 className="mt-1 text-sm font-semibold text-ink">關係邊界</h4>
                   </div>
                   <div
                     className="grid gap-2 text-xs text-muted-foreground"
