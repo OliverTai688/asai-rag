@@ -160,28 +160,86 @@ async function assertViewport(browser, viewportName, viewport, isMobile = false)
     await page.getByRole("button", { name: "場域建構包" }).click();
     const packageSheet = page.locator('[data-theater-build-package-sheet="true"]');
     await packageSheet.waitFor({ state: "visible", timeout: 10000 });
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-slot="sheet-content"]');
+      if (!(node instanceof HTMLElement)) return false;
+      return Number(getComputedStyle(node).opacity) >= 0.99 && !node.hasAttribute("data-starting-style");
+    }, null, { timeout: 10000 });
     const packageSheetClass = (await packageSheet.getAttribute("class")) ?? "";
     push(
       (await packageSheet.getAttribute("data-theater-build-package-sheet-card-free")) === "true" &&
+        (await packageSheet.getAttribute("data-theater-build-package-sheet-layout")) === "icon-tabs-focused-panel" &&
         !hasCardClass(packageSheetClass),
       `${viewportName} theater build package sheet is card-free`,
       packageSheetClass,
     );
+    const packageTabs = packageSheet.locator('[data-theater-build-package-sheet-tabs="true"]');
+    const packageTabButtons = packageTabs.locator("[data-theater-build-package-sheet-tab]");
+    const summaryTab = packageSheet.locator('[data-theater-build-package-sheet-tab="summary"]');
+    const charactersTab = packageSheet.locator('[data-theater-build-package-sheet-tab="characters"]');
+    const materialsTab = packageSheet.locator('[data-theater-build-package-sheet-tab="materials"]');
+    const startTab = packageSheet.locator('[data-theater-build-package-sheet-tab="start"]');
     push(
+      (await packageTabs.count()) === 1 &&
+        (await packageTabs.getAttribute("role")) === "tablist" &&
+        (await packageTabButtons.count()) === 5 &&
+        (await packageTabButtons.locator("svg").count()) === 5 &&
+        (await packageSheet.locator('[data-theater-build-package-sheet-tab-icon-only="true"]').count()) === 5 &&
+        (await summaryTab.getAttribute("aria-label")) === "概要" &&
+        (await charactersTab.getAttribute("aria-label")) === "角色" &&
+        (await materialsTab.getAttribute("aria-label")) === "素材" &&
+        (await startTab.getAttribute("aria-label")) === "開演",
+      `${viewportName} theater build package sheet uses labeled icon tabs`,
+    );
+    push(
+      (await summaryTab.getAttribute("aria-selected")) === "true" &&
+        (await page.locator('[data-theater-build-package-sheet-panel="summary"]').count()) === 1 &&
+        (await page.locator('[data-theater-build-package-sheet-panel]').count()) === 1 &&
       (await page.locator('[data-theater-build-draft-summary-rail="true"]').count()) === 1,
-      `${viewportName} theater build package summary is a single row rail`,
+      `${viewportName} theater build package opens on one summary panel`,
     );
     push(
       (await page.locator('[data-theater-build-draft-row-card-free="true"]').count()) >= 4,
       `${viewportName} theater build package summary rows are card-free`,
     );
+    await summaryTab.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => {
+      return document.activeElement?.getAttribute("data-theater-build-package-sheet-tab") === "characters";
+    }, null, { timeout: 10000 });
     push(
+      (await charactersTab.getAttribute("aria-selected")) === "true" &&
+        (await page.locator('[data-theater-build-package-sheet-panel="characters"]').count()) === 1 &&
+        (await page.locator('[data-theater-build-package-sheet-panel]').count()) === 1 &&
+        (await page.locator('[data-theater-build-character-rail-card-free="true"]').count()) === 1,
+      `${viewportName} theater build package keyboard-selects one character panel`,
+    );
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => {
+      return document.activeElement?.getAttribute("data-theater-build-package-sheet-tab") === "materials";
+    }, null, { timeout: 10000 });
+    push(
+      (await materialsTab.getAttribute("aria-selected")) === "true" &&
+        (await page.locator('[data-theater-build-package-sheet-panel="materials"]').count()) === 1 &&
+        (await page.locator('[data-theater-build-package-sheet-panel]').count()) === 1 &&
       (await page.locator('[data-theater-build-material-rail="true"]').count()) === 1,
-      `${viewportName} theater build material layers are a single row rail`,
+      `${viewportName} theater build package keyboard-selects one material panel`,
     );
     push(
       (await page.locator('[data-theater-build-draft-list-card-free="true"]').count()) >= 3,
       `${viewportName} theater build material layer rows are card-free`,
+    );
+    await page.keyboard.press("End");
+    await page.waitForFunction(() => {
+      return document.activeElement?.getAttribute("data-theater-build-package-sheet-tab") === "start";
+    }, null, { timeout: 10000 });
+    push(
+      (await startTab.getAttribute("aria-selected")) === "true" &&
+        (await page.locator('[data-theater-build-package-sheet-panel="start"]').count()) === 1 &&
+        (await page.locator('[data-theater-build-package-sheet-panel]').count()) === 1 &&
+        (await page.locator('[data-theater-build-completion-note-card-free="true"]').count()) === 1 &&
+        (await page.getByRole("button", { name: "建立 Route B 劇場" }).count()) === 1,
+      `${viewportName} theater build package start step is a focused action panel`,
     );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} theater build package sheet has no horizontal overflow`);
 

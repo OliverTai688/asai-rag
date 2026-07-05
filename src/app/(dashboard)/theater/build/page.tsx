@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -9,6 +10,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   CircleHelp,
+  ClipboardList,
   Lightbulb,
   Loader2,
   Mic,
@@ -18,6 +20,7 @@ import {
   Send,
   Sparkles,
   Theater,
+  UsersRound,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +53,7 @@ type ChatMessage = { role: "user" | "assistant"; content: string };
 type InputMode = "TEXT" | "VOICE";
 type DataClass = "fact" | "inference" | "unknown";
 type MaterialCategory = "focus" | "scenario" | "role" | "relationship" | "objection" | "sensitive" | "note";
+type PackageSheetView = "summary" | "characters" | "materials" | "add" | "start";
 type VisitTheaterHandoffStatus = "READY" | "NEEDS_MORE_INFO" | "BLOCKED_SENSITIVE";
 type HandoffNotice = {
   status: VisitTheaterHandoffStatus;
@@ -114,6 +118,18 @@ const CATEGORY_LABEL: Record<MaterialCategory, string> = {
   sensitive: "敏感點",
   note: "其他備註",
 };
+
+const PACKAGE_SHEET_TABS: Array<{
+  id: PackageSheetView;
+  label: string;
+  Icon: typeof Theater;
+}> = [
+  { id: "summary", label: "概要", Icon: Theater },
+  { id: "characters", label: "角色", Icon: UsersRound },
+  { id: "materials", label: "素材", Icon: ClipboardList },
+  { id: "add", label: "補素材", Icon: Plus },
+  { id: "start", label: "開演", Icon: Sparkles },
+];
 
 const ROLE_LABEL: Record<TheaterBuildCharacterSeed["role"], string> = {
   FOCUS_CLIENT: "焦點客戶",
@@ -307,6 +323,7 @@ export default function TheaterBuildPage() {
   const [materials, setMaterials] = useState<string[]>([]);
   const [completed, setCompleted] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [packageSheetView, setPackageSheetView] = useState<PackageSheetView>("summary");
   const [handoffNotice, setHandoffNotice] = useState<HandoffNotice | null>(null);
   const [handoffReview, setHandoffReview] = useState<HandoffReview | null>(null);
   const [clientBuildReview, setClientBuildReview] = useState<ClientBuildReview | null>(null);
@@ -590,6 +607,31 @@ export default function TheaterBuildPage() {
 
   function handleDraftChange(value: string) {
     setDraft(value);
+  }
+
+  function activatePackageSheetView(view: PackageSheetView, focusTab = false) {
+    setPackageSheetView(view);
+    if (focusTab) {
+      window.requestAnimationFrame(() => {
+        document.getElementById(`theater-build-package-tab-${view}`)?.focus();
+      });
+    }
+  }
+
+  function handlePackageSheetTabKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>, view: PackageSheetView) {
+    const currentIndex = PACKAGE_SHEET_TABS.findIndex((item) => item.id === view);
+    const lastIndex = PACKAGE_SHEET_TABS.length - 1;
+    let nextIndex = currentIndex;
+
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = currentIndex === lastIndex ? 0 : currentIndex + 1;
+    if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = currentIndex === 0 ? lastIndex : currentIndex - 1;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = lastIndex;
+
+    if (nextIndex !== currentIndex) {
+      event.preventDefault();
+      activatePackageSheetView(PACKAGE_SHEET_TABS[nextIndex]!.id, true);
+    }
   }
 
   // ChatGPT-style: one click starts recording (with animation); the recording
@@ -891,31 +933,77 @@ export default function TheaterBuildPage() {
           </SheetHeader>
 
           <div
-            className="space-y-6 px-4 pb-8"
+            className="px-4 pb-8"
             data-theater-build-package-sheet="true"
             data-theater-build-package-sheet-card-free="true"
+            data-theater-build-package-sheet-layout="icon-tabs-focused-panel"
           >
-            <PanelSection icon={<Theater className="size-4 text-[#1A3A6B]" />} title="場域概要">
-              <div
-                className="divide-y divide-hairline border-y border-hairline"
-                data-theater-build-draft-summary-rail="true"
-                data-theater-build-draft-summary-rail-card-free="true"
-              >
-                <DraftRow label="狀態" value={ready ? "可開演" : "待補資料"} tone={ready ? "ok" : "warn"} />
-                <DraftRow label="焦點客戶" value={packet.focusClient ?? "待確認"} />
-                <DraftRow label="演練場景" value={packet.scenario ?? "待確認"} />
-                <DraftRow label="陪演角色" value={`${packet.routeBCompatibility.npcCount}/${packet.routeBCompatibility.maxNpcCount} 位`} />
-              </div>
-            </PanelSection>
+            <div
+              className="grid grid-cols-5 border-y border-hairline"
+              aria-label="場域建構包分頁"
+              data-theater-build-package-sheet-tabs="true"
+              role="tablist"
+            >
+              {PACKAGE_SHEET_TABS.map(({ id, label, Icon }) => {
+                const active = packageSheetView === id;
 
-            {packet.characters.length ? (
-              <PanelSection title="角色">
+                return (
+                  <button
+                    key={id}
+                    id={`theater-build-package-tab-${id}`}
+                    type="button"
+                    role="tab"
+                    aria-label={label}
+                    aria-controls={`theater-build-package-panel-${id}`}
+                    aria-selected={active}
+                    tabIndex={active ? 0 : -1}
+                    data-active={active ? "true" : undefined}
+                    data-theater-build-package-sheet-tab={id}
+                    data-theater-build-package-sheet-tab-icon-only="true"
+                    className={
+                      "inline-flex h-11 items-center justify-center border-b-2 border-b-transparent bg-transparent text-muted-foreground transition-colors hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+                      (active ? "bg-background text-ink hover:text-ink" : "")
+                    }
+                    style={active ? { borderBottomColor: "var(--ring)" } : undefined}
+                    onClick={() => activatePackageSheetView(id)}
+                    onKeyDown={(event) => handlePackageSheetTabKeyDown(event, id)}
+                  >
+                    <Icon className="size-4" strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              id={`theater-build-package-panel-${packageSheetView}`}
+              className="pt-5"
+              aria-labelledby={`theater-build-package-tab-${packageSheetView}`}
+              data-theater-build-package-sheet-panel={packageSheetView}
+              role="tabpanel"
+            >
+              {packageSheetView === "summary" ? (
+                <PanelSection icon={<Theater className="size-4 text-[#1A3A6B]" />} title="場域概要">
+                  <div
+                    className="divide-y divide-hairline border-y border-hairline"
+                    data-theater-build-draft-summary-rail="true"
+                    data-theater-build-draft-summary-rail-card-free="true"
+                  >
+                    <DraftRow label="狀態" value={ready ? "可開演" : "待補資料"} tone={ready ? "ok" : "warn"} />
+                    <DraftRow label="焦點客戶" value={packet.focusClient ?? "待確認"} />
+                    <DraftRow label="演練場景" value={packet.scenario ?? "待確認"} />
+                    <DraftRow label="陪演角色" value={`${packet.routeBCompatibility.npcCount}/${packet.routeBCompatibility.maxNpcCount} 位`} />
+                  </div>
+                </PanelSection>
+              ) : null}
+
+              {packageSheetView === "characters" ? (
+                <PanelSection title="角色">
                 <div
                   className="divide-y divide-hairline border-y border-hairline"
                   data-theater-build-character-rail="true"
                   data-theater-build-character-rail-card-free="true"
                 >
-                  {packet.characters.map((character) => (
+                  {packet.characters.length ? packet.characters.map((character) => (
                     <div
                       key={character.id}
                       className="py-2"
@@ -932,53 +1020,65 @@ export default function TheaterBuildPage() {
                         </p>
                       ) : null}
                     </div>
-                  ))}
+                  )) : (
+                    <p className="py-3 text-sm leading-6 text-muted-foreground">尚未建立角色；可到補素材加入陪演角色。</p>
+                  )}
                 </div>
-              </PanelSection>
+                </PanelSection>
             ) : null}
 
-            <PanelSection title="素材分層">
-              <div
-                className="divide-y divide-hairline border-y border-hairline"
-                data-theater-build-material-rail="true"
-                data-theater-build-material-rail-card-free="true"
-              >
-                <DraftList icon={<CheckCircle2 className="size-3.5 text-[#2E7D32]" />} title="已確認事實" items={packet.confirmedFacts} empty="尚無可採用的確認事實。" />
-                <DraftList icon={<Lightbulb className="size-3.5 text-amber-600" />} title="推論（保留推論語氣）" items={packet.inferredPersona} empty="尚無推論。" />
-                <DraftList icon={<CircleHelp className="size-3.5 text-sky-600" />} title="待確認 / 旁白補問" items={[...packet.unknowns, ...packet.narratorQuestions]} empty="目前沒有待補問項。" />
-                {packet.objections.length ? <DraftList icon={<AlertTriangle className="size-3.5 text-rose-600" />} title="可能異議" items={packet.objections} empty="" /> : null}
-                {packet.sensitiveNotes.length ? <DraftList icon={<AlertTriangle className="size-3.5 text-rose-600" />} title="敏感點（演練時輕碰）" items={packet.sensitiveNotes} empty="" /> : null}
-              </div>
-            </PanelSection>
+              {packageSheetView === "materials" ? (
+                <PanelSection title="素材分層">
+                  <div
+                    className="divide-y divide-hairline border-y border-hairline"
+                    data-theater-build-material-rail="true"
+                    data-theater-build-material-rail-card-free="true"
+                  >
+                    <DraftList icon={<CheckCircle2 className="size-3.5 text-[#2E7D32]" />} title="已確認事實" items={packet.confirmedFacts} empty="尚無可採用的確認事實。" />
+                    <DraftList icon={<Lightbulb className="size-3.5 text-amber-600" />} title="推論（保留推論語氣）" items={packet.inferredPersona} empty="尚無推論。" />
+                    <DraftList icon={<CircleHelp className="size-3.5 text-sky-600" />} title="待確認 / 旁白補問" items={[...packet.unknowns, ...packet.narratorQuestions]} empty="目前沒有待補問項。" />
+                    {packet.objections.length ? <DraftList icon={<AlertTriangle className="size-3.5 text-rose-600" />} title="可能異議" items={packet.objections} empty="" /> : null}
+                    {packet.sensitiveNotes.length ? <DraftList icon={<AlertTriangle className="size-3.5 text-rose-600" />} title="敏感點（演練時輕碰）" items={packet.sensitiveNotes} empty="" /> : null}
+                  </div>
+                </PanelSection>
+              ) : null}
 
-            <PanelSection icon={<Plus className="size-4 text-[#1A3A6B]" />} title="手動補素材">
-              <AddMaterialForm onAdd={addMaterial} />
-            </PanelSection>
+              {packageSheetView === "add" ? (
+                <PanelSection icon={<Plus className="size-4 text-[#1A3A6B]" />} title="手動補素材">
+                  <AddMaterialForm onAdd={addMaterial} />
+                </PanelSection>
+              ) : null}
 
-            <PanelSection icon={<Sparkles className="size-4 text-[#1A3A6B]" />} title="完成建場">
-              {completed ? (
-                <p
-                  className="border-y border-hairline py-2 text-sm leading-6 text-muted-foreground"
-                  data-theater-build-completion-note-card-free="true"
-                >
-                  場域建構包已確認，正在進入 Route B 多角色劇場舞台。
-                </p>
-              ) : (
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {ready ? "已具備焦點客戶、場景與確認事實，可以建立 Route B 多角色劇場。" : "仍缺焦點客戶、場景或確認事實，可以繼續訪談或手動補素材。"}
-                </p>
-              )}
-              {routeBStartError ? <p className="mt-2 text-xs font-medium text-destructive">{routeBStartError}</p> : null}
-              <Button
-                variant="mono"
-                className="mt-3 w-full"
-                disabled={!ready || completed || isStartingRouteB}
-                onClick={handleStartRouteBSession}
-              >
-                {isStartingRouteB ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
-                建立 Route B 劇場
-              </Button>
-            </PanelSection>
+              {packageSheetView === "start" ? (
+                <PanelSection icon={<Sparkles className="size-4 text-[#1A3A6B]" />} title="完成建場">
+                  {completed ? (
+                    <p
+                      className="border-y border-hairline py-2 text-sm leading-6 text-muted-foreground"
+                      data-theater-build-completion-note-card-free="true"
+                    >
+                      場域建構包已確認，正在進入 Route B 多角色劇場舞台。
+                    </p>
+                  ) : (
+                    <p
+                      className="border-y border-hairline py-2 text-sm leading-6 text-muted-foreground"
+                      data-theater-build-completion-note-card-free="true"
+                    >
+                      {ready ? "已具備焦點客戶、場景與確認事實，可以建立 Route B 多角色劇場。" : "仍缺焦點客戶、場景或確認事實，可以繼續訪談或手動補素材。"}
+                    </p>
+                  )}
+                  {routeBStartError ? <p className="mt-2 text-xs font-medium text-destructive">{routeBStartError}</p> : null}
+                  <Button
+                    variant="mono"
+                    className="mt-3 w-full"
+                    disabled={!ready || completed || isStartingRouteB}
+                    onClick={handleStartRouteBSession}
+                  >
+                    {isStartingRouteB ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
+                    建立 Route B 劇場
+                  </Button>
+                </PanelSection>
+              ) : null}
+            </div>
           </div>
         </SheetContent>
       </Sheet>
