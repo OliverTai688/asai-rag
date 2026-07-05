@@ -2947,6 +2947,7 @@ function RouteBComposerProviderProofPopover({ provider }: { provider: RouteBSess
         className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         data-route-b-composer-action="provider-proof-locked"
         data-route-b-composer-action-surface="proof-popover"
+        data-route-b-composer-provider-proof-trigger="true"
         data-provider-call-attempted={String(provider.callAttempted)}
         data-ai-usage-log-written={String(provider.usageLogWritten)}
         data-writes-confirmed-crm-fact="false"
@@ -2964,12 +2965,22 @@ function RouteBComposerProviderProofPopover({ provider }: { provider: RouteBSess
         <div
           className="grid gap-2 text-[11px] text-muted-foreground"
           data-route-b-composer-provider-proof-copy="advisor"
+          data-route-b-composer-provider-proof-fields="popover"
           data-provider-call-attempted={String(provider.callAttempted)}
           data-ai-usage-log-written={String(provider.usageLogWritten)}
           data-requires-confirmation="true"
           data-writes-confirmed-crm-fact="false"
         >
-          <p className="text-sm font-semibold text-ink">AI 回覆邊界</p>
+          <div
+            className="border-y border-hairline bg-background py-2"
+            data-route-b-composer-provider-proof-header="proof-rail"
+            data-route-b-composer-provider-proof-header-card-free="true"
+          >
+            <p className="text-sm font-semibold text-ink">AI 回覆邊界證明</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              預覽可用・不呼叫 AI・不寫 CRM
+            </p>
+          </div>
           <p className="text-xs leading-5 text-muted-foreground">
             完成回覆紀錄證明前，這裡只提供下一回合預覽，不產生角色台詞，也不寫入 CRM 事實。
           </p>
@@ -4149,6 +4160,7 @@ function RouteBCommentModeBoundaryPopover() {
           aria-label="注記 AI 回覆邊界"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-route-b-comment-provider-guard="true"
+          data-route-b-comment-provider-guard-trigger="true"
           data-route-b-composer-action="comment-boundary"
           data-provider-call-attempted="false"
           data-ai-usage-log-written="false"
@@ -4167,12 +4179,22 @@ function RouteBCommentModeBoundaryPopover() {
         <div
           className="grid gap-2 text-[11px] text-muted-foreground"
           data-route-b-comment-provider-guard-boundary-copy="advisor"
+          data-route-b-comment-provider-guard-fields="popover"
           data-provider-call-attempted="false"
           data-ai-usage-log-written="false"
           data-requires-confirmation="true"
           data-writes-confirmed-crm-fact="false"
         >
-          <p className="text-sm font-semibold text-ink">注記邊界</p>
+          <div
+            className="border-y border-hairline bg-background py-2"
+            data-route-b-comment-provider-guard-header="proof-rail"
+            data-route-b-comment-provider-guard-header-card-free="true"
+          >
+            <p className="text-sm font-semibold text-ink">注記邊界證明</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              情境注記・不呼叫 AI・不寫 CRM
+            </p>
+          </div>
           <ContextLine label="AI 呼叫嘗試" value="未嘗試" />
           <ContextLine label="回覆紀錄" value="未寫入" />
           <ContextLine label="需顧問確認" value="需要" />

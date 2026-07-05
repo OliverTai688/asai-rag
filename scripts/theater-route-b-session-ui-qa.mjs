@@ -666,7 +666,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} composer actions render as a flat icon rail`,
       composerActionsClass,
     );
-    const composerProviderProofTrigger = modeDock.getByRole("button", { name: "AI 回覆邊界", exact: true });
+    const composerProviderProofTrigger = composerActions.locator(
+      '[data-route-b-composer-provider-proof-trigger="true"]',
+    );
     push(
       (await composerActions.locator('[data-route-b-composer-action="next-turn-preview"]').count()) === 1 &&
         (await composerActions.locator('[data-route-b-composer-action="provider-proof-locked"]').count()) === 1 &&
@@ -686,6 +688,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
         metricLineValue(composerProviderProofText, "需顧問確認") === "需要" &&
         metricLineValue(composerProviderProofText, "寫入 CRM 事實") === "不寫入" &&
         !rawBooleanTokenPattern.test(composerProviderProofText) &&
+        (await composerProviderProofFields.getAttribute("data-route-b-composer-provider-proof-fields")) === "popover" &&
         (await composerProviderProofFields.getAttribute("data-provider-call-attempted")) === "false" &&
         (await composerProviderProofFields.getAttribute("data-ai-usage-log-written")) === "false" &&
         (await composerProviderProofFields.getAttribute("data-writes-confirmed-crm-fact")) === "false",
@@ -707,6 +710,30 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} composer provider proof opens as card-free popover`,
       `${composerProviderProofPopoverClass} shadow=${composerProviderProofPopoverShadow}`,
     );
+    const composerProviderProofHeader = composerProviderProofPopover.locator(
+      '[data-route-b-composer-provider-proof-header="proof-rail"]',
+    );
+    const composerProviderProofHeaderClass = (await composerProviderProofHeader.getAttribute("class")) ?? "";
+    const composerProviderProofHeaderText = await composerProviderProofHeader.innerText({ timeout: 10000 });
+    push(
+      (await composerProviderProofHeader.count()) === 1 &&
+        (await composerProviderProofHeader.getAttribute("data-route-b-composer-provider-proof-header-card-free")) === "true" &&
+        composerProviderProofHeaderClass.includes("border-y") &&
+        composerProviderProofHeaderClass.includes("bg-background") &&
+        !/rounded-(?:md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(composerProviderProofHeaderClass) &&
+        composerProviderProofHeaderText.includes("AI 回覆邊界證明") &&
+        composerProviderProofHeaderText.includes("預覽可用") &&
+        composerProviderProofHeaderText.includes("不呼叫 AI") &&
+        composerProviderProofHeaderText.includes("不寫 CRM") &&
+        !composerProviderProofHeaderText.includes("AI 回覆邊界\n完成回覆紀錄證明") &&
+        !(await hasElementHorizontalOverflow(composerProviderProofHeader)),
+      `${viewportName} composer provider proof header is a flat rail`,
+      `${composerProviderProofHeaderClass} text=${composerProviderProofHeaderText}`,
+    );
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-composer-provider-proof-${viewportName}.png`),
+      fullPage: true,
+    });
     await page.keyboard.press("Escape");
     await composerProviderProofPopover.waitFor({ state: "hidden", timeout: 10000 });
     push(
@@ -4131,11 +4158,15 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await commentModeActions.waitFor({ state: "visible", timeout: 10000 });
     push(
       (await commentModeActions.locator('[data-route-b-comment-provider-guard="true"]').count()) === 1 &&
+        (await commentModeActions.locator('[data-route-b-comment-provider-guard-trigger="true"]').count()) === 1 &&
         (await commentModeActions.locator('[data-route-b-composer-action="comment-boundary"]').count()) === 1 &&
         (await modeDock.getByRole("button", { name: "下一回合預覽" }).count()) === 0,
       `${viewportName} comment mode actions collapse to boundary-only proof`,
     );
-    await page.getByRole("button", { name: "注記 AI 回覆邊界" }).click();
+    const commentProviderGuardTrigger = commentModeActions.locator(
+      '[data-route-b-comment-provider-guard-trigger="true"]',
+    );
+    await commentProviderGuardTrigger.click();
     const commentProviderGuard = page.locator('[data-route-b-comment-provider-guard-popover="true"]');
     await commentProviderGuard.waitFor({ state: "visible", timeout: 10000 });
     const commentProviderGuardText = await commentProviderGuard.innerText({ timeout: 10000 });
@@ -4150,6 +4181,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
         metricLineValue(commentProviderGuardText, "需顧問確認") === "需要" &&
         metricLineValue(commentProviderGuardText, "寫入 CRM 事實") === "不寫入" &&
         !/\b(?:true|false)\b/.test(commentProviderGuardText) &&
+        (await commentProviderGuardFields.getAttribute("data-route-b-comment-provider-guard-fields")) === "popover" &&
         (await commentProviderGuardFields.getAttribute("data-provider-call-attempted")) === "false" &&
         (await commentProviderGuardFields.getAttribute("data-ai-usage-log-written")) === "false" &&
         (await commentProviderGuardFields.getAttribute("data-requires-confirmation")) === "true" &&
@@ -4160,12 +4192,38 @@ async function assertStageViewport(browser, viewportName, viewport) {
       (await commentProviderGuard.getAttribute("data-route-b-comment-provider-guard-popover-card-free")) === "true" &&
         commentProviderGuardClass.includes("rounded-none") &&
         commentProviderGuardClass.includes("shadow-none") &&
+        commentProviderGuardClass.includes("ring-0") &&
         hasOnlyZeroBoxShadow(commentProviderGuardShadow) &&
         (await commentProviderGuard.locator('[data-slot="card"]').count()) === 0 &&
-        !/rounded-(lg|xl|2xl)|shadow-(?!none)|bg-card/.test(commentProviderGuardClass),
+        !/rounded-(lg|xl|2xl)|shadow-(?!none)|bg-paper|bg-card/.test(commentProviderGuardClass) &&
+        !(await hasElementHorizontalOverflow(commentProviderGuard)),
       `${viewportName} comment provider guard opens as a card-free popover`,
       `${commentProviderGuardClass} shadow=${commentProviderGuardShadow}`,
     );
+    const commentProviderGuardHeader = commentProviderGuard.locator(
+      '[data-route-b-comment-provider-guard-header="proof-rail"]',
+    );
+    const commentProviderGuardHeaderClass = (await commentProviderGuardHeader.getAttribute("class")) ?? "";
+    const commentProviderGuardHeaderText = await commentProviderGuardHeader.innerText({ timeout: 10000 });
+    push(
+      (await commentProviderGuardHeader.count()) === 1 &&
+        (await commentProviderGuardHeader.getAttribute("data-route-b-comment-provider-guard-header-card-free")) === "true" &&
+        commentProviderGuardHeaderClass.includes("border-y") &&
+        commentProviderGuardHeaderClass.includes("bg-background") &&
+        !/rounded-(?:md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(commentProviderGuardHeaderClass) &&
+        commentProviderGuardHeaderText.includes("注記邊界證明") &&
+        commentProviderGuardHeaderText.includes("情境注記") &&
+        commentProviderGuardHeaderText.includes("不呼叫 AI") &&
+        commentProviderGuardHeaderText.includes("不寫 CRM") &&
+        !commentProviderGuardHeaderText.includes("注記邊界\nAI 呼叫嘗試") &&
+        !(await hasElementHorizontalOverflow(commentProviderGuardHeader)),
+      `${viewportName} comment provider guard header is a flat rail`,
+      `${commentProviderGuardHeaderClass} text=${commentProviderGuardHeaderText}`,
+    );
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-comment-provider-guard-${viewportName}.png`),
+      fullPage: true,
+    });
     await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: "注記設定" }).click();
@@ -4338,10 +4396,11 @@ async function assertStageViewport(browser, viewportName, viewport) {
 
     await page.getByRole("button", { name: "對話模式" }).click();
 
-    const guardedButton = modeDock.getByRole("button", { name: "AI 回覆邊界", exact: true }).first();
+    const guardedButton = modeDock.locator('[data-route-b-composer-provider-proof-trigger="true"]');
     await guardedButton.focus();
     push(
-      (await guardedButton.evaluate((element) => document.activeElement === element)) &&
+      (await guardedButton.count()) === 1 &&
+        (await guardedButton.evaluate((element) => document.activeElement === element)) &&
         !(await guardedButton.isDisabled()) &&
         (await guardedButton.getAttribute("data-route-b-composer-action-surface")) === "proof-popover",
       `${viewportName} provider proof action is focusable popover trigger`,
