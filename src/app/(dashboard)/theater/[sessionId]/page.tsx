@@ -3784,9 +3784,12 @@ function RouteBAdvisorComposerSettingsPopover({
         style={{ backgroundColor: "var(--popover)", opacity: 1 }}
       >
         <div className="space-y-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">發話設定</p>
-            <h3 className="mt-1 text-sm font-semibold text-ink">發話設定</h3>
+          <div
+            className="border-y border-hairline bg-background py-2"
+            data-route-b-advisor-settings-header="compact-rail"
+            data-route-b-advisor-settings-header-card-free="true"
+          >
+            <h3 className="text-sm font-semibold text-ink">發話設定</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
               範圍、私聊對象與待確認狀態都在這裡設定，主舞台只保留輸入節奏。
             </p>

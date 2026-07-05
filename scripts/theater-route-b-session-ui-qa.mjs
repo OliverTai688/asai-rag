@@ -4013,20 +4013,47 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await advisorSettings.waitFor({ state: "visible", timeout: 10000 });
     push(await advisorSettings.isVisible(), `${viewportName} composer settings opens scoped controls popover`);
     const advisorSettingsClass = (await advisorSettings.getAttribute("class")) ?? "";
+    const advisorSettingsShadow = await advisorSettings.evaluate((element) => getComputedStyle(element).boxShadow);
     const advisorSettingsText = await advisorSettings.innerText({ timeout: 10000 });
+    const advisorSettingsTitleLineCount = (advisorSettingsText.match(/(^|\n)發話設定(?=\n|$)/g) ?? []).length;
+    const advisorSettingsHeader = advisorSettings.locator('[data-route-b-advisor-settings-header="compact-rail"]');
+    await advisorSettingsHeader.waitFor({ state: "visible", timeout: 10000 });
+    const advisorSettingsHeaderClass = (await advisorSettingsHeader.getAttribute("class")) ?? "";
+    const advisorSettingsHeaderText = await advisorSettingsHeader.innerText({ timeout: 10000 });
     push(
-      advisorSettingsText.includes("發話設定") && !/Speak Settings/i.test(advisorSettingsText),
+      advisorSettingsText.includes("發話設定") &&
+        advisorSettingsText.includes("範圍、私聊對象與待確認狀態") &&
+        advisorSettingsTitleLineCount === 1 &&
+        !advisorSettingsText.includes("發話設定\n發話設定") &&
+        !/Speak Settings/i.test(advisorSettingsText),
       `${viewportName} advisor settings uses advisor-facing labels`,
       advisorSettingsText,
+    );
+    push(
+      (await advisorSettingsHeader.count()) === 1 &&
+        (await advisorSettingsHeader.getAttribute("data-route-b-advisor-settings-header-card-free")) === "true" &&
+        advisorSettingsHeaderClass.includes("border-y") &&
+        advisorSettingsHeaderClass.includes("bg-background") &&
+        !/rounded-(?:md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(advisorSettingsHeaderClass) &&
+        advisorSettingsHeaderText.includes("發話設定") &&
+        advisorSettingsHeaderText.includes("範圍、私聊對象與待確認狀態") &&
+        (await advisorSettings.locator("p").filter({ hasText: /^發話設定$/ }).count()) === 0 &&
+        !(await hasElementHorizontalOverflow(advisorSettingsHeader)),
+      `${viewportName} advisor settings header is one compact summary rail`,
+      `${advisorSettingsHeaderClass} text=${advisorSettingsHeaderText}`,
     );
     push(
       (await advisorSettings.getAttribute("data-route-b-composer-settings-card-free")) === "true" &&
         (await advisorSettings.getAttribute("data-route-b-advisor-settings-card-free")) === "true" &&
         advisorSettingsClass.includes("rounded-none") &&
         advisorSettingsClass.includes("shadow-none") &&
-        !/rounded-(lg|xl|2xl|full)|bg-paper|bg-card/.test(advisorSettingsClass),
+        advisorSettingsClass.includes("ring-0") &&
+        hasOnlyZeroBoxShadow(advisorSettingsShadow) &&
+        (await advisorSettings.locator('[data-slot="card"]').count()) === 0 &&
+        !/rounded-(lg|xl|2xl|full)|shadow-(?!none)|bg-paper|bg-card/.test(advisorSettingsClass) &&
+        !(await hasElementHorizontalOverflow(advisorSettings)),
       `${viewportName} advisor settings popover shell is card-free`,
-      advisorSettingsClass,
+      `${advisorSettingsClass} shadow=${advisorSettingsShadow}`,
     );
     const advisorScopeTabs = advisorSettings.getByRole("group", { name: "選擇發話範圍" });
     await advisorScopeTabs.waitFor({ state: "visible", timeout: 10000 });
@@ -4128,6 +4155,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} advisor settings boundary keeps advisor copy and raw markers`,
     );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} composer settings popover has no horizontal overflow`);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-composer-settings-${viewportName}.png`),
+      fullPage: true,
+    });
     await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: "情境注記", exact: true }).click();
