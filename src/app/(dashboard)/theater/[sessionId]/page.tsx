@@ -3251,29 +3251,21 @@ function RouteBProviderGuardStrip({
       data-route-b-advanced-provider-strip-card-free="true"
       data-route-b-advanced-provider-proof-fields="popover"
       data-route-b-advanced-provider-strip-mode="single-proof-rail"
+      aria-label="回覆保護已鎖定，開啟圖示查看細節"
     >
       <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2" data-route-b-advanced-provider-summary="true">
+        <div
+          className="flex min-w-0 items-center gap-2"
+          data-route-b-advanced-provider-summary="icon-only"
+          data-route-b-advanced-provider-summary-copy="popover-only"
+          data-route-b-advanced-provider-summary-state={provider.callsEnabled ? "enabled" : "guarded"}
+        >
           <span
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground"
             aria-hidden="true"
           >
             <ShieldCheck className="h-4 w-4" />
           </span>
-          <div className="min-w-0">
-            <p
-              className="truncate text-sm font-semibold text-ink"
-              data-route-b-advanced-provider-summary-title="compact"
-            >
-              保護中・不寫 CRM・需紀錄
-            </p>
-            <p
-              className="mt-1 truncate text-xs leading-5 text-muted-foreground"
-              data-route-b-advanced-provider-summary-copy="compact"
-            >
-              回覆證明收在圖示內；舞台狀態不寫回 CRM。
-            </p>
-          </div>
         </div>
         <div
           className="flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"

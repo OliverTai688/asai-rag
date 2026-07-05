@@ -3924,19 +3924,18 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const contextBrowserTextBeforeProviderProof = await contextBrowser.innerText({ timeout: 10000 });
             const advancedProviderActions = advancedProviderStrip.locator('[data-route-b-advanced-provider-actions="icon-rail"]');
             const advancedProviderActionsClass = (await advancedProviderActions.getAttribute("class")) ?? "";
+            const advancedProviderSummary = advancedProviderStrip.locator(
+              '[data-route-b-advanced-provider-summary="icon-only"]',
+            );
             const visibleBoundaryLabelCountBeforeProviderProof =
               (contextBrowserTextBeforeProviderProof.match(/AI 回覆邊界/g) ?? []).length;
             push(
               (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-strip-card-free")) === "true" &&
                 (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-proof-fields")) === "popover" &&
                 (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-strip-mode")) === "single-proof-rail" &&
-                (await advancedProviderStrip.locator('[data-route-b-advanced-provider-summary="true"]').count()) === 1 &&
-                (await advancedProviderStrip
-                  .locator('[data-route-b-advanced-provider-summary-title="compact"]')
-                  .count()) === 1 &&
-                (await advancedProviderStrip
-                  .locator('[data-route-b-advanced-provider-summary-copy="compact"]')
-                  .count()) === 1 &&
+                (await advancedProviderSummary.count()) === 1 &&
+                (await advancedProviderSummary.getAttribute("data-route-b-advanced-provider-summary-copy")) === "popover-only" &&
+                (await advancedProviderSummary.getAttribute("data-route-b-advanced-provider-summary-state")) === "guarded" &&
                 advancedProviderStripClass.includes("border-y") &&
                 advancedProviderStripClass.includes("bg-background") &&
                 !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(advancedProviderStripClass),
@@ -3947,8 +3946,9 @@ async function assertStageViewport(browser, viewportName, viewport) {
               visibleBoundaryLabelCountBeforeProviderProof === 0 &&
                 !advancedProviderStripText.includes("AI 回覆邊界") &&
                 !advancedProviderStripText.includes("舞台 AI 回覆邊界") &&
-                advancedProviderStripText.includes("回覆證明收在圖示內；舞台狀態不寫回 CRM"),
-              `${viewportName} context provider guard keeps boundary label in icon tab and popover only`,
+                !advancedProviderStripText.includes("保護中・不寫 CRM・需紀錄") &&
+                !advancedProviderStripText.includes("回覆證明收在圖示內"),
+              `${viewportName} context provider guard keeps visible proof copy in icon popover only`,
               contextBrowserTextBeforeProviderProof,
             );
             push(
@@ -3961,7 +3961,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
             push(
               (await advancedProviderStrip.locator('[data-route-b-inline-metrics="true"]').count()) === 0 &&
                 (await advancedProviderStrip.locator('[data-route-b-advanced-provider-proof="true"]').count()) === 0 &&
-                advancedProviderStripText.includes("保護中・不寫 CRM・需紀錄") &&
+                !/保護中|不寫 CRM|需紀錄|回覆證明/.test(advancedProviderStripText) &&
                 !advancedProviderStripText.includes("角色回覆必須先完成回覆紀錄證明") &&
                 !["AI 呼叫嘗試", "使用者可讀", "回合欄位隔離", "AI 內容保留", "需紀錄的 AI 動作"].some((label) =>
                   advancedProviderStripText.includes(label) || contextBrowserTextBeforeProviderProof.includes(label),
