@@ -5707,13 +5707,12 @@ function RouteBNextTurnPreviewPanel({
                   className="flex items-start justify-between gap-3 border-y border-hairline py-2"
                   data-route-b-next-turn-provider-command-rail="true"
                   data-route-b-next-turn-provider-command-rail-card-free="true"
+                  data-route-b-next-turn-provider-copy="popover-only"
+                  aria-label="角色候選寫入邊界，開啟圖示查看證明"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0" data-route-b-next-turn-provider-summary="icon-label">
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                       角色候選
-                    </p>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      完成回覆紀錄證明後才可寫入舞台；寫入本身不呼叫外部 AI。
                     </p>
                   </div>
                   <div
@@ -5773,6 +5772,9 @@ function RouteBNextTurnPreviewPanel({
                             </p>
                             <h4 className="mt-1 text-sm font-semibold text-ink">候選寫入邊界</h4>
                           </div>
+                          <p className="text-xs leading-5 text-muted-foreground">
+                            完成回覆紀錄證明後才可寫入舞台；寫入本身不呼叫外部 AI。
+                          </p>
                           <div
                             className="grid gap-2 text-xs text-muted-foreground"
                             data-route-b-next-turn-provider-proof="true"

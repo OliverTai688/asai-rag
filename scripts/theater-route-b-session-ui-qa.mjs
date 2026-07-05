@@ -1348,6 +1348,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
         );
         push(
           (await nextTurnProviderCommandRail.getAttribute("data-route-b-next-turn-provider-command-rail-card-free")) === "true" &&
+            (await nextTurnProviderCommandRail.getAttribute("data-route-b-next-turn-provider-copy")) === "popover-only" &&
+            (await nextTurnProviderCommandRail.locator('[data-route-b-next-turn-provider-summary="icon-label"]').count()) === 1 &&
             nextTurnProviderCommandRailClass.includes("border-y") &&
             !/rounded-(lg|xl|2xl)|shadow-/.test(nextTurnProviderCommandRailClass),
           `${viewportName} next-turn provider command rail is flat`,
@@ -1377,6 +1379,12 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} next-turn provider view removes large text CTAs`,
           nextTurnProviderText,
         );
+        push(
+          !nextTurnProviderText.includes("完成回覆紀錄證明後才可寫入舞台") &&
+            !nextTurnProviderText.includes("寫入本身不呼叫外部 AI"),
+          `${viewportName} next-turn provider command rail keeps write boundary copy in popover only`,
+          nextTurnProviderText,
+        );
         const nextTurnProviderBrowserText = await nextTurnBrowser.innerText({ timeout: 10000 });
         push(
           !/callAttempted=|providerCallAttempted|usageLogWritten/.test(nextTurnProviderBrowserText),
@@ -1393,6 +1401,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
         await nextTurnProviderProof.waitFor({ state: "visible", timeout: 10000 });
         const nextTurnProviderProofBody = nextTurnProviderProof.locator('[data-route-b-next-turn-provider-proof="true"]');
         const nextTurnProviderProofText = await nextTurnProviderProofBody.innerText({ timeout: 10000 });
+        const nextTurnProviderProofPopoverText = await nextTurnProviderProof.innerText({ timeout: 10000 });
         const nextTurnProviderProofAttrs = await nextTurnProviderProofBody.evaluate((node) => ({
           providerCallAttempted: node.getAttribute("data-provider-call-attempted"),
           requiresAdvisorConfirmation: node.getAttribute("data-requires-advisor-confirmation"),
@@ -1415,6 +1424,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
             metricLineValue(nextTurnProviderProofText, "AI 內容保留") === "不保留" &&
             metricLineValue(nextTurnProviderProofText, "寫入 CRM 事實") === "不寫入" &&
             metricLineValue(nextTurnProviderProofText, "私聊內容") === "未回傳" &&
+            nextTurnProviderProofPopoverText.includes("完成回覆紀錄證明後才可寫入舞台") &&
+            nextTurnProviderProofPopoverText.includes("寫入本身不呼叫外部 AI") &&
             nextTurnProviderProofAttrs.providerCallAttempted === "false" &&
             nextTurnProviderProofAttrs.requiresAdvisorConfirmation === "true" &&
             nextTurnProviderProofAttrs.storesRawProviderPayload === "false" &&
