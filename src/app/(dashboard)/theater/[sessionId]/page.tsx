@@ -5379,32 +5379,72 @@ function RouteBNextTurnPreviewPanel({
       data-route-b-next-turn-browser-active={selectedView.id}
     >
       <div className="border-b border-hairline p-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div
+          className="flex items-center justify-between gap-3 border-y border-hairline bg-background py-2"
+          data-route-b-next-turn-header="compact-command-rail"
+          data-route-b-next-turn-header-card-free="true"
+          data-route-b-next-turn-header-guidance="popover"
+        >
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               下一回合瀏覽
             </p>
-            <h3 className="mt-1 text-sm font-semibold text-ink">下一回合預覽</h3>
-            <p className="mt-1 max-w-xl text-xs leading-5 text-muted-foreground">
-              只讀取不呼叫外部 AI 的預覽；角色台詞與自動寫入仍需先完成回覆紀錄證明。
+            <h3 className="mt-1 truncate text-sm font-semibold text-ink">下一回合預覽</h3>
+            <p
+              className="mt-1 truncate text-xs leading-5 text-muted-foreground"
+              data-route-b-next-turn-header-summary="true"
+            >
+              只讀預覽・四類切換・需確認
             </p>
           </div>
-          <div className="flex items-center gap-1">
-            <div className="flex shrink-0 gap-1" role="tablist" aria-label="下一回合預覽分類">
+          <div className="flex shrink-0 items-center gap-1" data-route-b-next-turn-header-actions="icon-rail">
+            <Popover>
+              <PopoverTrigger
+                type="button"
+                aria-label="下一回合瀏覽說明"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-route-b-next-turn-guidance-trigger="true"
+              >
+                <Info className="h-4 w-4" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-80 max-w-[calc(100vw-2rem)] rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-next-turn-guidance-popover="true"
+                data-route-b-next-turn-guidance-popover-card-free="true"
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Next-turn Scope
+                </p>
+                <p className="mt-2 text-sm font-semibold text-ink">{selectedView.label}</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{selectedView.summary}</p>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                  只讀取不呼叫外部 AI 的預覽；角色台詞與自動寫入仍需先完成回覆紀錄證明。
+                </p>
+              </PopoverContent>
+            </Popover>
+            <div
+              className="flex items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
+              role="tablist"
+              aria-label="下一回合預覽分類"
+              data-route-b-next-turn-tabs="icon-rail"
+              data-route-b-next-turn-tabs-card-free="true"
+            >
               {views.map((view) => (
                 <Tooltip key={view.id}>
                   <TooltipTrigger
                     aria-label={view.label}
                     aria-selected={selectedView.id === view.id}
                     className={cn(
-                      "inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       selectedView.id === view.id
                         ? "bg-ink text-paper"
-                        : "bg-paper text-muted-foreground hover:text-ink",
+                        : "text-muted-foreground hover:text-ink",
                     )}
                     onClick={() => setActiveView(view.id)}
                     role="tab"
                     type="button"
+                    data-route-b-next-turn-tab-card-free="true"
                   >
                     {view.icon}
                   </TooltipTrigger>
@@ -5419,6 +5459,7 @@ function RouteBNextTurnPreviewPanel({
                 disabled={isLoading}
                 onClick={() => void onRefresh()}
                 type="button"
+                data-route-b-next-turn-refresh-action="true"
               >
                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               </TooltipTrigger>
@@ -5426,7 +5467,6 @@ function RouteBNextTurnPreviewPanel({
             </Tooltip>
           </div>
         </div>
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">{selectedView.summary}</p>
       </div>
 
       {status === "error" ? (

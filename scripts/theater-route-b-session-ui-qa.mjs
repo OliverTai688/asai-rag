@@ -923,6 +923,70 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} next-turn browser uses advisor-facing labels`,
       nextTurnBrowserText,
     );
+    const nextTurnHeader = nextTurnBrowser.locator('[data-route-b-next-turn-header="compact-command-rail"]');
+    await nextTurnHeader.waitFor({ state: "visible", timeout: 10000 });
+    const nextTurnHeaderClass = (await nextTurnHeader.getAttribute("class")) ?? "";
+    const nextTurnHeaderText = await nextTurnHeader.innerText({ timeout: 10000 });
+    push(
+      (await nextTurnHeader.getAttribute("data-route-b-next-turn-header-card-free")) === "true" &&
+        (await nextTurnHeader.getAttribute("data-route-b-next-turn-header-guidance")) === "popover" &&
+        nextTurnHeaderClass.includes("border-y") &&
+        nextTurnHeaderClass.includes("bg-background") &&
+        (await nextTurnHeader.locator('[data-route-b-next-turn-guidance-trigger="true"]').count()) === 1 &&
+        (await nextTurnHeader.locator('[data-route-b-next-turn-tabs="icon-rail"]').count()) === 1 &&
+        (await nextTurnHeader.locator('[data-route-b-next-turn-refresh-action="true"]').count()) === 1 &&
+        !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(nextTurnHeaderClass),
+      `${viewportName} next-turn browser header compresses guidance, tabs, and refresh into one command rail`,
+      nextTurnHeaderClass,
+    );
+    push(
+      nextTurnHeaderText.includes("下一回合瀏覽") &&
+        nextTurnHeaderText.includes("下一回合預覽") &&
+        nextTurnHeaderText.includes("只讀預覽・四類切換・需確認") &&
+        !nextTurnHeaderText.includes("只讀取不呼叫外部 AI") &&
+        !nextTurnHeaderText.includes("尚未讀取預覽"),
+      `${viewportName} next-turn browser header keeps only a short summary before popover`,
+      nextTurnHeaderText,
+    );
+    const nextTurnTabs = nextTurnHeader.locator('[data-route-b-next-turn-tabs="icon-rail"]');
+    const nextTurnTabsClass = (await nextTurnTabs.getAttribute("class")) ?? "";
+    push(
+      (await nextTurnTabs.getAttribute("data-route-b-next-turn-tabs-card-free")) === "true" &&
+        nextTurnTabsClass.includes("border-y") &&
+        nextTurnTabsClass.includes("bg-background") &&
+        (await nextTurnTabs.locator('[data-route-b-next-turn-tab-card-free="true"]').count()) === 4 &&
+        !/rounded-(lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(nextTurnTabsClass),
+      `${viewportName} next-turn browser tabs collapse into a flat icon rail`,
+      nextTurnTabsClass,
+    );
+    await nextTurnHeader.locator('[data-route-b-next-turn-guidance-trigger="true"]').click();
+    const nextTurnGuidancePopover = page.locator('[data-route-b-next-turn-guidance-popover="true"]');
+    await nextTurnGuidancePopover.waitFor({ state: "visible", timeout: 10000 });
+    const nextTurnGuidancePopoverClass = (await nextTurnGuidancePopover.getAttribute("class")) ?? "";
+    const nextTurnGuidanceText = await nextTurnGuidancePopover.innerText({ timeout: 10000 });
+    push(
+      (await nextTurnGuidancePopover.getAttribute("data-route-b-next-turn-guidance-popover-card-free")) ===
+        "true" &&
+        nextTurnGuidancePopoverClass.includes("rounded-none") &&
+        nextTurnGuidancePopoverClass.includes("shadow-none") &&
+        !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(nextTurnGuidancePopoverClass),
+      `${viewportName} next-turn guidance popover is card-free`,
+      nextTurnGuidancePopoverClass,
+    );
+    push(
+      nextTurnGuidanceText.includes("尚未讀取預覽") &&
+        nextTurnGuidanceText.includes("只讀取不呼叫外部 AI 的預覽") &&
+        nextTurnGuidanceText.includes("角色台詞與自動寫入仍需先完成回覆紀錄證明"),
+      `${viewportName} next-turn guidance long copy lives inside popover`,
+      nextTurnGuidanceText,
+    );
+    await clearPointerState(page);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-next-turn-guidance-popover-${viewportName}.png`),
+      fullPage: true,
+    });
+    await nextTurnHeader.locator('[data-route-b-next-turn-guidance-trigger="true"]').click();
+    await nextTurnGuidancePopover.waitFor({ state: "hidden", timeout: 10000 });
     const nextTurnRefresh = nextTurnBrowser.getByRole("button", { name: "讀取下一回合預覽" });
     await Promise.all([
       page.waitForResponse((response) => response.url().includes("/next-turn") && !response.url().includes("/provider-candidate"), {
