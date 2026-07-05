@@ -1519,6 +1519,71 @@ async function assertStageViewport(browser, viewportName, viewport) {
           `${viewportName} source browser uses advisor-facing labels`,
           sourceBrowserText,
         );
+        const sourceBrowserHeader = sourceBrowser.locator(
+          '[data-route-b-source-browser-header="compact-command-rail"]',
+        );
+        await sourceBrowserHeader.waitFor({ state: "visible", timeout: 10000 });
+        const sourceBrowserHeaderClass = (await sourceBrowserHeader.getAttribute("class")) ?? "";
+        const sourceBrowserHeaderText = await sourceBrowserHeader.innerText({ timeout: 10000 });
+        push(
+          (await sourceBrowserHeader.getAttribute("data-route-b-source-browser-header-card-free")) === "true" &&
+            (await sourceBrowserHeader.getAttribute("data-route-b-source-browser-header-guidance")) === "popover" &&
+            sourceBrowserHeaderClass.includes("border-y") &&
+            sourceBrowserHeaderClass.includes("bg-background") &&
+            !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(sourceBrowserHeaderClass),
+          `${viewportName} source browser header is a compact command rail`,
+          sourceBrowserHeaderClass,
+        );
+        push(
+          ["來源瀏覽", "會議訊號", "只讀來源・三類切換・不寫 CRM"].every((label) =>
+            sourceBrowserHeaderText.includes(label),
+          ) && !/\d+\s*(?:則可用線索|位人物・|條待確認關係)/.test(sourceBrowserHeaderText),
+          `${viewportName} source browser header hides long source summaries`,
+          sourceBrowserHeaderText,
+        );
+        const sourceBrowserTabs = sourceBrowser.locator('[data-route-b-source-browser-tabs="icon-rail"]');
+        await sourceBrowserTabs.waitFor({ state: "visible", timeout: 10000 });
+        const sourceBrowserTabsClass = (await sourceBrowserTabs.getAttribute("class")) ?? "";
+        push(
+          (await sourceBrowserTabs.getAttribute("data-route-b-source-browser-tabs-card-free")) === "true" &&
+            sourceBrowserTabsClass.includes("border-y") &&
+            sourceBrowserTabsClass.includes("bg-background") &&
+            (await sourceBrowserTabs.locator('[data-route-b-source-browser-tab-card-free="true"]').count()) === 3 &&
+            !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(sourceBrowserTabsClass),
+          `${viewportName} source browser tabs stay in a flat icon rail`,
+          sourceBrowserTabsClass,
+        );
+        const sourceGuidanceTrigger = sourceBrowser.locator('[data-route-b-source-browser-guidance-trigger="true"]');
+        await sourceGuidanceTrigger.click();
+        const sourceGuidancePopover = page.locator('[data-route-b-source-browser-guidance-popover="true"]');
+        await sourceGuidancePopover.waitFor({ state: "visible", timeout: 10000 });
+        const sourceGuidancePopoverClass = (await sourceGuidancePopover.getAttribute("class")) ?? "";
+        const sourceGuidancePopoverText = await sourceGuidancePopover.innerText({ timeout: 10000 });
+        push(
+          (await sourceGuidancePopover.getAttribute("data-route-b-source-browser-guidance-popover-card-free")) ===
+            "true" &&
+            sourceGuidancePopoverClass.includes("rounded-none") &&
+            sourceGuidancePopoverClass.includes("shadow-none") &&
+            !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(sourceGuidancePopoverClass),
+          `${viewportName} source browser guidance popover is card-free`,
+          sourceGuidancePopoverClass,
+        );
+        push(
+          sourceGuidancePopoverText.includes("會議訊號") &&
+            /\d+\s*則可用線索/.test(sourceGuidancePopoverText) &&
+            sourceGuidancePopoverText.includes("不呼叫 AI、不寫入 CRM 確認事實") &&
+            (await sourceGuidancePopover.locator('[data-route-b-source-browser-summary="true"]').count()) === 1,
+          `${viewportName} source browser selected summary lives in guidance popover`,
+          sourceGuidancePopoverText,
+        );
+        await clearPointerState(page);
+        await page.screenshot({
+          path: resolve(screenshotDir, `route-b-session-stage-source-guidance-popover-${viewportName}.png`),
+          fullPage: true,
+        });
+        await sourceGuidanceTrigger.click();
+        await sourceGuidancePopover.waitFor({ state: "hidden", timeout: 10000 });
+        await page.waitForTimeout(150);
         let visibleSourceTabCount = 0;
         const expectedSourceLabels = ["會議訊號", "人物脈絡", "關係線索"];
         const sourceTabProofLabels = {
@@ -1532,7 +1597,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
           push(sourceTabExists, `${viewportName} ${sourceTabProofLabels[sourceLabel]}`);
           if (!sourceTabExists) continue;
           visibleSourceTabCount += 1;
-          await sourceTab.click();
+          const sourceTabAlreadySelected = (await sourceTab.getAttribute("aria-selected")) === "true";
+          if (!sourceTabAlreadySelected) {
+            await sourceTab.click();
+          }
           if (sourceLabel === "會議訊號") {
             const meetingSignalSource = sourceBrowser.locator('[data-route-b-meeting-signal-source-grounding="true"]');
             await meetingSignalSource.waitFor({ state: "visible", timeout: 10000 });

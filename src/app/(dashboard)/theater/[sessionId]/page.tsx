@@ -1586,42 +1586,91 @@ function RouteBSourceEvidenceBrowser({
       data-route-b-source-browser-active={selectedSource.id}
     >
       <div className="border-b border-hairline p-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div
+          className="flex items-center justify-between gap-3 border-y border-hairline bg-background py-2"
+          data-route-b-source-browser-header="compact-command-rail"
+          data-route-b-source-browser-header-card-free="true"
+          data-route-b-source-browser-header-guidance="popover"
+        >
+          <div className="min-w-0 px-1">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               來源瀏覽
             </p>
-            <h3 className="mt-1 text-sm font-semibold text-ink">{selectedSource.label}</h3>
+            <h3 className="mt-1 truncate text-sm font-semibold text-ink">{selectedSource.label}</h3>
             <p
-              className="mt-1 text-xs leading-5 text-muted-foreground"
-              data-route-b-source-browser-summary="true"
-              data-route-b-source-browser-summary-active={selectedSource.id}
-              data-route-b-source-browser-summary-surface="advisor-copy"
+              className="mt-1 truncate text-xs leading-5 text-muted-foreground"
+              data-route-b-source-browser-header-summary="true"
             >
-              {selectedSource.summary}
+              只讀來源・三類切換・不寫 CRM
             </p>
           </div>
-          <div className="flex shrink-0 gap-1" role="tablist" aria-label="來源證據分類">
-            {availableSources.map((source) => (
-              <Tooltip key={source.id}>
-                <TooltipTrigger
-                  aria-label={source.label}
-                  aria-selected={selectedSource.id === source.id}
-                  className={cn(
-                    "inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    selectedSource.id === source.id
-                      ? "bg-ink text-paper"
-                      : "bg-paper text-muted-foreground hover:text-ink",
-                  )}
-                  onClick={() => setActiveSource(source.id)}
-                  role="tab"
-                  type="button"
-                >
-                  {source.icon}
-                </TooltipTrigger>
-                <TooltipContent>{source.label}</TooltipContent>
-              </Tooltip>
-            ))}
+          <div
+            className="flex shrink-0 items-center gap-1 px-1"
+            data-route-b-source-browser-header-actions="icon-rail"
+          >
+            <Popover>
+              <PopoverTrigger
+                type="button"
+                aria-label="來源瀏覽說明"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-route-b-source-browser-guidance-trigger="true"
+              >
+                <Info className="h-4 w-4" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="max-h-[min(70vh,520px)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border border-hairline bg-popover p-3 shadow-none ring-0 [animation:none]"
+                data-route-b-source-browser-guidance-popover="true"
+                data-route-b-source-browser-guidance-popover-card-free="true"
+              >
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      來源邊界
+                    </p>
+                    <h4 className="mt-1 break-words text-sm font-semibold text-ink">{selectedSource.label}</h4>
+                  </div>
+                  <p
+                    className="text-xs leading-5 text-muted-foreground"
+                    data-route-b-source-browser-summary="true"
+                    data-route-b-source-browser-summary-active={selectedSource.id}
+                    data-route-b-source-browser-summary-surface="advisor-copy"
+                  >
+                    {selectedSource.summary}
+                  </p>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    來源證據只供顧問檢視與切換，不呼叫 AI、不寫入 CRM 確認事實。
+                  </p>
+                </div>
+              </PopoverContent>
+            </Popover>
+            <div
+              className="inline-flex border-y border-hairline bg-background px-1 py-0.5"
+              role="tablist"
+              aria-label="來源證據分類"
+              data-route-b-source-browser-tabs="icon-rail"
+              data-route-b-source-browser-tabs-card-free="true"
+            >
+              {availableSources.map((source) => (
+                <Tooltip key={source.id}>
+                  <TooltipTrigger
+                    aria-label={source.label}
+                    aria-selected={selectedSource.id === source.id}
+                    className={cn(
+                      "inline-flex h-8 w-8 items-center justify-center rounded-none text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      selectedSource.id === source.id ? "bg-ink text-paper" : "hover:bg-muted/40 hover:text-ink",
+                    )}
+                    data-route-b-source-browser-tab-card-free="true"
+                    onClick={() => setActiveSource(source.id)}
+                    role="tab"
+                    type="button"
+                  >
+                    {source.icon}
+                  </TooltipTrigger>
+                  <TooltipContent>{source.label}</TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
           </div>
         </div>
       </div>
