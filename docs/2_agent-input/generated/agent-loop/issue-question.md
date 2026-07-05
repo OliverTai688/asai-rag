@@ -1,6 +1,8 @@
 # Agent Loop Issue Questions
 
-Last updated: 2026-07-05
+Last updated: 2026-07-06
+
+- 2026-07-06 resolved/UI-proof update / Route B provider proof neutral label: 本輪未新增需要 operator 決策的產品 blocker。`RouteBProviderProofPopover` 與 `RouteBComposerProviderProofPopover` 的 trigger/title/header 已從 `AI 回覆邊界` / `AI 回覆範圍證明` / `AI 回覆邊界證明` 收斂為 `回覆保護範圍`；composer proof popover 加上高度限制、scroll 與上移 offset，targeted desktop/mobile browser proof 證明不再壓住 composer dock。Targeted proof 也驗 no card shell、no horizontal overflow、safety metrics retained、`AiUsageLog before=6 after=6`。Context tab/guidance 的 `AI 回覆邊界` 語意標籤刻意保留，沒有做全域替換。
 
 - 2026-07-05 resolved/UI-proof update / Route B context header neutral rail: 本輪未新增需要 operator 決策的產品 blocker。`RouteBContextBrowser` header 已中性化，只保留 `脈絡瀏覽` 與 `只讀脈絡・五類切換・不寫 CRM`，active context label 移到 icon tab semantics (`aria-label` / `aria-selected` / `data-route-b-context-browser-active`) 與 guidance popover。`node scripts/theater-route-b-session-ui-qa.mjs` 通過 desktop/mobile browser proof，新增檢查 `context browser keeps active label in icon tab semantics` 與 `context provider guard keeps boundary label in icon tab and popover only`，`AiUsageLog` 保持 `before=6 after=6`。剩餘人工/環境事項仍只是既有 pnpm dependency approval blocker；本輪 UI 變更不需要新增決策。
 
@@ -155,6 +157,7 @@ Last updated: 2026-07-05
 
 ## Session / Seed Data / Env / External Service
 
+- 2026-07-06 open/proof-harness update: 本輪完整 `node scripts/theater-route-b-session-ui-qa.mjs` 連續兩次在 `/api/theater/route-b/sessions/[sessionId]/feedback-review` seed path 遇到 Prisma `P2028` interactive transaction timeout（5000ms transaction timeout，實測約 6035ms 與 14855ms），導致後續 review browser locator timeout。這是完整 Route B QA harness 的 dev DB/transaction timing blocker，不是本輪 provider proof copy regression。已用 targeted browser proof 覆蓋本輪變更範圍；若要恢復 full suite，下一輪可優先增加 feedback-review seed retry/timeout 或縮短 transaction work，再重跑完整 `theater-route-b-session-ui-qa.mjs`。
 - 2026-06-21 resolved: BFF-103d related-list targeted proof 已在 DB 透過 IPv6/pg read 恢復後完整通過。`DEMO_QA_BASE_URL=http://localhost:3000 pnpm bff:crm-related-lists-qa` 覆蓋 unauth 401、member client/family/policy/visit/report create 201、related-lists 200、manager 403、policies/timeline/gap-analysis/reports desktop no overflow、gap-analysis mobile no overflow、DTO 合規欄位保留、raw report body / raw section fields / email / phone / policyNumber 不外洩、`AiUsageLog` count 147->147。原 2026-06-20 partial blocker 不再阻擋 BFF-103d。
 - 2026-06-21 recovery status: 同一 Supabase DB direct host 仍無 IPv4 A record（`resolve4=ENODATA`），但有 IPv6 AAAA，且本輪從目前開發環境確認 `DATABASE_URL` pooler port 6543 與 `DIRECT_URL` direct port 5432 皆可 TCP/pg read `select 1`。DB-backed BFF/ITA proof 可恢復執行；若後續在 IPv4-only runtime 再失敗，需改用 Supabase pooler/IPv4-compatible connection string 或請 operator 更新 env。不得再把 LCH-009 font/build fallback 當下一輪替代。
 - 2026-06-23 open update: scheduled whole-product review 以 `pnpm lv3:cross-flow-no-provider-qa` 發現 clean cross-flow runtime 仍會被 public status DB read 擋住：public home 經 `src/lib/public/status-repository.ts` 讀 `systemSettings` 時遇 Prisma `P1001 DatabaseNotReachable`，DNS probe 顯示 `resolve4 db.wwocdcicvpmbdmqvskzi.supabase.co = ENODATA`、`resolve6` 有 AAAA，且 dev browser 同時看到 `/api/bff/notifications` 404。這是 runtime/source degraded-mode gap 加上可選 env/DNS 修復，不是新的產品決策；下一輪建議 source-backed `BFF-305b public status degraded fallback + notification BFF alignment`。若 operator 也能提供 IPv4-compatible/pooler connection string，可縮小剩餘 live DB/browser proof 成本。

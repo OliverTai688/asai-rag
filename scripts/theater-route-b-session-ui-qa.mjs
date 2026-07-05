@@ -699,7 +699,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
       getComputedStyle(element).boxShadow,
     );
     push(
-      composerProviderProofPopoverClass.includes("rounded-none") &&
+        composerProviderProofPopoverClass.includes("rounded-none") &&
+        composerProviderProofPopoverClass.includes("max-h-[min(62vh,420px)]") &&
+        composerProviderProofPopoverClass.includes("overflow-y-auto") &&
+        composerProviderProofPopoverClass.includes("-translate-y-36") &&
         composerProviderProofPopoverClass.includes("shadow-none") &&
         composerProviderProofPopoverClass.includes("ring-0") &&
         hasOnlyZeroBoxShadow(composerProviderProofPopoverShadow) &&
@@ -721,11 +724,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
         composerProviderProofHeaderClass.includes("border-y") &&
         composerProviderProofHeaderClass.includes("bg-background") &&
         !/rounded-(?:md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(composerProviderProofHeaderClass) &&
-        composerProviderProofHeaderText.includes("AI 回覆邊界證明") &&
+        composerProviderProofHeaderText.includes("回覆保護範圍") &&
         composerProviderProofHeaderText.includes("預覽可用") &&
         composerProviderProofHeaderText.includes("不呼叫 AI") &&
         composerProviderProofHeaderText.includes("不寫 CRM") &&
-        !composerProviderProofHeaderText.includes("AI 回覆邊界\n完成回覆紀錄證明") &&
+        !["AI 回覆邊界證明", "AI 回覆邊界\n完成回覆紀錄證明"].some((label) =>
+          composerProviderProofHeaderText.includes(label),
+        ) &&
         !(await hasElementHorizontalOverflow(composerProviderProofHeader)),
       `${viewportName} composer provider proof header is a flat rail`,
       `${composerProviderProofHeaderClass} text=${composerProviderProofHeaderText}`,
@@ -941,11 +946,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
         providerProofHeaderClass.includes("border-y") &&
         providerProofHeaderClass.includes("bg-background") &&
         !/rounded-(?:md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(providerProofHeaderClass) &&
-        providerProofHeaderText.includes("AI 回覆範圍證明") &&
+        providerProofHeaderText.includes("回覆保護範圍") &&
         providerProofHeaderText.includes("不呼叫 AI") &&
         providerProofHeaderText.includes("需顧問確認") &&
         providerProofHeaderText.includes("不寫 CRM") &&
-        !providerProofHeaderText.includes("AI 回覆邊界\n範圍證明") &&
+        !["AI 回覆範圍證明", "AI 回覆邊界\n範圍證明"].some((label) =>
+          providerProofHeaderText.includes(label),
+        ) &&
         !(await hasElementHorizontalOverflow(providerProofHeader)),
       `${viewportName} provider proof header is a flat rail`,
       `${providerProofHeaderClass} text=${providerProofHeaderText}`,

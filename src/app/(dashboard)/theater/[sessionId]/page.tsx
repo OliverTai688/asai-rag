@@ -2891,10 +2891,10 @@ function RouteBProviderProofPopover({
   return (
     <Popover>
       <PopoverTrigger
-        aria-label="AI 回覆邊界"
+        aria-label="回覆保護範圍"
         className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:w-10"
         data-route-b-provider-proof-trigger="true"
-        title="AI 回覆邊界"
+        title="回覆保護範圍"
       >
         <ShieldCheck className="h-4 w-4" />
       </PopoverTrigger>
@@ -2910,7 +2910,7 @@ function RouteBProviderProofPopover({
             data-route-b-provider-proof-header="proof-rail"
             data-route-b-provider-proof-header-card-free="true"
           >
-            <h3 className="text-sm font-semibold text-ink">AI 回覆範圍證明</h3>
+            <h3 className="text-sm font-semibold text-ink">回覆保護範圍</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
               不呼叫 AI・需顧問確認・不寫 CRM
             </p>
@@ -2943,7 +2943,7 @@ function RouteBComposerProviderProofPopover({ provider }: { provider: RouteBSess
     <Popover>
       <PopoverTrigger
         type="button"
-        aria-label="AI 回覆邊界"
+        aria-label="回覆保護範圍"
         className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-background text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         data-route-b-composer-action="provider-proof-locked"
         data-route-b-composer-action-surface="proof-popover"
@@ -2951,13 +2951,15 @@ function RouteBComposerProviderProofPopover({ provider }: { provider: RouteBSess
         data-provider-call-attempted={String(provider.callAttempted)}
         data-ai-usage-log-written={String(provider.usageLogWritten)}
         data-writes-confirmed-crm-fact="false"
-        title="AI 回覆邊界"
+        title="回覆保護範圍"
       >
         <ShieldCheck className="h-4 w-4" />
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-[min(320px,calc(100vw-2rem))] rounded-none border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+        side="top"
+        sideOffset={10}
+        className="max-h-[min(62vh,420px)] w-[min(320px,calc(100vw-2rem))] -translate-y-36 overflow-y-auto rounded-none border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
         data-route-b-composer-provider-proof-popover="true"
         data-route-b-composer-provider-proof-popover-card-free="true"
         style={{ backgroundColor: "var(--popover)", opacity: 1 }}
@@ -2976,7 +2978,7 @@ function RouteBComposerProviderProofPopover({ provider }: { provider: RouteBSess
             data-route-b-composer-provider-proof-header="proof-rail"
             data-route-b-composer-provider-proof-header-card-free="true"
           >
-            <p className="text-sm font-semibold text-ink">AI 回覆邊界證明</p>
+            <p className="text-sm font-semibold text-ink">回覆保護範圍</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
               預覽可用・不呼叫 AI・不寫 CRM
             </p>
