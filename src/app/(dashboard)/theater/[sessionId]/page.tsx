@@ -3286,7 +3286,7 @@ function RouteBProviderGuardStrip({
           <Popover>
             <PopoverTrigger
               type="button"
-              aria-label="AI 回覆進階證明"
+              aria-label="回覆保護細節"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-route-b-advanced-provider-proof-trigger="true"
             >
@@ -3304,13 +3304,13 @@ function RouteBProviderGuardStrip({
                   data-route-b-advanced-provider-proof-header="proof-rail"
                   data-route-b-advanced-provider-proof-header-card-free="true"
                 >
-                  <h4 className="text-sm font-semibold text-ink">AI 回覆進階證明</h4>
+                  <h4 className="text-sm font-semibold text-ink">回覆保護細節</h4>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     進階面板・保護中・需回覆紀錄
                   </p>
                 </div>
                 <p className="text-xs leading-5 text-muted-foreground">
-                  AI 回覆仍在保護模式；角色回覆必須先完成回覆紀錄證明。
+                  角色回覆仍在保護模式；必須先完成回覆紀錄證明。
                 </p>
                 <div
                   className="grid gap-2 text-xs text-muted-foreground"

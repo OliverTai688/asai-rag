@@ -3941,7 +3941,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 0,
               `${viewportName} context provider guard avoids card-like shells`,
             );
-            await advancedProviderStrip.getByRole("button", { name: "AI 回覆進階證明" }).click();
+            await advancedProviderStrip.getByRole("button", { name: "回覆保護細節" }).click();
             const advancedProviderProof = page.locator('[data-route-b-advanced-provider-proof-popover="true"]');
             await advancedProviderProof.waitFor({ state: "visible", timeout: 10000 });
             const advancedProviderProofText = await advancedProviderProof.innerText({ timeout: 10000 });
@@ -3964,10 +3964,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 "true" &&
                 advancedProviderProofHeaderClass.includes("border-y") &&
                 advancedProviderProofHeaderClass.includes("bg-background") &&
-                ["AI 回覆進階證明", "進階面板", "保護中", "需回覆紀錄"].every((label) =>
+                ["回覆保護細節", "進階面板", "保護中", "需回覆紀錄"].every((label) =>
                   advancedProviderProofHeaderText.includes(label),
                 ) &&
-                !["AI 回覆證明\n進階面板邊界", "進階面板邊界"].some((label) =>
+                !["AI 回覆進階證明", "AI 回覆證明\n進階面板邊界", "進階面板邊界"].some((label) =>
                   advancedProviderProofHeaderText.includes(label),
                 ) &&
                 !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(advancedProviderProofHeaderClass) &&
@@ -3979,7 +3979,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
               ["角色回覆", "AI 呼叫嘗試", "回覆紀錄", "使用者可讀", "回合欄位隔離", "AI 內容保留", "需紀錄的 AI 動作"].every((label) =>
                 advancedProviderProofText.includes(label),
               ) &&
-                advancedProviderProofText.includes("角色回覆必須先完成回覆紀錄證明") &&
+                advancedProviderProofText.includes("角色回覆仍在保護模式") &&
+                advancedProviderProofText.includes("必須先完成回覆紀錄證明") &&
                 metricLineValue(advancedProviderProofText, "AI 呼叫嘗試") === "未嘗試" &&
                 metricLineValue(advancedProviderProofText, "回覆紀錄") === "未寫入" &&
                 metricLineValue(advancedProviderProofText, "使用者可讀") === "只限顧問" &&
@@ -4005,7 +4006,7 @@ async function assertStageViewport(browser, viewportName, viewport) {
               path: resolve(screenshotDir, `route-b-session-stage-context-provider-proof-${viewportName}.png`),
               fullPage: true,
             });
-            await advancedProviderStrip.getByRole("button", { name: "AI 回覆進階證明" }).click();
+            await advancedProviderStrip.getByRole("button", { name: "回覆保護細節" }).click();
             await advancedProviderProof.waitFor({ state: "hidden", timeout: 10000 });
           }
           push(!(await hasHorizontalOverflow(page)), `${viewportName} context browser ${contextLabel} view has no horizontal overflow`);
