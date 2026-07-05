@@ -1733,11 +1733,15 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
                 data-route-b-meeting-signal-source-boundary-proof-popover-card-free="true"
               >
                 <div className="space-y-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      來源邊界
+                  <div
+                    className="border-y border-hairline bg-background py-2"
+                    data-route-b-meeting-signal-source-boundary-header="proof-rail"
+                    data-route-b-meeting-signal-source-boundary-header-card-free="true"
+                  >
+                    <h4 className="text-sm font-semibold text-ink">會議訊號來源證明</h4>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      限本次拜訪・不呼叫 AI・不寫 CRM
                     </p>
-                    <h4 className="mt-1 text-sm font-semibold text-ink">會議訊號邊界</h4>
                   </div>
                   <div
                     className="grid gap-2 text-xs text-muted-foreground"
@@ -1861,11 +1865,15 @@ function RouteBFamilyProfileGroundingPanel({ grounding }: { grounding: RouteBFam
                 data-route-b-family-profile-source-boundary-proof-popover-card-free="true"
               >
                 <div className="space-y-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      來源邊界
+                  <div
+                    className="border-y border-hairline bg-background py-2"
+                    data-route-b-family-profile-source-boundary-header="proof-rail"
+                    data-route-b-family-profile-source-boundary-header-card-free="true"
+                  >
+                    <h4 className="text-sm font-semibold text-ink">人物脈絡來源證明</h4>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      限本組織關係圖・不顯示來源參照・不寫 CRM
                     </p>
-                    <h4 className="mt-1 text-sm font-semibold text-ink">人物脈絡邊界</h4>
                   </div>
                   <div
                     className="grid gap-2 text-xs text-muted-foreground"
@@ -1969,11 +1977,15 @@ function RouteBRelationshipEdgeShadowGroundingPanel({ grounding }: { grounding: 
                 data-route-b-edge-shadow-source-boundary-proof-popover-card-free="true"
               >
                 <div className="space-y-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      來源邊界
+                  <div
+                    className="border-y border-hairline bg-background py-2"
+                    data-route-b-edge-shadow-source-boundary-header="proof-rail"
+                    data-route-b-edge-shadow-source-boundary-header-card-free="true"
+                  >
+                    <h4 className="text-sm font-semibold text-ink">關係候選來源證明</h4>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      只讀候選・不回傳草稿・不寫 CRM
                     </p>
-                    <h4 className="mt-1 text-sm font-semibold text-ink">關係邊界</h4>
                   </div>
                   <div
                     className="grid gap-2 text-xs text-muted-foreground"

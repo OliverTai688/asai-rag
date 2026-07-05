@@ -1671,6 +1671,24 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} source browser meeting signal boundary proof popover is card-free`,
               meetingSignalBoundaryPopoverClass,
             );
+            const meetingSignalBoundaryHeader = meetingSignalBoundaryPopover.locator(
+              '[data-route-b-meeting-signal-source-boundary-header="proof-rail"]',
+            );
+            const meetingSignalBoundaryHeaderClass = (await meetingSignalBoundaryHeader.getAttribute("class")) ?? "";
+            const meetingSignalBoundaryHeaderText = await meetingSignalBoundaryHeader.innerText({ timeout: 10000 });
+            push(
+              (await meetingSignalBoundaryHeader.getAttribute("data-route-b-meeting-signal-source-boundary-header-card-free")) ===
+                "true" &&
+                meetingSignalBoundaryHeaderClass.includes("border-y") &&
+                meetingSignalBoundaryHeaderClass.includes("bg-background") &&
+                ["會議訊號來源證明", "限本次拜訪", "不呼叫 AI", "不寫 CRM"].every((label) =>
+                  meetingSignalBoundaryHeaderText.includes(label),
+                ) &&
+                !["來源邊界", "會議訊號邊界"].some((label) => meetingSignalBoundaryHeaderText.includes(label)) &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(meetingSignalBoundaryHeaderClass),
+              `${viewportName} source browser meeting signal boundary header is a flat proof rail`,
+              meetingSignalBoundaryHeaderText,
+            );
             const meetingSignalBoundaryProof = meetingSignalBoundaryPopover.locator(
               '[data-route-b-meeting-signal-source-boundary-proof="true"]',
             );
@@ -1791,6 +1809,24 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(familyProfileBoundaryPopoverClass),
               `${viewportName} source browser family profile boundary proof popover is card-free`,
               familyProfileBoundaryPopoverClass,
+            );
+            const familyProfileBoundaryHeader = familyProfileBoundaryPopover.locator(
+              '[data-route-b-family-profile-source-boundary-header="proof-rail"]',
+            );
+            const familyProfileBoundaryHeaderClass = (await familyProfileBoundaryHeader.getAttribute("class")) ?? "";
+            const familyProfileBoundaryHeaderText = await familyProfileBoundaryHeader.innerText({ timeout: 10000 });
+            push(
+              (await familyProfileBoundaryHeader.getAttribute("data-route-b-family-profile-source-boundary-header-card-free")) ===
+                "true" &&
+                familyProfileBoundaryHeaderClass.includes("border-y") &&
+                familyProfileBoundaryHeaderClass.includes("bg-background") &&
+                ["人物脈絡來源證明", "限本組織關係圖", "不顯示來源參照", "不寫 CRM"].every((label) =>
+                  familyProfileBoundaryHeaderText.includes(label),
+                ) &&
+                !["來源邊界", "人物脈絡邊界"].some((label) => familyProfileBoundaryHeaderText.includes(label)) &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(familyProfileBoundaryHeaderClass),
+              `${viewportName} source browser family profile boundary header is a flat proof rail`,
+              familyProfileBoundaryHeaderText,
             );
             const familyProfileBoundaryProof = familyProfileBoundaryPopover.locator(
               '[data-route-b-family-profile-source-boundary-proof="true"]',
@@ -1935,6 +1971,24 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 !/rounded-(md|lg|xl|2xl|full)|bg-paper|bg-card/.test(edgeShadowBoundaryPopoverClass),
               `${viewportName} source browser edge shadow boundary proof popover is card-free`,
               edgeShadowBoundaryPopoverClass,
+            );
+            const edgeShadowBoundaryHeader = edgeShadowBoundaryPopover.locator(
+              '[data-route-b-edge-shadow-source-boundary-header="proof-rail"]',
+            );
+            const edgeShadowBoundaryHeaderClass = (await edgeShadowBoundaryHeader.getAttribute("class")) ?? "";
+            const edgeShadowBoundaryHeaderText = await edgeShadowBoundaryHeader.innerText({ timeout: 10000 });
+            push(
+              (await edgeShadowBoundaryHeader.getAttribute("data-route-b-edge-shadow-source-boundary-header-card-free")) ===
+                "true" &&
+                edgeShadowBoundaryHeaderClass.includes("border-y") &&
+                edgeShadowBoundaryHeaderClass.includes("bg-background") &&
+                ["關係候選來源證明", "只讀候選", "不回傳草稿", "不寫 CRM"].every((label) =>
+                  edgeShadowBoundaryHeaderText.includes(label),
+                ) &&
+                !["來源邊界", "關係邊界"].some((label) => edgeShadowBoundaryHeaderText.includes(label)) &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(edgeShadowBoundaryHeaderClass),
+              `${viewportName} source browser edge shadow boundary header is a flat proof rail`,
+              edgeShadowBoundaryHeaderText,
             );
             const edgeShadowBoundaryProof = edgeShadowBoundaryPopover.locator(
               '[data-route-b-edge-shadow-source-boundary-proof="true"]',
