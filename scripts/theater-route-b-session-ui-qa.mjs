@@ -4230,7 +4230,13 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const commentSettings = page.locator('[data-route-b-composer-settings="comment"]');
     await commentSettings.waitFor({ state: "visible", timeout: 10000 });
     const commentSettingsClass = (await commentSettings.getAttribute("class")) ?? "";
+    const commentSettingsShadow = await commentSettings.evaluate((element) => getComputedStyle(element).boxShadow);
     const commentSettingsText = await commentSettings.innerText({ timeout: 10000 });
+    const commentSettingsTitleLineCount = (commentSettingsText.match(/(^|\n)注記設定(?=\n|$)/g) ?? []).length;
+    const commentSettingsHeader = commentSettings.locator('[data-route-b-comment-settings-header="compact-rail"]');
+    await commentSettingsHeader.waitFor({ state: "visible", timeout: 10000 });
+    const commentSettingsHeaderClass = (await commentSettingsHeader.getAttribute("class")) ?? "";
+    const commentSettingsHeaderText = await commentSettingsHeader.innerText({ timeout: 10000 });
     const commentScopeTabs = commentSettings.getByRole("group", { name: "選擇注記範圍" });
     await commentScopeTabs.waitFor({ state: "visible", timeout: 10000 });
     const commentScopeTabsClass = (await commentScopeTabs.getAttribute("class")) ?? "";
@@ -4241,19 +4247,38 @@ async function assertStageViewport(browser, viewportName, viewport) {
     push(await commentSettings.isVisible(), `${viewportName} comment settings opens scoped controls popover`);
     push(
       commentSettingsText.includes("注記設定") &&
-        commentSettingsText.includes("注記模式") &&
+        commentSettingsText.includes("注記模式只保存情境與待確認狀態") &&
+        commentSettingsTitleLineCount === 1 &&
+        !commentSettingsText.includes("注記設定\n注記設定") &&
         !/Comment Settings|Comment mode|Route B comment/i.test(commentSettingsText),
       `${viewportName} comment settings uses advisor-facing labels`,
       commentSettingsText,
+    );
+    push(
+      (await commentSettingsHeader.count()) === 1 &&
+        (await commentSettingsHeader.getAttribute("data-route-b-comment-settings-header-card-free")) === "true" &&
+        commentSettingsHeaderClass.includes("border-y") &&
+        commentSettingsHeaderClass.includes("bg-background") &&
+        !/rounded-(?:md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(commentSettingsHeaderClass) &&
+        commentSettingsHeaderText.includes("注記設定") &&
+        commentSettingsHeaderText.includes("注記模式只保存情境與待確認狀態") &&
+        (await commentSettings.locator("p").filter({ hasText: /^注記設定$/ }).count()) === 0 &&
+        !(await hasElementHorizontalOverflow(commentSettingsHeader)),
+      `${viewportName} comment settings header is one compact summary rail`,
+      `${commentSettingsHeaderClass} text=${commentSettingsHeaderText}`,
     );
     push(
       (await commentSettings.getAttribute("data-route-b-composer-settings-card-free")) === "true" &&
         (await commentSettings.getAttribute("data-route-b-comment-settings-card-free")) === "true" &&
         commentSettingsClass.includes("rounded-none") &&
         commentSettingsClass.includes("shadow-none") &&
-        !/rounded-(lg|xl|2xl|full)|bg-paper|bg-card/.test(commentSettingsClass),
+        commentSettingsClass.includes("ring-0") &&
+        hasOnlyZeroBoxShadow(commentSettingsShadow) &&
+        (await commentSettings.locator('[data-slot="card"]').count()) === 0 &&
+        !/rounded-(lg|xl|2xl|full)|shadow-(?!none)|bg-paper|bg-card/.test(commentSettingsClass) &&
+        !(await hasElementHorizontalOverflow(commentSettings)),
       `${viewportName} comment settings popover shell is card-free`,
-      commentSettingsClass,
+      `${commentSettingsClass} shadow=${commentSettingsShadow}`,
     );
     push(
       (await commentSettings.getByLabel("選擇注記範圍").count()) === 1 &&
@@ -4307,6 +4332,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} comment settings boundary uses advisor-facing labels`,
     );
     push(!(await hasHorizontalOverflow(page)), `${viewportName} comment settings popover has no horizontal overflow`);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-comment-settings-${viewportName}.png`),
+      fullPage: true,
+    });
     await page.keyboard.press("Escape");
 
     const commentText = seededCommentTextsByViewport[viewportName];

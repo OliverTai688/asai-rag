@@ -4079,9 +4079,12 @@ function RouteBCommentComposerSettingsPopover({
         style={{ backgroundColor: "var(--popover)", opacity: 1 }}
       >
         <div className="space-y-3" data-route-b-comment-settings-row-list="true">
-          <div className="border-b border-hairline pb-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">注記設定</p>
-            <h3 className="mt-1 text-sm font-semibold text-ink">注記設定</h3>
+          <div
+            className="border-y border-hairline bg-background py-2"
+            data-route-b-comment-settings-header="compact-rail"
+            data-route-b-comment-settings-header-card-free="true"
+          >
+            <h3 className="text-sm font-semibold text-ink">注記設定</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
               注記模式只保存情境與待確認狀態，不觸發外部 AI、不寫 CRM 確認事實。
             </p>
