@@ -6343,18 +6343,30 @@ function RouteBTurnBubble({ snapshot, turn }: { snapshot: RouteBSessionSnapshot;
                 </PopoverTrigger>
                 <PopoverContent
                   align="end"
-                  className="w-[min(300px,calc(100vw-2rem))] border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+                  className="w-[min(300px,calc(100vw-2rem))] rounded-none border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
                   data-route-b-comment-boundary-popover-content="true"
+                  data-route-b-comment-boundary-popover-content-card-free="true"
                   style={{ backgroundColor: "var(--popover)", opacity: 1 }}
                 >
                   <div
                     className="grid gap-2 text-[11px] text-muted-foreground"
                     data-route-b-comment-boundary-copy="advisor"
+                    data-route-b-comment-boundary-fields="popover"
                     data-provider-call-attempted="false"
                     data-ai-usage-log-written="false"
                     data-requires-confirmation="true"
                     data-writes-confirmed-crm-fact="false"
                   >
+                    <div
+                      className="border-y border-hairline bg-background py-2"
+                      data-route-b-comment-boundary-header="proof-rail"
+                      data-route-b-comment-boundary-header-card-free="true"
+                    >
+                      <p className="text-sm font-semibold text-ink">注記邊界證明</p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        已存注記・不呼叫 AI・不寫 CRM
+                      </p>
+                    </div>
                     <ContextLine label="AI 呼叫嘗試" value="未嘗試" />
                     <ContextLine label="回覆紀錄" value="未寫入" />
                     <ContextLine label="需顧問確認" value="需要" />

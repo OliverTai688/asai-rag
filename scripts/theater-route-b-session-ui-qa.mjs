@@ -4373,26 +4373,67 @@ async function assertStageViewport(browser, viewportName, viewport) {
     const savedBoundaryContent = page.locator('[data-route-b-comment-boundary-popover-content="true"]');
     await savedBoundaryContent.waitFor({ state: "visible", timeout: 10000 });
     const savedBoundaryText = await savedBoundaryContent.innerText({ timeout: 10000 });
+    const savedBoundaryContentClass = (await savedBoundaryContent.getAttribute("class")) ?? "";
+    const savedBoundaryContentShadow = await savedBoundaryContent.evaluate((element) =>
+      getComputedStyle(element).boxShadow,
+    );
     const savedBoundaryFields = savedBoundaryContent.locator('[data-route-b-comment-boundary-copy="advisor"]');
     push(
-      metricLineValue(savedBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
+        metricLineValue(savedBoundaryText, "AI 呼叫嘗試") === "未嘗試" &&
         metricLineValue(savedBoundaryText, "回覆紀錄") === "未寫入" &&
         metricLineValue(savedBoundaryText, "需顧問確認") === "需要" &&
         metricLineValue(savedBoundaryText, "寫入 CRM 事實") === "不寫入" &&
-        !/\b(?:true|false)\b|providerCallAttempted|usageLogWritten|writesConfirmedCrmFact/.test(savedBoundaryText) &&
+        !rawBooleanTokenPattern.test(savedBoundaryText) &&
+        !/providerCallAttempted|usageLogWritten|writesConfirmedCrmFact/.test(savedBoundaryText) &&
+        (await savedBoundaryFields.getAttribute("data-route-b-comment-boundary-fields")) === "popover" &&
         (await savedBoundaryFields.getAttribute("data-provider-call-attempted")) === "false" &&
         (await savedBoundaryFields.getAttribute("data-ai-usage-log-written")) === "false" &&
         (await savedBoundaryFields.getAttribute("data-requires-confirmation")) === "true" &&
         (await savedBoundaryFields.getAttribute("data-writes-confirmed-crm-fact")) === "false",
       `${viewportName} saved comment boundary popover keeps provider and write proof`,
     );
+    push(
+      (await savedBoundaryContent.getAttribute("data-route-b-comment-boundary-popover-content-card-free")) === "true" &&
+        savedBoundaryContentClass.includes("rounded-none") &&
+        savedBoundaryContentClass.includes("shadow-none") &&
+        savedBoundaryContentClass.includes("ring-0") &&
+        hasOnlyZeroBoxShadow(savedBoundaryContentShadow) &&
+        (await savedBoundaryContent.locator('[data-slot="card"]').count()) === 0 &&
+        !/rounded-(lg|xl|2xl)|shadow-(?!none)|bg-paper|bg-card/.test(savedBoundaryContentClass) &&
+        !(await hasElementHorizontalOverflow(savedBoundaryContent)),
+      `${viewportName} saved comment boundary popover is card-free`,
+      `${savedBoundaryContentClass} shadow=${savedBoundaryContentShadow}`,
+    );
+    const savedBoundaryHeader = savedBoundaryContent.locator('[data-route-b-comment-boundary-header="proof-rail"]');
+    const savedBoundaryHeaderClass = (await savedBoundaryHeader.getAttribute("class")) ?? "";
+    const savedBoundaryHeaderText = await savedBoundaryHeader.innerText({ timeout: 10000 });
+    push(
+      (await savedBoundaryHeader.count()) === 1 &&
+        (await savedBoundaryHeader.getAttribute("data-route-b-comment-boundary-header-card-free")) === "true" &&
+        savedBoundaryHeaderClass.includes("border-y") &&
+        savedBoundaryHeaderClass.includes("bg-background") &&
+        !/rounded-(?:md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(savedBoundaryHeaderClass) &&
+        savedBoundaryHeaderText.includes("注記邊界證明") &&
+        savedBoundaryHeaderText.includes("已存注記") &&
+        savedBoundaryHeaderText.includes("不呼叫 AI") &&
+        savedBoundaryHeaderText.includes("不寫 CRM") &&
+        !savedBoundaryHeaderText.includes("注記邊界\nAI 呼叫嘗試") &&
+        !(await hasElementHorizontalOverflow(savedBoundaryHeader)),
+      `${viewportName} saved comment boundary header is a flat rail`,
+      `${savedBoundaryHeaderClass} text=${savedBoundaryHeaderText}`,
+    );
     push(!(await hasElementHorizontalOverflow(savedCommentRow)), `${viewportName} saved comment annotation row has no internal overflow`);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-saved-comment-boundary-${viewportName}.png`),
+      fullPage: true,
+    });
     await clearPointerState(page);
     await page.screenshot({
       path: resolve(screenshotDir, `route-b-session-stage-comment-annotation-${viewportName}.png`),
       fullPage: true,
     });
     await page.keyboard.press("Escape");
+    await savedBoundaryContent.waitFor({ state: "hidden", timeout: 10000 });
 
     await page.getByRole("button", { name: "對話模式" }).click();
 
