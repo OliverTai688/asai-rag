@@ -3875,6 +3875,27 @@ async function assertStageViewport(browser, viewportName, viewport) {
               `${viewportName} context provider guard proof popover is card-free`,
               advancedProviderProofClass,
             );
+            const advancedProviderProofHeader = advancedProviderProof.locator(
+              '[data-route-b-advanced-provider-proof-header="proof-rail"]',
+            );
+            const advancedProviderProofHeaderClass = (await advancedProviderProofHeader.getAttribute("class")) ?? "";
+            const advancedProviderProofHeaderText = await advancedProviderProofHeader.innerText({ timeout: 10000 });
+            push(
+              (await advancedProviderProofHeader.getAttribute("data-route-b-advanced-provider-proof-header-card-free")) ===
+                "true" &&
+                advancedProviderProofHeaderClass.includes("border-y") &&
+                advancedProviderProofHeaderClass.includes("bg-background") &&
+                ["AI 回覆進階證明", "進階面板", "保護中", "需回覆紀錄"].every((label) =>
+                  advancedProviderProofHeaderText.includes(label),
+                ) &&
+                !["AI 回覆證明\n進階面板邊界", "進階面板邊界"].some((label) =>
+                  advancedProviderProofHeaderText.includes(label),
+                ) &&
+                !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(advancedProviderProofHeaderClass) &&
+                !(await hasElementHorizontalOverflow(advancedProviderProofHeader)),
+              `${viewportName} context provider guard proof header is a flat rail`,
+              advancedProviderProofHeaderText,
+            );
             push(
               ["角色回覆", "AI 呼叫嘗試", "回覆紀錄", "使用者可讀", "回合欄位隔離", "AI 內容保留", "需紀錄的 AI 動作"].every((label) =>
                 advancedProviderProofText.includes(label),

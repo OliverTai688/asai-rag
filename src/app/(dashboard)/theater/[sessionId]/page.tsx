@@ -3269,15 +3269,19 @@ function RouteBProviderGuardStrip({
               data-route-b-advanced-provider-proof-card-free="true"
             >
               <div className="space-y-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    AI 回覆證明
-                  </p>
-                  <h4 className="mt-1 text-sm font-semibold text-ink">進階面板邊界</h4>
-                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    AI 回覆仍在保護模式；角色回覆必須先完成回覆紀錄證明。
+                <div
+                  className="border-y border-hairline bg-background py-2"
+                  data-route-b-advanced-provider-proof-header="proof-rail"
+                  data-route-b-advanced-provider-proof-header-card-free="true"
+                >
+                  <h4 className="text-sm font-semibold text-ink">AI 回覆進階證明</h4>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    進階面板・保護中・需回覆紀錄
                   </p>
                 </div>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  AI 回覆仍在保護模式；角色回覆必須先完成回覆紀錄證明。
+                </p>
                 <div
                   className="grid gap-2 text-xs text-muted-foreground"
                   data-route-b-advanced-provider-proof="true"
