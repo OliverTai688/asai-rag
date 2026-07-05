@@ -396,8 +396,29 @@ async function assertStageViewport(browser, viewportName, viewport) {
       `${viewportName} game chat HUD boundary proof popover is card-free`,
       gameChatHudProofPopoverClass,
     );
+    const gameChatHudProofHeader = gameChatHudProofPopover.locator(
+      '[data-route-b-game-chat-hud-boundary-header="proof-rail"]',
+    );
+    const gameChatHudProofHeaderClass = (await gameChatHudProofHeader.getAttribute("class")) ?? "";
+    const gameChatHudProofHeaderText = await gameChatHudProofHeader.innerText({ timeout: 10000 });
     push(
-      gameChatHudProofPopoverText.includes("聊天邊界") && !/Chat Boundary|Route B game chat HUD/i.test(gameChatHudProofPopoverText),
+      (await gameChatHudProofHeader.getAttribute("data-route-b-game-chat-hud-boundary-header-card-free")) === "true" &&
+        gameChatHudProofHeaderClass.includes("border-y") &&
+        gameChatHudProofHeaderClass.includes("bg-background") &&
+        ["聊天邊界證明", "演練回合台", "不呼叫 AI", "不寫 CRM"].every((label) =>
+          gameChatHudProofHeaderText.includes(label),
+        ) &&
+        !["聊天邊界\n演練回合台邊界", "演練回合台邊界"].some((label) =>
+          gameChatHudProofHeaderText.includes(label),
+        ) &&
+        !/rounded-(md|lg|xl|2xl|full)|shadow-|bg-paper|bg-card/.test(gameChatHudProofHeaderClass) &&
+        !(await hasElementHorizontalOverflow(gameChatHudProofHeader)),
+      `${viewportName} game chat HUD boundary header is a flat proof rail`,
+      gameChatHudProofHeaderText,
+    );
+    push(
+      gameChatHudProofPopoverText.includes("聊天邊界證明") &&
+        !/Chat Boundary|Route B game chat HUD/i.test(gameChatHudProofPopoverText),
       `${viewportName} game chat HUD boundary popover uses advisor-facing title`,
       gameChatHudProofPopoverText,
     );

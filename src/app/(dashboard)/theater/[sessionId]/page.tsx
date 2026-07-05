@@ -3477,11 +3477,15 @@ function RouteBGameChatHud({
                 data-route-b-game-chat-hud-boundary-proof-popover-card-free="true"
               >
                 <div className="space-y-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      聊天邊界
+                  <div
+                    className="border-y border-hairline bg-background py-2"
+                    data-route-b-game-chat-hud-boundary-header="proof-rail"
+                    data-route-b-game-chat-hud-boundary-header-card-free="true"
+                  >
+                    <h4 className="text-sm font-semibold text-ink">聊天邊界證明</h4>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      演練回合台・不呼叫 AI・不寫 CRM
                     </p>
-                    <h4 className="mt-1 text-sm font-semibold text-ink">演練回合台邊界</h4>
                   </div>
                   <p className="text-xs leading-5 text-muted-foreground">
                     注記只標記情境與待確認狀態；角色 AI 回覆需等回覆紀錄證明。
