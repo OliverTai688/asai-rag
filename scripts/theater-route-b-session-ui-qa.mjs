@@ -1542,7 +1542,8 @@ async function assertStageViewport(browser, viewportName, viewport) {
       (await advancedInfoPopover.getAttribute("data-route-b-advanced-info-popover-card-free")) === "true" &&
         advancedInfoPopoverClass.includes("rounded-none") &&
         advancedInfoPopoverClass.includes("shadow-none") &&
-        advancedInfoPopoverText.includes("來源證據、五視角回饋、合規紅線與 AI 回覆邊界") &&
+        advancedInfoPopoverText.includes("來源證據、五視角回饋、合規紅線與舞台脈絡") &&
+        !advancedInfoPopoverText.includes("AI 回覆邊界") &&
         (await advancedInfoPopover.locator('[data-slot="card"]').count()) === 0 &&
         !/rounded-(lg|xl|2xl)|shadow-(?!none)|bg-card/.test(advancedInfoPopoverClass),
       `${viewportName} advanced sheet guidance opens from an info popover`,
@@ -3875,10 +3876,16 @@ async function assertStageViewport(browser, viewportName, viewport) {
             const contextBrowserTextBeforeProviderProof = await contextBrowser.innerText({ timeout: 10000 });
             const advancedProviderActions = advancedProviderStrip.locator('[data-route-b-advanced-provider-actions="icon-rail"]');
             const advancedProviderActionsClass = (await advancedProviderActions.getAttribute("class")) ?? "";
+            const visibleBoundaryLabelCountBeforeProviderProof =
+              (contextBrowserTextBeforeProviderProof.match(/AI 回覆邊界/g) ?? []).length;
             push(
               (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-strip-card-free")) === "true" &&
                 (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-proof-fields")) === "popover" &&
+                (await advancedProviderStrip.getAttribute("data-route-b-advanced-provider-strip-mode")) === "single-proof-rail" &&
                 (await advancedProviderStrip.locator('[data-route-b-advanced-provider-summary="true"]').count()) === 1 &&
+                (await advancedProviderStrip
+                  .locator('[data-route-b-advanced-provider-summary-title="compact"]')
+                  .count()) === 1 &&
                 (await advancedProviderStrip
                   .locator('[data-route-b-advanced-provider-summary-copy="compact"]')
                   .count()) === 1 &&
@@ -3887,6 +3894,14 @@ async function assertStageViewport(browser, viewportName, viewport) {
                 !/rounded-(md|lg|xl|2xl)|shadow-|bg-paper|bg-card/.test(advancedProviderStripClass),
               `${viewportName} context provider guard strip is a flat rail`,
               advancedProviderStripClass,
+            );
+            push(
+              visibleBoundaryLabelCountBeforeProviderProof === 1 &&
+                !advancedProviderStripText.includes("AI 回覆邊界") &&
+                !advancedProviderStripText.includes("舞台 AI 回覆邊界") &&
+                advancedProviderStripText.includes("回覆證明收在圖示內；舞台狀態不寫回 CRM"),
+              `${viewportName} context provider guard collapses duplicate boundary copy into one header label`,
+              contextBrowserTextBeforeProviderProof,
             );
             push(
               advancedProviderActionsClass.includes("border-y") &&

@@ -1374,7 +1374,7 @@ function RouteBSessionStage({
               <div className="min-w-0">
                 <SheetTitle>進階面板</SheetTitle>
                 <SheetDescription className="sr-only">
-                  來源證據、五視角回饋、合規紅線與 AI 回覆邊界都收在這裡，需要時再展開。
+                  來源證據、五視角回饋、合規紅線與舞台脈絡都收在這裡，需要時再展開。
                 </SheetDescription>
                 <p
                   className="mt-1 truncate text-xs text-muted-foreground"
@@ -1402,7 +1402,7 @@ function RouteBSessionStage({
                     Advanced Scope
                   </p>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    來源證據、五視角回饋、合規紅線與 AI 回覆邊界都收在這裡，需要時再展開。
+                    來源證據、五視角回饋、合規紅線與舞台脈絡都收在這裡，需要時再展開。
                   </p>
                 </PopoverContent>
               </Popover>
@@ -3254,17 +3254,30 @@ function RouteBProviderGuardStrip({
       data-route-b-advanced-provider-strip="true"
       data-route-b-advanced-provider-strip-card-free="true"
       data-route-b-advanced-provider-proof-fields="popover"
+      data-route-b-advanced-provider-strip-mode="single-proof-rail"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0" data-route-b-advanced-provider-summary="true">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI 回覆邊界</p>
-          <p className="mt-1 text-sm font-semibold text-ink">舞台 AI 回覆邊界</p>
-          <p
-            className="mt-1 text-xs leading-5 text-muted-foreground"
-            data-route-b-advanced-provider-summary-copy="compact"
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2" data-route-b-advanced-provider-summary="true">
+          <span
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-paper text-muted-foreground"
+            aria-hidden="true"
           >
-            保護中・不寫 CRM・需紀錄
-          </p>
+            <ShieldCheck className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <p
+              className="truncate text-sm font-semibold text-ink"
+              data-route-b-advanced-provider-summary-title="compact"
+            >
+              保護中・不寫 CRM・需紀錄
+            </p>
+            <p
+              className="mt-1 truncate text-xs leading-5 text-muted-foreground"
+              data-route-b-advanced-provider-summary-copy="compact"
+            >
+              回覆證明收在圖示內；舞台狀態不寫回 CRM。
+            </p>
+          </div>
         </div>
         <div
           className="flex shrink-0 items-center gap-1 border-y border-hairline bg-background px-1 py-0.5"
