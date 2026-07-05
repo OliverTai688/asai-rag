@@ -24,6 +24,10 @@ const seededCommentTextsByViewport = {
   desktop: "QA 情境注記 desktop",
   mobile: "QA 情境注記 mobile",
 };
+const browserCommentTextsByViewport = {
+  desktop: "QA UI 情境注記 desktop",
+  mobile: "QA UI 情境注記 mobile",
+};
 const rawBooleanTokenPattern = /\b(?:true|false)\b/;
 const checks = [];
 const consoleErrors = [];
@@ -3588,6 +3592,10 @@ async function assertStageViewport(browser, viewportName, viewport) {
     await commentProviderGuard.waitFor({ state: "visible", timeout: 10000 });
     const commentProviderGuardText = await commentProviderGuard.innerText({ timeout: 10000 });
     const commentProviderGuardFields = commentProviderGuard.locator('[data-route-b-comment-provider-guard-boundary-copy="advisor"]');
+    const commentProviderGuardClass = (await commentProviderGuard.getAttribute("class")) ?? "";
+    const commentProviderGuardShadow = await commentProviderGuard.evaluate((element) =>
+      window.getComputedStyle(element).getPropertyValue("box-shadow"),
+    );
     push(
       metricLineValue(commentProviderGuardText, "AI 呼叫嘗試") === "未嘗試" &&
         metricLineValue(commentProviderGuardText, "回覆紀錄") === "未寫入" &&
@@ -3599,6 +3607,16 @@ async function assertStageViewport(browser, viewportName, viewport) {
         (await commentProviderGuardFields.getAttribute("data-requires-confirmation")) === "true" &&
         (await commentProviderGuardFields.getAttribute("data-writes-confirmed-crm-fact")) === "false",
       `${viewportName} comment provider guard proves no provider and no confirmed CRM write`,
+    );
+    push(
+      (await commentProviderGuard.getAttribute("data-route-b-comment-provider-guard-popover-card-free")) === "true" &&
+        commentProviderGuardClass.includes("rounded-none") &&
+        commentProviderGuardClass.includes("shadow-none") &&
+        hasOnlyZeroBoxShadow(commentProviderGuardShadow) &&
+        (await commentProviderGuard.locator('[data-slot="card"]').count()) === 0 &&
+        !/rounded-(lg|xl|2xl)|shadow-(?!none)|bg-card/.test(commentProviderGuardClass),
+      `${viewportName} comment provider guard opens as a card-free popover`,
+      `${commentProviderGuardClass} shadow=${commentProviderGuardShadow}`,
     );
     await page.keyboard.press("Escape");
 
@@ -3692,7 +3710,44 @@ async function assertStageViewport(browser, viewportName, viewport) {
       (await commentInput.inputValue()).includes(commentText),
       `${viewportName} comment composer accepts annotation draft`,
     );
-    await commentInput.fill("");
+    const uiCommentText = browserCommentTextsByViewport[viewportName];
+    await commentInput.fill(uiCommentText);
+    const uiCommentResponsePromise = page.waitForResponse(
+      (response) =>
+        response.url().includes(`/api/theater/route-b/sessions/${createdSessionId}/turns`) &&
+        response.request().method() === "POST",
+      { timeout: 60000 },
+    );
+    await commentComposer.locator('[data-route-b-comment-submit="true"]').click();
+    const uiCommentResponse = await uiCommentResponsePromise;
+    push(
+      uiCommentResponse.status() === 201,
+      `${viewportName} comment composer saves annotation through the UI without provider action`,
+      `status=${uiCommentResponse.status()}`,
+    );
+    const submittedCommentRow = page.locator('[data-route-b-comment-annotation-row="true"]').filter({ hasText: uiCommentText });
+    await submittedCommentRow.waitFor({ state: "visible", timeout: 10000 });
+    const submittedCommentRowText = await submittedCommentRow.innerText({ timeout: 10000 });
+    push((await commentInput.inputValue()) === "", `${viewportName} comment composer clears after UI save`);
+    push(
+      submittedCommentRowText.includes("情境注記") &&
+        submittedCommentRowText.includes(uiCommentText) &&
+        !submittedCommentRowText.includes("【情境注記】"),
+      `${viewportName} UI-saved comment renders as annotation row without persistence prefix`,
+    );
+    push(
+      (await submittedCommentRow.getAttribute("data-provider-call-attempted")) === "false" &&
+        (await submittedCommentRow.getAttribute("data-ai-usage-log-written")) === "false" &&
+        (await submittedCommentRow.getAttribute("data-writes-confirmed-crm-fact")) === "false",
+      `${viewportName} UI-saved comment row preserves no-provider/no-CRM-write markers`,
+    );
+    push(!(await hasElementHorizontalOverflow(submittedCommentRow)), `${viewportName} UI-saved comment row has no internal overflow`);
+    await clearPointerState(page);
+    await page.screenshot({
+      path: resolve(screenshotDir, `route-b-session-stage-comment-submit-${viewportName}.png`),
+      fullPage: true,
+    });
+
     const savedCommentRow = page.locator('[data-route-b-comment-annotation-row="true"]').filter({ hasText: commentText });
     await savedCommentRow.waitFor({ state: "visible", timeout: 10000 });
     const savedCommentRowText = await savedCommentRow.innerText({ timeout: 10000 });

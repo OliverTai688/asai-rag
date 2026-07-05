@@ -3929,8 +3929,9 @@ function RouteBCommentModeBoundaryPopover() {
       </div>
       <PopoverContent
         align="end"
-        className="w-[min(320px,calc(100vw-2rem))] border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
+        className="w-[min(320px,calc(100vw-2rem))] rounded-none border border-hairline bg-popover p-3 opacity-100 shadow-none ring-0 [animation:none]"
         data-route-b-comment-provider-guard-popover="true"
+        data-route-b-comment-provider-guard-popover-card-free="true"
         style={{ backgroundColor: "var(--popover)", opacity: 1 }}
       >
         <div
