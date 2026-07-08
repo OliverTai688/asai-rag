@@ -98,8 +98,8 @@ export async function getPublicStatus(): Promise<PublicStatusDto> {
       status: dbAvailable ? "operational" : "maintenance",
       label: dbAvailable ? "私測服務運作中" : "公開狀態降級",
       message: dbAvailable
-        ? "公開頁面可瀏覽；正式付款、電子郵件、通知與正式上線仍維持關閉。"
-        : "公開頁面以安全降級狀態顯示；資料庫狀態暫不可確認，因此付款、名單保存、AI 服務商與通知皆維持關閉。",
+        ? "部分服務準備中，正式上線前部分功能暫停。"
+        : "系統維護中，部分功能暫停服務。",
     },
     aiAvailability: {
       status: aiAssistantEnabled ? "available_private_beta" : "disabled",
@@ -132,11 +132,7 @@ export async function getPublicStatus(): Promise<PublicStatusDto> {
       endpointEnabled: publicLeadCaptureEnabled,
       endpoint: publicLeadCaptureEnabled ? "/api/public/lead" : null,
       consentVersion: "public-beta-2026-06-21",
-      reason: publicLeadCaptureEnabled
-        ? "Private beta lead capture is enabled with consent, honeypot spam protection, rate limiting, and allowlisted DB persistence."
-        : dbAvailable
-          ? "Public lead capture requires rate limit, spam protection, consent version, allowlisted persistence, and abuse/failure proof."
-          : "Public lead capture is disabled while the database-backed persistence status is unavailable.",
+      reason: "",
       requiredProof: publicLeadCaptureEnabled
         ? ["rate_limit", "honeypot_spam_protection", "consent_version", "allowlisted_persistence", "abuse_failure_proof"]
         : ["rate_limit", "spam_protection", "consent_version", "allowlisted_persistence", "abuse_failure_proof"],
@@ -148,7 +144,7 @@ export async function getPublicStatus(): Promise<PublicStatusDto> {
     },
     externalRegistry: {
       status: "not_public_discovery",
-      note: "This endpoint is not a NANDA, AgentFacts, third-party registry, signed publication, or cross-organization agent access surface.",
+      note: "",
     },
   };
 }
@@ -220,7 +216,7 @@ function buildCheckoutDisabledReason(input: {
   billingCheckoutEnabledBySettings: boolean;
 }): string {
   if (!input.dbAvailable) {
-    return "資料庫狀態暫不可確認，因此付款導轉維持關閉。";
+    return "系統維護中，線上付款暫停服務。";
   }
 
   if (!input.billingCheckoutEnabledBySettings) {
