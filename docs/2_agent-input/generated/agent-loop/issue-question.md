@@ -1,6 +1,8 @@
 # Agent Loop Issue Questions
 
-Last updated: 2026-07-06
+Last updated: 2026-07-07
+
+- 2026-07-07 resolved/proof update / Route B stage-map reconcile popover-only expectations: 本輪未新增 operator/schema/provider 決策。`scripts/theater-route-b-stage-map-acceptance-reconcile-qa.mjs` 已對齊目前 `/theater/[sessionId]` popover-only proof UI：stage header provider marker 改查 `data-route-b-stage-header-provider-copy="popover-only"`，advanced provider summary 改查 `icon-only`，visible proof copy 改查 `不呼叫外部 AI、不寫 CRM 既成事實` / `回覆保護細節`，session UI QA label 也同步到目前的 source browser、observe strip 與 stage header wording。`node scripts/theater-route-b-stage-map-acceptance-reconcile-qa.mjs` 通過；本輪未改 runtime UI source，因此未刷新 browser screenshots。官方 `pnpm exec tsc --noEmit --pretty false` / `pnpm lint:changed` 仍被既有 pnpm ignored-builds blocker 擋住；direct `tsc`、targeted ESLint、fallback lint 與 `git diff --check` 已通過（fallback lint 只回報非本輪 `src/components/visit/email-template.tsx` warning）。
 
 - 2026-07-06 resolved/UI-proof update / Route B advisor settings boundary metrics popover-only: 本輪未新增 operator/schema/provider 決策。`RouteBAdvisorComposerSettingsPopover` 已移除 `發話設定` popover 內可見 header 說明句與 `需顧問確認` / `寫入 CRM 事實` 指標，保留發話範圍、私聊對象、狀態對象與待確認狀態筆記控制；同一組 proof markers 與 advisor-facing labels 改由既有 `回覆保護範圍` composer shield popover 作為單一 proof source 承載。完整 `node scripts/theater-route-b-session-ui-qa.mjs` 通過 desktop/mobile proof，`route-b-session-stage-composer-settings-{desktop,mobile}.png` 與 `route-b-session-stage-composer-provider-proof-{desktop,mobile}.png` 已刷新，log 無 `FAIL` / `P2028`，`AiUsageLog before=6 after=6`。剩餘人工事項仍只是既有 pnpm dependency approval blocker。
 
