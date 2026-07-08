@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import {
   BILLING_CHECKOUT_CONTRACT_VERSION,
   SELF_SERVE_CHECKOUT_AMOUNTS,
+  computeSelfServeCheckoutAmount,
   type BillingCheckoutDto,
   type BillingCheckoutDisabledDto,
   type BillingCheckoutInput,
@@ -43,7 +44,7 @@ export async function buildBillingCheckout(
   }
   const readyCheckoutConfig = { ...checkoutConfig, hashInfo };
 
-  const amount = SELF_SERVE_CHECKOUT_AMOUNTS[input.plan];
+  const amount = computeSelfServeCheckoutAmount(input.plan, input.seats);
   const merchantTradeNo = createMerchantTradeNo();
   const tradeDate = formatTaipeiTradeDate(new Date());
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
@@ -140,6 +141,8 @@ export async function buildDisabledBillingCheckout(
     mode,
     provider: "ECPAY",
     plan: input.plan,
+    seats: input.seats,
+    unitAmount: SELF_SERVE_CHECKOUT_AMOUNTS[input.plan],
     source: input.source,
     orderCreated: false,
     transactionCreated: false,
@@ -169,10 +172,9 @@ export async function buildDisabledBillingCheckout(
       missingEnv: checkoutConfig.missingEnv.map(toSafeMissingEnvLabel),
     },
     message:
-      checkoutConfig.reason ||
-      (mode === "sandbox_disabled"
-        ? `Checkout is gated for ${session.organization.slug}; sandbox provider proof is not complete.`
-        : `Checkout is disabled for ${session.organization.slug}; production payment remains off until callback/query/idempotency proof is complete.`),
+      mode === "sandbox_disabled"
+        ? "測試環境結帳暫停，請稍後再試或聯繫服務團隊。"
+        : "線上自助付款正在準備中，請稍後再試或聯繫服務團隊。",
   };
 }
 
@@ -202,6 +204,8 @@ function buildReadyCheckoutDto(input: {
     mode: input.checkoutConfig.mode,
     provider: "ECPAY",
     plan: input.input.plan,
+    seats: input.input.seats,
+    unitAmount: SELF_SERVE_CHECKOUT_AMOUNTS[input.input.plan],
     source: input.input.source,
     orderCreated: true,
     transactionCreated: true,
@@ -255,7 +259,7 @@ function buildEcpayCheckoutFields(input: {
     PaymentType: "aio",
     TotalAmount: String(input.amount),
     TradeDesc: "ASAI subscription checkout",
-    ItemName: `ASAI ${PLAN_DETAILS[input.input.plan].name} monthly plan`,
+    ItemName: `ASAI ${PLAN_DETAILS[input.input.plan].name} ${input.input.seats} seats monthly plan`,
     ReturnURL: input.checkoutConfig.returnUrl,
     ChoosePayment: input.checkoutConfig.choosePayment,
     EncryptType: "1",
@@ -263,7 +267,7 @@ function buildEcpayCheckoutFields(input: {
   const optionalFields = {
     OrderResultURL: input.checkoutConfig.orderResultUrl,
     ClientBackURL: input.checkoutConfig.clientBackUrl,
-    Remark: `ASAI ${input.input.plan}`,
+    Remark: `ASAI ${input.input.plan} seats=${input.input.seats}`,
   };
   const fields = compactRecord({
     ...baseFields,
@@ -285,6 +289,9 @@ function buildCheckoutMetadata(input: {
   return compactJsonObject({
     contractVersion: BILLING_CHECKOUT_CONTRACT_VERSION,
     source: input.input.source,
+    seats: input.input.seats,
+    unitAmount: SELF_SERVE_CHECKOUT_AMOUNTS[input.input.plan],
+    amount: computeSelfServeCheckoutAmount(input.input.plan, input.input.seats),
     checkoutMode: input.checkoutConfig.mode,
     merchantTradeNo: input.merchantTradeNo,
     expiresAt: input.expiresAt.toISOString(),
