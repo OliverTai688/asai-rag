@@ -1034,7 +1034,7 @@ function RouteBSessionStage({
                 >
                   <div className="space-y-3">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Stage Summary</p>
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">舞台摘要</p>
                       <h2
                         className="mt-1 text-sm font-semibold text-ink"
                         data-route-b-stage-header-summary-title-copy="advisor"
@@ -1791,7 +1791,7 @@ function RouteBMeetingSignalGroundingPanel({ grounding }: { grounding: RouteBMee
                 metrics={[
                   { label: "狀態", value: routeBMeetingSignalStatusLabel(card.status) },
                   { label: "優先", value: routeBMeetingSignalPriorityLabel(card.priority) },
-                  { label: "來源", value: card.sourceLabel || "AI Meeting" },
+                  { label: "來源", value: card.sourceLabel || "AI 會議" },
                   { label: "類型", value: routeBMeetingSignalSourceTypeLabel(card.sourceType) },
                   { label: "動作", value: routeBMeetingSignalActionLabel(card.action) },
                 ]}
@@ -6833,7 +6833,7 @@ function LegacySessionSideRail({
       <div className="p-4" data-theater-legacy-feedback-rail="true">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Feedback</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">回饋</p>
             <h2 className="mt-1 text-sm font-semibold text-ink">{score ? "評分摘要" : "評分回饋"}</h2>
           </div>
           <div className="flex shrink-0 items-center gap-2" data-theater-legacy-side-rail-command-strip="true">
@@ -7100,7 +7100,7 @@ function QuickstartTheaterView({
       />
 
       <section className="border-y border-hairline py-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Quickstart Theater</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">快速體驗劇場</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink">{step.screenTitle}</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.bodyCopy}</p>
       </section>
@@ -7108,7 +7108,7 @@ function QuickstartTheaterView({
       <section data-tour="theater-persona" className="border-y border-hairline py-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Persona</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">角色人格</p>
             <p className="mt-1 text-lg font-semibold text-ink">{personaInfo.label}</p>
           </div>
           <Badge variant="outline" className="rounded-full">平均 {averageScore}</Badge>

@@ -33,7 +33,7 @@ export type DemoQuickstartStep = {
 export const quickstartStatusStorageKey = "asai.quickstart.status";
 
 export const demoQuickstart = {
-  title: "王大明加保拜訪 Quickstart",
+  title: "王大明加保拜訪快速體驗",
   subtitle: "用一位示範客戶跑完訪前準備、需求澄清、演練、報告與追蹤。",
   clientId: "c_wang",
   clientName: "王大明",

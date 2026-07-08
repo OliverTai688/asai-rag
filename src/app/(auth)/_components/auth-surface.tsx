@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 type SurfaceTone = "app" | "client" | "platform";
 
 const surfaceStyles: Record<SurfaceTone, string> = {
-  app: "border-[#1A3A6B]/20 bg-[#1A3A6B]/5 text-[#1A3A6B]",
-  client: "border-[#2E7D32]/20 bg-[#2E7D32]/5 text-[#1B5E20]",
+  app: "border-primary/20 bg-primary/5 text-primary",
+  client: "border-hairline bg-muted text-foreground",
   platform: "border-ink/20 bg-ink/5 text-ink",
 };
 
@@ -34,7 +34,7 @@ export function AuthSurfaceShell({
       <div className="mx-auto grid min-h-screen w-full max-w-6xl gap-8 px-5 py-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-8">
         <section className="flex min-h-[calc(100vh-4rem)] flex-col justify-center">
           <Link href="/" className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-ink">
-            <span className="grid size-8 place-items-center rounded-lg bg-[#1A3A6B] text-xs font-bold text-white">
+            <span className="grid size-8 place-items-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
               誠
             </span>
             誠問 AI
@@ -104,7 +104,7 @@ export function AuthFormCard({
         <button
           type="button"
           className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
-          aria-label={`${primaryLabel}，待接正式 auth provider`}
+          aria-label={`${primaryLabel}，待接正式登入服務`}
         >
           {primaryLabel}
           <ArrowRight className="size-4" />
@@ -133,7 +133,7 @@ export function SurfaceRuleCard({
     <Card size="sm" className="w-full bg-paper">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Icon className="size-4 text-[#1A3A6B]" />
+          <Icon className="size-4 text-primary" />
           {title}
         </CardTitle>
       </CardHeader>
@@ -141,7 +141,7 @@ export function SurfaceRuleCard({
         <ul className="space-y-2 text-sm leading-6 text-muted-foreground">
           {items.map((item) => (
             <li key={item} className="flex gap-2">
-              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#1A3A6B]" />
+              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
               <span>{item}</span>
             </li>
           ))}

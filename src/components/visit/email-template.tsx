@@ -76,7 +76,7 @@ export const VisitReminderEmail: React.FC<EmailTemplateProps> = ({
       </div>
 
       <div style={{ textAlign: "center", marginTop: "20px", fontSize: "12px", color: "#999" }}>
-        © 2026 AS-AI RAG Preparing System. All rights reserved.
+        © 2026 誠問 AI，保留所有權利。
       </div>
     </div>
   );

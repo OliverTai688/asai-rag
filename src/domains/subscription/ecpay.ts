@@ -25,13 +25,24 @@ export const BILLING_ECPAY_SERVER_QUERY_BOUNDARY_VERSION =
 
 export const ecpayNotifyInputSchema = z
   .object({
+    MerchantID: z.string().trim().min(1).max(20),
     MerchantTradeNo: z.string().trim().min(1).max(64),
     TradeNo: z.string().trim().min(1).max(64).optional(),
-    RtnCode: z.coerce.number().int().optional(),
+    RtnCode: z.coerce.number().int(),
     RtnMsg: z.string().trim().max(120).optional(),
     TradeAmt: z.coerce.number().int().nonnegative().optional(),
+    Amount: z.coerce.number().int().nonnegative().optional(),
     PaymentDate: z.string().trim().max(64).optional(),
     PaymentType: z.string().trim().max(64).optional(),
+    PeriodType: z.string().trim().max(1).optional(),
+    Frequency: z.coerce.number().int().positive().optional(),
+    ExecTimes: z.coerce.number().int().positive().optional(),
+    gwsr: z.coerce.number().int().nonnegative().optional(),
+    ProcessDate: z.string().trim().max(64).optional(),
+    AuthCode: z.string().trim().max(20).optional(),
+    FirstAuthAmount: z.coerce.number().int().nonnegative().optional(),
+    TotalSuccessTimes: z.coerce.number().int().nonnegative().optional(),
+    SimulatePaid: z.coerce.number().int().min(0).max(1).optional(),
     CheckMacValue: z.string().trim().min(1).max(256).optional(),
   })
   .passthrough();

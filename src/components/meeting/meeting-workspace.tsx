@@ -399,7 +399,7 @@ function buildRouteBStateProposalNoteDraft(context?: MeetingRouteBStateProposalC
     "劇場狀態回帶（theater state proposal，非已確認關係事實）：",
     `待確認 ${routeBContext.summary.unknownCount}，推論 ${routeBContext.summary.inferenceCount}，需佐證 ${routeBContext.summary.evidenceNeededCount}。`,
     ...lines,
-    "請在會議中補問或修正；requiresConfirmation=true，不寫 relationship graph、VisitPlan 或 CRM confirmed fact。",
+    "請在會議中補問或修正；需顧問確認，不寫關係圖、拜訪準備包或 CRM 確認事實。",
   ].join("\n");
 }
 
@@ -417,7 +417,7 @@ function buildRouteBFeedbackAdvisorNoteDraft(context?: MeetingRouteBFeedbackAdvi
     "劇場回饋人物脈絡（family profile advisor context，非已確認 CRM 事實）：",
     `已知 ${routeBContext.summary.confirmedCount}，推論 ${routeBContext.summary.inferenceCount}，待確認 ${routeBContext.summary.unknownCount}。`,
     ...lines,
-    "請在會議中確認或修正；requiresConfirmation=true，不寫 relationship graph、VisitPlan、client profile、policy 或 confirmed CRM fact。",
+    "請在會議中確認或修正；需顧問確認，不寫關係圖、拜訪準備包、客戶檔案、保單或 CRM 確認事實。",
   ].join("\n");
 }
 
@@ -1406,7 +1406,7 @@ function RouteBMeetingContextDock({
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ink">劇場回帶</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Route B 紅線、人物與狀態只作會議補問脈絡，不直接寫入 CRM fact。
+              Route B 紅線、人物與狀態只作會議補問脈絡，不直接寫入 CRM 事實。
             </p>
           </div>
         </div>
@@ -1523,18 +1523,18 @@ function RouteBRedLineContextPanel({
         <div>
           <p className="text-sm font-semibold text-ink">劇場紅線回帶</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            只作會議前提醒與待佐證清單；不顯示劇場 session 或人物 raw ID。
+            只作會議前提醒與待佐證清單；不顯示劇場工作階段或人物原始 ID。
           </p>
         </div>
         <Badge variant={context?.status === "READY" ? "warning" : "outline"}>
-          {isLoading ? "LOADING" : context?.status ?? "NONE"}
+          {displayMeetingStatus(context?.status, isLoading)}
         </Badge>
       </div>
 
       {isLoading ? (
         <div className="border-y border-hairline py-3 text-sm text-muted-foreground">
           <Loader2 className="mr-2 inline size-4 animate-spin" aria-hidden="true" />
-          正在讀取 owner-scoped 劇場紅線脈絡...
+          正在讀取顧問名下的劇場紅線脈絡...
         </div>
       ) : error ? (
         <div className="flex gap-2 border-y border-destructive/30 bg-destructive/5 py-3 text-sm text-destructive">
@@ -1554,7 +1554,7 @@ function RouteBRedLineContextPanel({
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={item.actionState === "ESCALATE" ? "warning" : "outline"}>{item.actionState}</Badge>
                   <Badge variant="outline">{item.status === "unknown" ? "待確認" : "推論"}</Badge>
-                  {item.writesConfirmedCrmFact === false ? <Badge variant="success">不寫 CRM fact</Badge> : null}
+                  {item.writesConfirmedCrmFact === false ? <Badge variant="success">不寫 CRM 事實</Badge> : null}
                 </div>
                 <p className="mt-2 text-sm font-medium leading-6 text-ink">{item.label}</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.detail}</p>
@@ -1562,16 +1562,16 @@ function RouteBRedLineContextPanel({
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">provider: none</Badge>
-            <Badge variant="secondary">notification: none</Badge>
-            <Badge variant="secondary">formal finding: none</Badge>
+            <Badge variant="secondary">不呼叫服務商</Badge>
+            <Badge variant="secondary">不發送通知</Badge>
+            <Badge variant="secondary">不建立正式結論</Badge>
           </div>
         </div>
       ) : (
         <RouteBContextEmpty
           icon={<ShieldCheck className="size-5" aria-hidden="true" />}
           title="尚無可回帶紅線"
-          description="目前沒有 owner-scoped Route B feedback review 或 action context；會議筆記仍可照常建立。"
+          description="目前沒有顧問名下的 Route B 回饋審閱或行動脈絡；會議筆記仍可照常建立。"
         />
       )}
     </section>
@@ -1607,18 +1607,18 @@ function RouteBStateProposalContextPanel({
         <div>
           <p className="text-sm font-semibold text-ink">劇場狀態回帶</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            theater state proposal 只作會議補問脈絡；不顯示劇場 session、人物或 source packet raw ID。
+            劇場狀態提案只作會議補問脈絡；不顯示劇場工作階段、人物或來源包原始 ID。
           </p>
         </div>
         <Badge variant={context?.status === "READY" ? "warning" : "outline"}>
-          {isLoading ? "LOADING" : context?.status ?? "NONE"}
+          {displayMeetingStatus(context?.status, isLoading)}
         </Badge>
       </div>
 
       {isLoading ? (
         <div className="border-y border-hairline py-3 text-sm text-muted-foreground">
           <Loader2 className="mr-2 inline size-4 animate-spin" aria-hidden="true" />
-          正在讀取 owner-scoped 劇場狀態提案...
+          正在讀取顧問名下的劇場狀態提案...
         </div>
       ) : error ? (
         <div className="flex gap-2 border-y border-destructive/30 bg-destructive/5 py-3 text-sm text-destructive">
@@ -1640,7 +1640,7 @@ function RouteBStateProposalContextPanel({
                     {item.status === "unknown" ? "待確認" : "推論"}
                   </Badge>
                   <Badge variant="outline">{item.cardType === "evidence_needed" ? "需佐證" : "下一題"}</Badge>
-                  <Badge variant="success">requiresConfirmation=true</Badge>
+                  <Badge variant="success">需顧問確認</Badge>
                 </div>
                 <p className="mt-2 text-sm font-medium leading-6 text-ink">{item.label}</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.detail}</p>
@@ -1654,17 +1654,17 @@ function RouteBStateProposalContextPanel({
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">provider: none</Badge>
-            <Badge variant="secondary">relationship graph: none</Badge>
-            <Badge variant="secondary">VisitPlan write: none</Badge>
-            <Badge variant="secondary">CRM fact: no direct write</Badge>
+            <Badge variant="secondary">不呼叫服務商</Badge>
+            <Badge variant="secondary">不寫關係圖</Badge>
+            <Badge variant="secondary">不寫拜訪準備包</Badge>
+            <Badge variant="secondary">不直接寫 CRM 事實</Badge>
           </div>
         </div>
       ) : (
         <RouteBContextEmpty
           icon={<ShieldCheck className="size-5" aria-hidden="true" />}
           title="尚無可回帶狀態提案"
-          description="目前沒有 owner-scoped Route B state proposal；會議筆記仍可照常建立。"
+          description="目前沒有顧問名下的 Route B 狀態提案；會議筆記仍可照常建立。"
         />
       )}
     </section>
@@ -1700,18 +1700,18 @@ function RouteBFeedbackAdvisorContextPanel({
         <div>
           <p className="text-sm font-semibold text-ink">劇場回饋人物脈絡</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Route B feedback family profile 只作會議補問脈絡；不顯示劇場 session、人物或 source packet raw ID。
+            Route B 回饋人物脈絡只作會議補問；不顯示劇場工作階段、人物或來源包原始 ID。
           </p>
         </div>
         <Badge variant={context?.status === "READY" ? "warning" : "outline"}>
-          {isLoading ? "LOADING" : context?.status ?? "NONE"}
+          {displayMeetingStatus(context?.status, isLoading)}
         </Badge>
       </div>
 
       {isLoading ? (
         <div className="border-y border-hairline py-3 text-sm text-muted-foreground">
           <Loader2 className="mr-2 inline size-4 animate-spin" aria-hidden="true" />
-          正在讀取 owner-scoped 劇場回饋人物脈絡...
+          正在讀取顧問名下的劇場回饋人物脈絡...
         </div>
       ) : error ? (
         <div className="flex gap-2 border-y border-destructive/30 bg-destructive/5 py-3 text-sm text-destructive">
@@ -1732,31 +1732,31 @@ function RouteBFeedbackAdvisorContextPanel({
                   <Badge variant={item.status === "unknown" ? "warning" : "outline"}>
                     {MEETING_DATA_CLASS_LABEL[item.status === "confirmed" ? "CONFIRMED" : item.status === "inference" ? "INFERENCE" : "UNKNOWN"]}
                   </Badge>
-                  <Badge variant="success">requiresConfirmation=true</Badge>
+                  <Badge variant="success">需顧問確認</Badge>
                 </div>
                 <p className="mt-2 text-sm font-medium leading-6 text-ink">{item.label}</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.detail}</p>
                 <div className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
                   <p>補問：{item.followUpQuestion}</p>
-                  <p>advisor confirmation required；這不是 relationship graph、client profile 或 CRM fact 寫入。</p>
+                  <p>需顧問確認；這不是關係圖、客戶檔案或 CRM 事實寫入。</p>
                 </div>
               </article>
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">provider: none</Badge>
-            <Badge variant="secondary">relationship graph: none</Badge>
-            <Badge variant="secondary">VisitPlan write: none</Badge>
-            <Badge variant="secondary">client profile: none</Badge>
-            <Badge variant="secondary">policy: none</Badge>
-            <Badge variant="secondary">CRM fact: no direct write</Badge>
+            <Badge variant="secondary">不呼叫服務商</Badge>
+            <Badge variant="secondary">不寫關係圖</Badge>
+            <Badge variant="secondary">不寫拜訪準備包</Badge>
+            <Badge variant="secondary">不寫客戶檔案</Badge>
+            <Badge variant="secondary">不寫保單</Badge>
+            <Badge variant="secondary">不直接寫 CRM 事實</Badge>
           </div>
         </div>
       ) : (
         <RouteBContextEmpty
           icon={<ShieldCheck className="size-5" aria-hidden="true" />}
           title="尚無可回帶人物脈絡"
-          description="目前沒有 owner-scoped Route B feedback family profile context；會議筆記仍可照常建立。"
+          description="目前沒有顧問名下的 Route B 回饋人物脈絡；會議筆記仍可照常建立。"
         />
       )}
     </section>
@@ -2039,7 +2039,7 @@ function RouteBWritebackBridgeDock({
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ink">寫回預覽旁證</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Route B 人物與狀態只進 MEETING_WRITEBACK_PREVIEW_CONTEXT；摘要與人工確認前不建立寫回候選。
+              Route B 人物與狀態只進寫回預覽脈絡；摘要與人工確認前不建立寫回候選。
             </p>
           </div>
         </div>
@@ -2130,10 +2130,10 @@ function RouteBStateProposalWritebackBridgePanel({
         <div>
           <p className="text-sm font-semibold text-ink">劇場狀態到寫回預覽</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            theater state proposal 只進 MEETING_WRITEBACK_PREVIEW_CONTEXT；摘要與人工確認前不建立寫回候選。
+            劇場狀態提案只進寫回預覽脈絡；摘要與人工確認前不建立寫回候選。
           </p>
         </div>
-        <Badge variant={isReady ? "success" : "warning"}>{bridge.status}</Badge>
+        <Badge variant={isReady ? "success" : "warning"}>{displayMeetingStatus(bridge.status)}</Badge>
       </div>
 
       <div className="grid grid-cols-3 divide-x divide-hairline border-y border-hairline text-sm">
@@ -2144,7 +2144,7 @@ function RouteBStateProposalWritebackBridgePanel({
 
       {bridge.status === "SUMMARY_REQUIRED" ? (
         <div className="border-y border-hairline py-3 text-xs leading-5 text-muted-foreground">
-          persisted summary required：先生成並保存會議摘要，之後這些狀態提案才可作為寫回候選審查的旁證脈絡。
+          需先保存摘要：先生成並保存會議摘要，之後這些狀態提案才可作為寫回候選審查的旁證脈絡。
         </div>
       ) : null}
 
@@ -2156,24 +2156,24 @@ function RouteBStateProposalWritebackBridgePanel({
                 {card.status === "unknown" ? "待確認" : "推論"}
               </Badge>
               <Badge variant="outline">{card.target}</Badge>
-              <Badge variant="success">requiresConfirmation=true</Badge>
+              <Badge variant="success">需顧問確認</Badge>
             </div>
             <p className="mt-2 text-sm font-medium leading-6 text-ink">{card.label}</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{card.detail}</p>
             <div className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
               <p>補問：{card.followUpQuestion}</p>
-              <p>advisor confirmation required；這不是 relationship graph 或 CRM fact 寫入。</p>
+              <p>需顧問確認；這不是關係圖或 CRM 事實寫入。</p>
             </div>
           </article>
         ))}
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Badge variant="secondary">provider: none</Badge>
-        <Badge variant="secondary">AiUsageLog: no-provider</Badge>
-        <Badge variant="secondary">relationship graph: none</Badge>
-        <Badge variant="secondary">VisitPlan write: none</Badge>
-        <Badge variant="secondary">CRM fact: no direct write</Badge>
+        <Badge variant="secondary">不呼叫服務商</Badge>
+        <Badge variant="secondary">無服務商用量紀錄</Badge>
+        <Badge variant="secondary">不寫關係圖</Badge>
+        <Badge variant="secondary">不寫拜訪準備包</Badge>
+        <Badge variant="secondary">不直接寫 CRM 事實</Badge>
       </div>
     </section>
   );
@@ -2203,10 +2203,10 @@ function RouteBFeedbackAdvisorWritebackBridgePanel({
         <div>
           <p className="text-sm font-semibold text-ink">人物脈絡到寫回預覽</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            theater feedback family profile 只進 MEETING_WRITEBACK_PREVIEW_CONTEXT；摘要與人工確認前不建立寫回候選。
+            劇場回饋人物脈絡只進寫回預覽脈絡；摘要與人工確認前不建立寫回候選。
           </p>
         </div>
-        <Badge variant={isReady ? "success" : "warning"}>{bridge.status}</Badge>
+        <Badge variant={isReady ? "success" : "warning"}>{displayMeetingStatus(bridge.status)}</Badge>
       </div>
 
       <div className="grid grid-cols-3 divide-x divide-hairline border-y border-hairline text-sm">
@@ -2217,7 +2217,7 @@ function RouteBFeedbackAdvisorWritebackBridgePanel({
 
       {bridge.status === "SUMMARY_REQUIRED" ? (
         <div className="border-y border-hairline py-3 text-xs leading-5 text-muted-foreground">
-          persisted summary required：先生成並保存會議摘要，之後這些人物脈絡才可作為寫回候選審查的旁證脈絡。
+          需先保存摘要：先生成並保存會議摘要，之後這些人物脈絡才可作為寫回候選審查的旁證脈絡。
         </div>
       ) : null}
 
@@ -2230,26 +2230,26 @@ function RouteBFeedbackAdvisorWritebackBridgePanel({
               </Badge>
               <Badge variant="outline">{card.target}</Badge>
               <Badge variant="outline">{card.fieldLabel}</Badge>
-              <Badge variant="success">requiresConfirmation=true</Badge>
+              <Badge variant="success">需顧問確認</Badge>
             </div>
             <p className="mt-2 text-sm font-medium leading-6 text-ink">{card.label}</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{card.detail}</p>
             <div className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-muted-foreground">
               <p>補問：{card.followUpQuestion}</p>
-              <p>advisor confirmation required；這不是 relationship graph、VisitPlan、client profile、policy 或 CRM fact 寫入。</p>
+              <p>需顧問確認；這不是關係圖、拜訪準備包、客戶檔案、保單或 CRM 事實寫入。</p>
             </div>
           </article>
         ))}
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Badge variant="secondary">provider: none</Badge>
-        <Badge variant="secondary">AiUsageLog: no-provider</Badge>
-        <Badge variant="secondary">relationship graph: none</Badge>
-        <Badge variant="secondary">VisitPlan write: none</Badge>
-        <Badge variant="secondary">client profile: none</Badge>
-        <Badge variant="secondary">policy: none</Badge>
-        <Badge variant="secondary">CRM fact: no direct write</Badge>
+        <Badge variant="secondary">不呼叫服務商</Badge>
+        <Badge variant="secondary">無服務商用量紀錄</Badge>
+        <Badge variant="secondary">不寫關係圖</Badge>
+        <Badge variant="secondary">不寫拜訪準備包</Badge>
+        <Badge variant="secondary">不寫客戶檔案</Badge>
+        <Badge variant="secondary">不寫保單</Badge>
+        <Badge variant="secondary">不直接寫 CRM 事實</Badge>
       </div>
     </section>
   );
@@ -2889,7 +2889,7 @@ function WritebackCandidateCard({
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="secondary">劇場回饋旁證</Badge>
-                    <Badge variant="outline">MEETING_WRITEBACK_PREVIEW_CONTEXT</Badge>
+                    <Badge variant="outline">寫回預覽脈絡</Badge>
                     <Badge variant="success">人工確認必要</Badge>
                   </div>
                   <div className="mt-3 divide-y divide-hairline border-y border-hairline">
@@ -2909,12 +2909,12 @@ function WritebackCandidateCard({
                     ))}
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Badge variant="secondary">provider: none</Badge>
-                    <Badge variant="secondary">relationship graph: none</Badge>
-                    <Badge variant="secondary">VisitPlan: none</Badge>
-                    <Badge variant="secondary">client profile: none</Badge>
-                    <Badge variant="secondary">policy: none</Badge>
-                    <Badge variant="secondary">CRM fact: no direct write</Badge>
+                    <Badge variant="secondary">不呼叫服務商</Badge>
+                    <Badge variant="secondary">不寫關係圖</Badge>
+                    <Badge variant="secondary">不寫拜訪準備包</Badge>
+                    <Badge variant="secondary">不寫客戶檔案</Badge>
+                    <Badge variant="secondary">不寫保單</Badge>
+                    <Badge variant="secondary">不直接寫 CRM 事實</Badge>
                   </div>
                 </PopoverContent>
               </Popover>
@@ -3336,6 +3336,39 @@ function resolveApiError(body: unknown, fallbackMessage: string): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function displayMeetingStatus(status: string | null | undefined, isLoading = false): string {
+  if (isLoading) return "讀取中";
+
+  switch (status) {
+    case "READY":
+      return "可用";
+    case "READY_FOR_ADVISOR_REVIEW":
+      return "待顧問審閱";
+    case "SUMMARY_REQUIRED":
+      return "需先摘要";
+    case "NO_ROUTE_B_SESSION":
+      return "無劇場工作階段";
+    case "NO_FEEDBACK_REVIEW":
+      return "無劇場回饋";
+    case "NO_ACTION_CONTEXT":
+      return "無行動脈絡";
+    case "NO_STATE_PROPOSALS":
+      return "無狀態提案";
+    case "NO_FEEDBACK_PROFILE_CONTEXT":
+      return "無人物脈絡";
+    case "NO_CONTEXT":
+      return "無脈絡";
+    case "NO_FEEDBACK_PROFILE_ITEMS":
+      return "無人物項目";
+    case "NONE":
+    case null:
+    case undefined:
+      return "無資料";
+    default:
+      return status;
+  }
 }
 
 function displayDataClass(value: string): string {

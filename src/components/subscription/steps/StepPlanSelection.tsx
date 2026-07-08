@@ -2,6 +2,7 @@ import { Check, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PlanType } from "@/domains/subscription/hooks/useSubscriptionForm";
 import type { PublicPricingPlanDto, PublicStatusDto } from "@/domains/public/types";
+import { SELF_SERVE_CHECKOUT_MIN_SEATS } from "@/domains/subscription/checkout";
 import { cn } from "@/lib/utils";
 
 interface StepPlanSelectionProps {
@@ -55,6 +56,11 @@ export function StepPlanSelection({ selectedPlan, selectedPricingPlan, status }:
                 {plan.period}
               </p>
             )}
+            {selectedPlan === "PRO" ? (
+              <p className="mt-1 text-xs font-medium text-paper/60">
+                {SELF_SERVE_CHECKOUT_MIN_SEATS.PRO} 人起購
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
@@ -73,12 +79,7 @@ export function StepPlanSelection({ selectedPlan, selectedPricingPlan, status }:
         </ul>
       </div>
 
-      <div
-        className="rounded-lg border border-hairline bg-muted/20 p-3 text-xs leading-5 text-muted-foreground"
-        data-checkout-availability={status.checkoutAvailability.status}
-      >
-        {status.checkoutAvailability.reason}
-      </div>
+      <div aria-hidden="true" data-checkout-availability={status.checkoutAvailability.status} />
     </div>
   );
 }

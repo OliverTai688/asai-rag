@@ -16,7 +16,7 @@ const buttonVariants = cva(
           "border-hairline-2 bg-transparent text-ink hover:bg-paper-2 focus-visible:border-ink",
         /* 次要 — 品牌深藍面填（非主 CTA） */
         default:
-          "bg-[#173762] text-white hover:bg-[#0F2B50] focus-visible:border-ring",
+          "bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:border-ring",
         /* 輪廓按鈕 — 髮絲線 */
         outline:
           "border-hairline bg-surface text-foreground hover:bg-paper-2 hover:border-hairline-2 focus-visible:border-ring",
@@ -28,10 +28,10 @@ const buttonVariants = cva(
           "text-muted-foreground hover:bg-paper-2 hover:text-foreground focus-visible:border-ring",
         /* 破壞性操作 */
         destructive:
-          "bg-[#FFEBEE] text-[#B71C1C] hover:bg-red-100 border-[#FFCDD2] focus-visible:ring-red-500/20 dark:bg-[#B71C1C]/15 dark:text-[#EF9A9A]",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20",
         /* 金色 CTA — 特例，僅單一最高優先 premium 場景（金面積 < 3%） */
         gold:
-          "bg-[#F6E8B8] text-[#0A2342] font-semibold hover:bg-[#EFD889] focus-visible:ring-[#C9A227]/30 border-[#D7BE65]/50",
+          "bg-[var(--color-gold-pale)] text-[var(--color-navy)] font-semibold hover:bg-[var(--color-gold-pale)] hover:opacity-90 focus-visible:ring-[var(--color-gold)]/30 border-[var(--color-gold)]/50",
         /* 文字連結 */
         link: "text-primary underline-offset-4 hover:underline",
       },

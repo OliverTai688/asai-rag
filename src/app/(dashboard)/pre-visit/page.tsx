@@ -649,9 +649,9 @@ function QuickstartPreVisitStart({
       <section className="rounded-lg border border-hairline bg-card p-5">
         <div className="mb-3 flex items-center justify-between gap-3">
           <Badge variant="secondary" className="h-6 rounded-full text-[11px]">
-            Step 2 / {demoQuickstart.steps.length}
+            步驟 2 / {demoQuickstart.steps.length}
           </Badge>
-          <span className="text-xs font-semibold text-muted-foreground">Quickstart</span>
+          <span className="text-xs font-semibold text-muted-foreground">快速體驗</span>
         </div>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">{step.screenTitle}</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.bodyCopy}</p>

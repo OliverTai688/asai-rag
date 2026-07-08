@@ -525,7 +525,7 @@ function TheaterListContent() {
             {step === 1 ? (
               <section className="space-y-5">
                 <div className="text-center">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Step 1</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">步驟 1</p>
                   <h2 className="mt-2 text-lg font-semibold text-ink">這場演練，素材從哪裡來？</h2>
                   <p className="mt-1 text-sm text-muted-foreground">可直接用訪綱建場，不必先完成 SPIN；下一步再確認素材。</p>
                 </div>
@@ -1073,7 +1073,7 @@ function TheaterActivityPopover({
         data-theater-activity-popover-surface="icon-tabs"
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Theater activity</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">劇場活動</p>
           <span className="text-[10px] tabular-nums text-muted-foreground">
             {count} 待審閱 · {totalHistoryCount} 歷史
           </span>
@@ -1422,7 +1422,7 @@ function ClientBuildReviewPanel({ review }: { review: TheaterClientBuildReview }
       {blocked ? (
         <div className="mt-4 flex items-start gap-2 border-y border-destructive/30 py-3 text-sm leading-6 text-destructive">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>高敏感客戶不可從客戶清單直建場；請先建立拜訪準備包，並在準備包進劇場時留下 reason/riskAccepted audit。</span>
+          <span>高敏感客戶不可從客戶清單直建場；請先建立拜訪準備包，並在準備包進劇場時留下原因與風險接受稽核紀錄。</span>
         </div>
       ) : null}
 

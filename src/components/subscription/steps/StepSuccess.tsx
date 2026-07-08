@@ -40,7 +40,7 @@ export function StepSuccess({ checkout, selectedPlan, selectedPricingPlan }: Ste
       <h3 className="mt-4 text-lg font-semibold text-ink">訂單已建立</h3>
       <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
         {selectedPricingPlan
-          ? `您選擇 ${selectedPricingPlan.name} 方案（${selectedPricingPlan.price}${selectedPricingPlan.period}）。`
+          ? `您選擇 ${selectedPricingPlan.name} 方案${checkout ? `，共 ${checkout.seats} 人` : ""}。`
           : selectedPlan
             ? `您選擇 ${selectedPlan} 方案。`
             : "您的訂單已建立。"}
@@ -56,6 +56,14 @@ export function StepSuccess({ checkout, selectedPlan, selectedPricingPlan }: Ste
             <div>
               <dt className="text-muted-foreground">金額</dt>
               <dd className="mt-1 font-medium text-ink">NT${checkout.checkout.amount.toLocaleString("zh-TW")}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">人數</dt>
+              <dd className="mt-1 font-medium text-ink">{checkout.seats} 人</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">單價</dt>
+              <dd className="mt-1 font-medium text-ink">NT${checkout.unitAmount.toLocaleString("zh-TW")} / 人 / 月</dd>
             </div>
           </dl>
           <form

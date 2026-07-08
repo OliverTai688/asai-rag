@@ -8,18 +8,18 @@ export default function LoginPage() {
 
   return (
     <AuthSurfaceShell
-      eyebrow="App session"
+      eyebrow="顧問工作台"
       title="回到你的工作台"
-      description="一般登入入口只服務 member 與 org admin。登入後依預設 workspace 與角色分流到個人工作台或通訊處管理台。"
+      description="顧問、協作者與通訊處主管由此登入。登入後系統會依你的身分導向個人工作台或通訊處管理台。"
       surface="app"
       aside={
         <SurfaceRuleCard
           title="登入後分流"
           items={[
-            "MEMBER / COLLABORATOR 進入 member admin。",
-            "ORG_OWNER / ORG_ADMIN / MANAGER 可進入 org admin。",
-            "Client user 請走客戶入口，不使用此 session。",
-            "Platform role 請走 super admin 獨立入口。",
+            "一般顧問與協作者會回到自己的工作台。",
+            "通訊處負責人與主管可進入團隊管理台。",
+            "客戶請使用客戶報告入口，不會進入內部工作區。",
+            "平台營運人員使用獨立的管理入口。",
           ]}
         />
       }

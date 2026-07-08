@@ -27,7 +27,7 @@ export function SignupForm() {
       });
 
       if (!response.ok) {
-        setError(response.status === 409 ? "此 Email 已註冊，請直接登入。" : "註冊失敗，請確認資料後再試一次。");
+        setError(response.status === 409 ? "此電子郵件已註冊，請直接登入。" : "註冊失敗，請確認資料後再試一次。");
         return;
       }
 
@@ -47,7 +47,7 @@ export function SignupForm() {
       <CardHeader>
         <CardTitle>建立帳號</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          建立個人工作區並可立即處理真實客戶資料；上線環境需先完成法遵、監控與 email provider gate。
+          建立個人工作區後即可整理客戶資料；正式使用前仍需完成法遵、監控與通知設定。
         </p>
       </CardHeader>
       <CardContent>
@@ -57,7 +57,7 @@ export function SignupForm() {
             <Input value={name} onChange={(event) => setName(event.target.value)} required />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-muted-foreground">Email</span>
+            <span className="text-xs font-semibold text-muted-foreground">電子郵件</span>
             <Input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="username" required />
           </label>
           <label className="block space-y-1.5">

@@ -48,7 +48,7 @@ export function DashboardWelcomeCard() {
           <div className="bg-[#102B52] p-5 text-white sm:p-6">
             <div className="mb-4 hidden flex-wrap items-center gap-2 sm:flex">
               <span className="inline-flex h-6 items-center rounded-full bg-white/10 px-2.5 text-[11px] font-bold">
-                Quickstart Demo
+                快速體驗示範
               </span>
               <span className="text-xs font-semibold text-[#B7D4EA]">
                 {demoQuickstart.durationLabel}

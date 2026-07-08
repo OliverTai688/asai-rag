@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { PricingSection } from "@/components/subscription/PricingSection";
@@ -16,15 +15,11 @@ interface PricingPageClientProps {
 }
 
 export function PricingPageClient({ pricing, status }: PricingPageClientProps) {
-  const router = useRouter();
   const openModal = useSubscriptionForm((state) => state.openModal);
 
   function handleSelectPlan(plan: PlanType) {
-    if (!status.primaryCta.checkoutActionEnabled) {
-      router.push(status.primaryCta.href);
-      return;
-    }
-
+    // Starter / Pro always open the multistep ECPay checkout modal; the modal
+    // itself shows the true checkout-availability state from the server.
     openModal(plan);
   }
 

@@ -428,7 +428,7 @@ function EvidenceColumn({ title, items }: { title: string; items: AdvisorIssueEv
             </div>
           ))
         ) : (
-          <p className="text-xs text-muted-foreground">目前沒有此類 evidence。</p>
+          <p className="text-xs text-muted-foreground">目前沒有此類證據。</p>
         )}
       </div>
     </div>

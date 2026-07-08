@@ -57,7 +57,7 @@ export function StepPaymentDetails({
             />
           </label>
           <label className="space-y-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Email</span>
+            <span className="text-xs font-medium text-muted-foreground">電子郵件</span>
             <Input
               value={buyer.email}
               autoComplete="email"
@@ -118,7 +118,7 @@ export function StepPaymentDetails({
               <Landmark className="h-4 w-4" />
               綠界 ECPay 導轉付款
             </span>
-            <span className="text-xs text-muted-foreground">第一版指定</span>
+            <span className="text-xs text-muted-foreground">目前唯一支援</span>
           </button>
         </div>
       </div>
@@ -129,7 +129,7 @@ export function StepPaymentDetails({
           <div className="space-y-2">
             <p className="text-sm font-medium text-ink">付款狀態以伺服器確認為準</p>
             <p className="text-xs leading-5 text-muted-foreground">
-              按下確認後，系統會建立 SubscriptionOrder 與 PaymentTransaction，導轉至綠界付款頁；方案啟用必須等待綠界 server notification 或 provider query 確認，不會只依前端導回啟用。
+              按下確認後，系統會建立訂單並導轉至綠界付款頁；方案啟用需等待綠界確認付款結果，不會只依前端導回就啟用。
             </p>
           </div>
         </div>
@@ -143,17 +143,14 @@ export function StepPaymentDetails({
           onChange={(event) => updateBuyer({ consentAccepted: event.target.checked })}
           required
         />
-        <span>我確認購買資訊正確，並同意依 privacy / terms / AI disclaimer 處理本次訂閱與付款資料。</span>
+        <span>我確認購買資訊正確，並同意依隱私權政策、服務條款與 AI 免責聲明處理本次訂閱與付款資料。</span>
       </label>
 
       <div
-        className="rounded-lg border border-hairline bg-paper p-3 text-xs leading-5 text-muted-foreground"
+        aria-hidden="true"
         data-checkout-form-readiness={canSubmit ? "ready" : "incomplete"}
         data-ecpay-checkout-enabled={status.checkoutAvailability.checkoutEnabled}
-      >
-        <span className="font-medium text-ink">{status.checkoutAvailability.label}</span>
-        <span className="ml-1">{status.checkoutAvailability.reason}</span>
-      </div>
+      />
 
       {checkoutState.status !== "idle" && checkoutState.status !== "submitting" && checkoutState.message ? (
         <p

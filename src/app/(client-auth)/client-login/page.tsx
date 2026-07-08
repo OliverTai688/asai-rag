@@ -16,9 +16,9 @@ export default async function ClientLoginPage({
 
   return (
     <AuthSurfaceShell
-      eyebrow="Client session"
+      eyebrow="客戶入口"
       title="客戶報告入口"
-      description="客戶登入使用獨立 client session，只能查看被授權的報告、預約、回覆或補資料，不進入內部 CRM。"
+      description="客戶登入後只能查看被授權的報告、預約、回覆或補資料，不會進入顧問內部工作區。"
       surface="client"
       aside={
         <SurfaceRuleCard
@@ -26,9 +26,9 @@ export default async function ClientLoginPage({
           icon="client"
           items={[
             "只能看授權報告與自己的互動資料。",
-            "不可看其他客戶、團隊績效或內部 AI prompt。",
-            "Token share 仍保留；client login 用於長期入口。",
-            "Share branding 可顯示 organization / unit 品牌。",
+            "不可查看其他客戶、團隊績效或內部工作紀錄。",
+            "分享授權連結仍可使用；客戶登入作為長期入口。",
+            "分享頁可顯示通訊處與單位品牌。",
           ]}
         />
       }

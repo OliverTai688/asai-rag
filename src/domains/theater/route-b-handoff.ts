@@ -748,7 +748,7 @@ function sanitizeMeetingSignalGroundingSummary(
       action: sanitizeRouteBText(card.action),
       priority: sanitizeRouteBText(card.priority),
       ...(card.sourceType ? { sourceType: sanitizeRouteBText(card.sourceType) } : {}),
-      sourceLabel: sanitizeRouteBText(card.sourceLabel || "AI Meeting"),
+      sourceLabel: sanitizeRouteBText(card.sourceLabel || "AI 會議"),
       summary: sanitizeRouteBText(card.summary),
       ...(card.narratorQuestion ? { narratorQuestion: sanitizeRouteBText(card.narratorQuestion) } : {}),
     }))
@@ -893,7 +893,7 @@ function sanitizeMeetingSignalGroundingCard(
     action: sanitizeRouteBText(card.action),
     priority: sanitizeRouteBText(card.priority),
     ...(card.sourceType ? { sourceType: sanitizeRouteBText(card.sourceType) } : {}),
-    sourceLabel: sanitizeRouteBText(card.sourceLabel || "AI Meeting"),
+    sourceLabel: sanitizeRouteBText(card.sourceLabel || "AI 會議"),
     summary: sanitizeRouteBText(card.summary),
     ...(narratorQuestion ? { narratorQuestion } : {}),
   };

@@ -62,8 +62,7 @@ export default async function Home() {
             </h1>
 
             <p className="text-[18px] text-ink-2 mb-9 max-w-xl mx-auto leading-relaxed">
-              運用 SPIN 銷售法結合智能分析，深入了解客戶需求，並自動生成專業建議書。
-              <span className="block mt-1 text-ink-3 text-[15px] italic">如深海浮月，以誠意為底色，以智慧為光澤。</span>
+              運用 SPIN 銷售法結合智能分析，深入了解客戶需求，並把訪談、準備與報告整理成可執行的下一步。
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-5">
@@ -181,10 +180,15 @@ export default async function Home() {
             <div className="w-6 h-6 rounded bg-[#1A3A6B] flex items-center justify-center">
               <Sparkles className="text-[#C9A227] w-3 h-3" strokeWidth={1.5} />
             </div>
-            <span className="text-[13px] font-semibold text-ink">誠問 AI</span>
+            <div className="flex flex-col">
+              <span className="text-[13px] font-semibold text-ink">誠問 AI</span>
+              <span className="text-[11px] text-ink-3">
+                英比士有限公司 · 統一編號 96837359
+              </span>
+            </div>
           </div>
           <p className="text-[12px] text-ink-3">
-            © 2026 誠問 AI · Sincere Question AI · All Rights Reserved
+            © 2026 誠問 AI · Sincere Question AI · 保留所有權利
           </p>
         </div>
       </footer>

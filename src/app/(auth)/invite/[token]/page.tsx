@@ -10,18 +10,18 @@ export default async function InvitePage({
 
   return (
     <AuthSurfaceShell
-      eyebrow="Invitation token"
+      eyebrow="團隊邀請"
       title="接受團隊邀請"
-      description="受邀成員不需要看 pricing 決策。驗證邀請 token 後，系統會把使用者加入既有 organization 並依角色導向 member 或 org admin。"
+      description="輸入受邀的電子郵件後，系統會把你加入邀請中的通訊處，並依你的身分導向適合的工作台。"
       surface="app"
       aside={
         <SurfaceRuleCard
           title="邀請分流"
           items={[
-            "Token 只能加入指定 organization。",
-            "MEMBER / COLLABORATOR 接受後進入 member admin。",
-            "MANAGER 接受後可進入 org admin，但只看彙總與輔導指標。",
-            "邀請不建立 platform session，也不授權 super admin。",
+            "邀請連結只能加入指定的通訊處。",
+            "一般顧問與協作者接受後會進入個人工作台。",
+            "主管接受後可查看授權範圍內的團隊摘要與輔導指標。",
+            "此邀請不授權平台營運後台。",
           ]}
         />
       }

@@ -45,7 +45,7 @@ export default function NotesPage() {
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-ink">拜訪後筆記</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                由準備包進入 `/pre-visit/[planId]/notes`，沿用 owner-scoped visit BFF、postVisitNotes 相容層與 Route B 紅線提醒。
+                由準備包進入 `/pre-visit/[planId]/notes`，沿用顧問名下的拜訪 BFF、拜訪後筆記相容層與 Route B 紅線提醒。
               </p>
               <Link
                 href="/pre-visit"

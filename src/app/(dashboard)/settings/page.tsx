@@ -120,6 +120,19 @@ const WORKSPACE_OPTIONS: Array<{ value: WorkspacePath; label: string; descriptio
   { value: "/reports", label: "分析報告", description: "快速回到報告庫。" },
 ];
 
+const ROLE_LABELS: Record<string, string> = {
+  OWNER: "通訊處負責人",
+  ADMIN: "通訊處管理員",
+  MANAGER: "主管",
+  MEMBER: "顧問",
+  AGENT: "顧問",
+  COLLABORATOR: "協作者",
+};
+
+function formatRole(role: string): string {
+  return ROLE_LABELS[role] ?? "成員";
+}
+
 export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<SectionId>("profile");
   const [data, setData] = useState<MemberSettingsResponse | null>(null);
@@ -210,12 +223,12 @@ export default function SettingsPage() {
       <header className="flex flex-col gap-4 border-b border-hairline pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl space-y-2">
           <Badge variant="outline" className="w-fit rounded-full border-hairline text-[11px]">
-            Member preferences
+            個人偏好
           </Badge>
           <div>
             <h1 className="text-3xl font-semibold tracking-tight text-ink">個人設定</h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              只管理目前使用者的個人資料、通知、AI 預設與工作區偏好；組織品牌、帳務、單位與合規政策會在 org settings 管理。
+              只管理目前使用者的個人資料、通知、AI 預設與工作區偏好；組織品牌、帳務、單位與合規政策會在通訊處設定管理。
             </p>
           </div>
         </div>
@@ -264,7 +277,7 @@ export default function SettingsPage() {
             <div>
               <h2 className="text-base font-semibold text-ink">{activeLabel}</h2>
               <p className="text-sm text-muted-foreground">
-                {data ? `${data.organization.name} · ${data.membership.role}` : "讀取目前 member session"}
+                {data ? `${data.organization.name} · ${formatRole(data.membership.role)}` : "正在讀取目前登入狀態"}
               </p>
             </div>
           </div>
@@ -411,7 +424,7 @@ function AiPanel({
         <CardContent className="space-y-4 p-5">
           <div>
             <p className="text-sm font-medium text-ink">回答語氣</p>
-            <p className="mt-1 text-xs text-muted-foreground">只影響你的 AI 預設提示；組織配額與政策仍由 org admin 控制。</p>
+            <p className="mt-1 text-xs text-muted-foreground">只影響你的 AI 預設提示；組織配額與政策仍由通訊處管理員控制。</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             {TONE_OPTIONS.map((option) => (
@@ -458,7 +471,7 @@ function AiPanel({
           />
           <ToggleRow
             title="自動草擬訪前準備包"
-            description="AI 了解客戶完成後，預設產生 VisitPlan 草稿。"
+            description="AI 了解客戶完成後，預設產生訪前準備草稿。"
             checked={draft.aiPreferences.autoDraftVisitPlan}
             onClick={() =>
               updateDraft((current) => ({
@@ -488,7 +501,7 @@ function IntegrationsPanel({
       <CardContent className="divide-y divide-hairline p-0">
         <ToggleRow
           title="個人行事曆同步"
-          description="僅作為你的個人提醒，不會開放 org admin 讀取私人行程。"
+          description="僅作為你的個人提醒，不會開放通訊處管理員讀取私人行程。"
           checked={draft.personalIntegrations.calendarSync}
           onClick={() =>
             updateDraft((current) => ({
@@ -501,8 +514,8 @@ function IntegrationsPanel({
           }
         />
         <ToggleRow
-          title="Email 摘要"
-          description="每週寄送個人待辦與 AI 使用摘要；正式寄信仍待 notification workstream 接入。"
+          title="電子郵件摘要"
+          description="每週寄送個人待辦與 AI 使用摘要；正式寄信仍待通知模組接入。"
           checked={draft.personalIntegrations.emailDigest}
           onClick={() =>
             updateDraft((current) => ({
@@ -531,7 +544,7 @@ function WorkspacePanel({
   return (
     <Card className="border-hairline bg-card">
       <CardContent className="space-y-5 p-5">
-        <ReadOnlyTile label="目前 workspace" value={data.organization.name} />
+        <ReadOnlyTile label="目前工作區" value={data.organization.name} />
         <div className="grid gap-3 sm:grid-cols-2">
           {WORKSPACE_OPTIONS.map((option) => (
             <ChoiceButton
@@ -562,7 +575,7 @@ function CollaboratorsPanel({ data }: { data: MemberSettingsResponse }) {
       <CardContent className="space-y-4 p-5">
         <SettingRow
           title="個人協作者入口"
-          description="個人版 owner 可邀請協作者，但 invite 與上限檢查必須走 server-side plan policy。"
+          description="個人版負責人可邀請協作者；邀請與人數上限會由方案政策控管。"
           value={data.policy.collaboratorEntryVisible ? "可使用" : "此角色或方案不可用"}
         />
         <div className="rounded-md border border-hairline bg-paper p-4">
@@ -570,7 +583,7 @@ function CollaboratorsPanel({ data }: { data: MemberSettingsResponse }) {
             <div>
               <p className="text-sm font-medium text-ink">方案允許協作者</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                上限由 super admin 的 PlanConfig 控制，目前為 {data.policy.maxCollaborators} 位。
+                目前方案可邀請最多 {data.policy.maxCollaborators} 位協作者。
               </p>
             </div>
             <Button variant="monoOutline" size="sm" disabled={!data.policy.collaboratorEntryVisible}>
@@ -588,9 +601,9 @@ function SecurityPanel({ data }: { data: MemberSettingsResponse }) {
   return (
     <Card className="border-hairline bg-card">
       <CardContent className="space-y-4 p-5">
-        <SettingRow title="設定儲存位置" description="儲存在目前 membership 的 member-scoped settings JSON。" value="DB-backed" />
-        <SettingRow title="資料邊界" description="本頁不修改組織品牌、帳務、單位政策、client portal、AI quota 或合規預設。" value="Member only" />
-        <SettingRow title="目前角色" description={`${data.organization.name} 的目前 session role。`} value={data.membership.role} />
+        <SettingRow title="設定儲存位置" description="儲存在目前登入成員的個人設定中。" value="已同步" />
+        <SettingRow title="資料邊界" description="本頁不修改通訊處品牌、帳務、單位政策、客戶入口、AI 額度或合規預設。" value="僅限個人" />
+        <SettingRow title="目前身分" description={`${data.organization.name} 中的使用身分。`} value={formatRole(data.membership.role)} />
       </CardContent>
     </Card>
   );

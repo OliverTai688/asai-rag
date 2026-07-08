@@ -798,7 +798,7 @@ export default function TheaterBuildPage() {
             <ArrowLeft className="size-4" />
             返回 AI 劇場演練
           </Link>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-3">Theater field build</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-3">劇場場域建構</p>
           <h1 className="text-3xl font-semibold tracking-tight text-ink md:text-4xl">劇場訪綱建場</h1>
           <p className="max-w-xl text-sm leading-6 text-muted-foreground">
             {clientName ? `已帶入客戶「${clientName}」的已知資料，` : ""}用文字或語音，跟著訪綱把場域建出來。
@@ -1373,9 +1373,9 @@ function FamilyProfileStageReview({ fields }: { fields: FamilyProfileStageField[
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-ink">人物 profile grounding</p>
+          <p className="text-sm font-semibold text-ink">人物資料接地</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            關係圖人物的職位、財務依賴、狀態與關係脈絡會以 fact / inference / unknown 進入建場包。
+            關係圖人物的職位、財務依賴、狀態與關係脈絡會以事實、推論與待確認資訊進入建場包。
           </p>
         </div>
         <Badge variant="outline" className="w-fit tabular-nums">
@@ -1463,7 +1463,7 @@ function MeetingSignalStageReview({
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] text-muted-foreground">
               <span className="rounded-full border border-hairline bg-paper px-2 py-0.5">
-                來源：{card.sourceLabel || "AI Meeting"}
+                來源：{card.sourceLabel || "AI 會議"}
               </span>
               {card.sourceType ? (
                 <span className="rounded-full border border-hairline bg-paper px-2 py-0.5">
@@ -1487,7 +1487,7 @@ function MeetingSignalStageReview({
           data-meeting-signal-narrator-preview="true"
           data-theater-build-narrator-preview-card-free="true"
         >
-          <p className="text-xs font-semibold text-ink">旁白補問 preview</p>
+          <p className="text-xs font-semibold text-ink">旁白補問預覽</p>
           <ul className="mt-1 space-y-1">
             {narratorQuestions.slice(0, 2).map((question, index) => (
               <li key={`${question}-${index}`} className="line-clamp-2 text-xs leading-5 text-muted-foreground">
@@ -1523,9 +1523,9 @@ function RelationshipEdgeShadowReadiness({ summary }: { summary: RelationshipEdg
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-ink">關係邊 readiness</p>
+          <p className="text-sm font-semibold text-ink">關係邊就緒度</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            人物關係圖已先整理為劇場可讀的安全摘要；正式 RelationshipEdge schema 尚未核可。
+            人物關係圖已先整理為劇場可讀的安全摘要；正式關係邊資料表尚未核可。
           </p>
         </div>
         <Badge variant={boundaryOk ? "outline" : "destructive"} className="w-fit tabular-nums">

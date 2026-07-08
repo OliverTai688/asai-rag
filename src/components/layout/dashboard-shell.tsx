@@ -124,7 +124,7 @@ function QuickstartTopBar({ pathname }: { pathname: string }) {
         <span className="grid size-8 place-items-center rounded-lg bg-[#1A3A6B] text-[12px] font-bold text-white">
           A
         </span>
-        ASAI Quickstart
+        誠問快速體驗
       </Link>
 
       <div className="hidden items-center gap-2 rounded-full border border-hairline bg-paper-2 px-3 py-1.5 text-xs font-semibold text-muted-foreground sm:flex">

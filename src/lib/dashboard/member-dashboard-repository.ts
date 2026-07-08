@@ -458,7 +458,7 @@ function buildTodayMainline(
     title: activeClient ? `${activeClient.name} 客戶資料已同步，選一個下一步` : "先建立第一位客戶",
     summary: activeClient
       ? "目前沒有高優先待辦。建議從準備包、關係圖或報告草稿中選一個可完成的下一步。"
-      : "Dashboard 尚無 owner-scoped client 資料。先新增客戶，再建立關係圖與拜訪準備包。",
+      : "工作台尚無顧問名下的客戶資料。先新增客戶，再建立關係圖與拜訪準備包。",
     priority: "LOW",
     primaryAction: activeClient
       ? { label: "查看客戶工作台", href: `/crm/${activeClient.id}` }
@@ -472,7 +472,7 @@ function buildTodayMainline(
       facts: [
         {
           label: "客戶資料來源",
-          text: `${clients.length} 筆 owner-scoped client record。`,
+          text: `${clients.length} 筆顧問名下的客戶紀錄。`,
           source: "Client.ownerId",
         },
       ],
@@ -545,14 +545,14 @@ function buildInsights(
       label: topTask ? toPriorityLabel(topTask.priority) : "低噪音",
       text: topTask
         ? `${topTask.title}。先完成這一步，再決定是否需要進準備包或演練。`
-        : "目前沒有高優先 task queue 訊號，可以先整理關係圖或建立下一份準備包。",
+        : "目前沒有高優先待辦訊號，可以先整理關係圖或建立下一份準備包。",
       href: topTask?.href ?? "/crm",
       priority: topTask?.priority ?? "LOW",
     },
     {
       id: "compliance",
       label: complianceGaps > 0 ? "合規缺口" : "合規掃描",
-      text: complianceGaps > 0 ? `${complianceGaps} 位客戶仍有 KYC / 適合度 / 同意狀態待補。` : "目前 owner-scoped 客戶沒有新的合規缺口 task。",
+      text: complianceGaps > 0 ? `${complianceGaps} 位客戶仍有 KYC / 適合度 / 同意狀態待補。` : "目前顧問名下客戶沒有新的合規缺口待辦。",
       href: "/crm",
       priority: complianceGaps > 0 ? "MEDIUM" : "LOW",
     },

@@ -46,8 +46,18 @@ async function runApiProof() {
   push(invalid.status === 400, "checkout rejects non-self-serve plan", `status=${invalid.status}`);
   push(invalid.body?.kind === "VALIDATION", "invalid checkout uses validation kind", invalid.body?.kind ?? "");
 
+  const invalidSeats = await memberPost("/api/billing/checkout", {
+    plan: "PRO",
+    seats: 1,
+    source: "pricing",
+    buyer: validBuyer(),
+  });
+  push(invalidSeats.status === 400, "team checkout rejects fewer than 2 seats", `status=${invalidSeats.status}`);
+  push(invalidSeats.body?.kind === "VALIDATION", "invalid team seat count uses validation kind", invalidSeats.body?.kind ?? "");
+
   const disabled = await memberPost("/api/billing/checkout", {
     plan: "PRO",
+    seats: 2,
     source: "pricing",
     buyer: validBuyer(),
   });
@@ -61,6 +71,8 @@ async function runApiProof() {
   push(checkout?.version === "asai.billing.checkout.v1", "checkout response includes versioned contract", checkout?.version ?? "");
   push(checkout?.provider === "ECPAY", "checkout response declares provider without credentials", checkout?.provider ?? "");
   push(checkout?.plan === "PRO", "checkout response echoes server-validated plan", checkout?.plan ?? "");
+  push(checkout?.seats === 2, "checkout response echoes server-validated team seats", String(checkout?.seats ?? ""));
+  push(checkout?.unitAmount === 600, "checkout response exposes server unit amount", String(checkout?.unitAmount ?? ""));
   push(checkout?.orderCreated === false, "disabled checkout does not create order");
   push(checkout?.transactionCreated === false, "disabled checkout does not create transaction");
   push(checkout?.redirect === null, "disabled checkout does not return redirect payload");
@@ -86,6 +98,8 @@ function runSourceProof() {
     "BillingCheckoutReadyDto",
     "billingCheckoutBuyerSchema",
     "SELF_SERVE_CHECKOUT_AMOUNTS",
+    "SELF_SERVE_CHECKOUT_MIN_SEATS",
+    "computeSelfServeCheckoutAmount",
     'browserReceivesSignedPayload: true',
     '"confirmed_activation"',
   ]);
@@ -101,6 +115,7 @@ function runSourceProof() {
 
   assertFileContains("src/lib/billing/checkout-repository.ts", [
     "buildBillingCheckout",
+    "computeSelfServeCheckoutAmount",
     "createEcpayCheckMacValue",
     "subscriptionOrder.create",
     "paymentTransaction.create",
@@ -113,6 +128,8 @@ function runSourceProof() {
   assertFileContains("src/components/subscription/PurchaseModal.tsx", [
     "/api/billing/checkout",
     "checkoutState.status === \"ready\"",
+    "StepSeatSelection",
+    "seats: checkoutSeats",
     "前往綠界付款",
   ]);
 

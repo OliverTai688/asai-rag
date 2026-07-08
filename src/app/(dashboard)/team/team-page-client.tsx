@@ -191,7 +191,7 @@ export function TeamPageClient({ dashboard }: TeamPageClientProps) {
               <CardContent className="space-y-3 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <metric.icon className="size-4 text-muted-foreground" />
-                  <span className="text-[11px] text-muted-foreground">30d</span>
+                  <span className="text-[11px] text-muted-foreground">30 天</span>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">{metric.label}</p>

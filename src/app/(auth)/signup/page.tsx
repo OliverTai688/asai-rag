@@ -4,18 +4,18 @@ import { SignupForm } from "./signup-form";
 export default function SignupPage() {
   return (
     <AuthSurfaceShell
-      eyebrow="Workspace selection"
+      eyebrow="建立工作區"
       title="建立你的誠問 AI 帳號"
-      description="Level 3 上線開放帳號密碼註冊，建立 personal workspace；團隊成員仍可透過 invite email 加入既有 organization。"
+      description="建立個人工作區後即可開始整理客戶資料與 AI 對話。若你受邀加入既有通訊處，請使用邀請信中的連結完成加入。"
       surface="app"
       aside={
         <SurfaceRuleCard
-          title="上線登入規則"
+          title="帳號使用方式"
           items={[
-            "帳號密碼註冊會建立 personal workspace。",
-            "Google OAuth 會自動建立或連結同 email 的 workspace。",
-            "Email 驗證碼可作無密碼登入，但需正式寄信 provider。",
-            "團隊邀請需寄出真實 invite email。",
+            "帳號密碼註冊會建立你的個人工作區。",
+            "使用 Google 登入時，會連結同一個電子郵件帳號。",
+            "電子郵件驗證碼可作為無密碼登入方式。",
+            "團隊成員請從邀請信加入既有通訊處。",
           ]}
         />
       }

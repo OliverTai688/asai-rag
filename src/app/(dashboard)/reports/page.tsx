@@ -218,7 +218,7 @@ function ReportListContent() {
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
       <header className="grid gap-5 border-b border-hairline pb-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Report library</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">報告庫</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">決策報告</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
             隨時生成客戶決策報告，可從客戶資料、SPIN 對話或空白範本開始，快速進入編輯、預覽與分享流程。

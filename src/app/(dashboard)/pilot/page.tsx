@@ -33,9 +33,9 @@ const statusMeta: Record<
     icon: typeof CheckCircle2;
   }
 > = {
-  ready: { label: "Ready", badge: "success", icon: CheckCircle2 },
-  partial: { label: "Partial", badge: "warning", icon: CircleDashed },
-  missing: { label: "Missing", badge: "destructive", icon: AlertCircle },
+  ready: { label: "已就緒", badge: "success", icon: CheckCircle2 },
+  partial: { label: "部分完成", badge: "warning", icon: CircleDashed },
+  missing: { label: "尚未完成", badge: "destructive", icon: AlertCircle },
 };
 
 const priorityMeta: Record<DevelopmentGap["priority"], string> = {
@@ -68,7 +68,7 @@ export default function PilotPage() {
           <CardContent className="min-w-0 space-y-4 p-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs text-muted-foreground">Demo readiness</p>
+                <p className="text-xs text-muted-foreground">體驗版就緒度</p>
                 <p className="font-mono text-3xl font-semibold tabular-nums text-ink">
                   {demoExperienceSummary.readiness}%
                 </p>
@@ -188,7 +188,7 @@ export default function PilotPage() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-semibold text-ink">下一個開發阻擋</h2>
-                  <p className="text-sm text-muted-foreground">依 beta 必要性排序。</p>
+                  <p className="text-sm text-muted-foreground">依測試版必要性排序。</p>
                 </div>
                 <Wrench className="size-4 text-muted-foreground" />
               </div>

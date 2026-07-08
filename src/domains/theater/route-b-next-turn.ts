@@ -591,7 +591,7 @@ function buildMeetingSignalRuntimeGrounding(
     .slice(0, 6)
     .map((card, index) => {
       const summary = sanitizeRouteBText(card.summary).slice(0, 220);
-      const sourceLabel = sanitizeRouteBText(card.sourceLabel || "AI Meeting").slice(0, 80);
+      const sourceLabel = sanitizeRouteBText(card.sourceLabel || "AI 會議").slice(0, 80);
       const narratorQuestion = card.narratorQuestion ? sanitizeRouteBText(card.narratorQuestion).slice(0, 180) : undefined;
 
       if (!summary && !sourceLabel && !narratorQuestion) return undefined;
@@ -600,7 +600,7 @@ function buildMeetingSignalRuntimeGrounding(
         cardLabel: `signal-${index + 1}`,
         status: card.status,
         factBoundary: "roleplay-evidence-context-not-confirmed-crm-fact" as const,
-        sourceLabel: sourceLabel || "AI Meeting",
+        sourceLabel: sourceLabel || "AI 會議",
         action: sanitizeRouteBText(card.action).slice(0, 80) || "KEEP_AS_CONTEXT",
         actionLabel: meetingSignalActionLabel(card.action),
         priority: sanitizeRouteBText(card.priority).slice(0, 40) || "unspecified",

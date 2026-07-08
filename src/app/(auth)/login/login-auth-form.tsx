@@ -122,19 +122,19 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
               data-testid="login-method-code"
               className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
             >
-              Email 驗證碼
+              電子郵件驗證碼
             </TabsTrigger>
           </TabsList>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-muted-foreground">Email</span>
+            <span className="text-xs font-semibold text-muted-foreground">電子郵件</span>
             <Input
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               type="email"
               placeholder="advisor@example.com"
               autoComplete="username"
-              aria-label="Email"
+              aria-label="電子郵件"
             />
           </label>
 
@@ -188,7 +188,7 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
                 className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
                 disabled={isPending}
               >
-                {isPending ? "登入中…" : "Email 驗證碼登入"}
+                {isPending ? "登入中…" : "電子郵件驗證碼登入"}
                 <ArrowRight className="size-4" />
               </button>
             </form>

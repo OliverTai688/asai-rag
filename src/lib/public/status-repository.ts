@@ -96,14 +96,14 @@ export async function getPublicStatus(): Promise<PublicStatusDto> {
     ...(degradedReason ? { degradedReason } : {}),
     maintenance: {
       status: dbAvailable ? "operational" : "maintenance",
-      label: dbAvailable ? "Private beta operational" : "Public status degraded",
+      label: dbAvailable ? "私測服務運作中" : "公開狀態降級",
       message: dbAvailable
-        ? "公開頁面可瀏覽；正式付款、email、notification 與 production launch 仍維持關閉。"
-        : "公開頁面以安全降級狀態顯示；資料庫狀態暫不可確認，因此付款、lead persistence、provider AI 與通知皆維持關閉。",
+        ? "公開頁面可瀏覽；正式付款、電子郵件、通知與正式上線仍維持關閉。"
+        : "公開頁面以安全降級狀態顯示；資料庫狀態暫不可確認，因此付款、名單保存、AI 服務商與通知皆維持關閉。",
     },
     aiAvailability: {
       status: aiAssistantEnabled ? "available_private_beta" : "disabled",
-      label: aiAssistantEnabled ? "AI modules gated behind authenticated workspace" : "AI modules disabled",
+      label: aiAssistantEnabled ? "AI 模組需登入工作區後使用" : "AI 模組已停用",
       authenticatedOnly: true,
       usageLoggingRequired: true,
       modules: [
@@ -120,13 +120,11 @@ export async function getPublicStatus(): Promise<PublicStatusDto> {
       provider: "ECPAY",
       checkoutEnabled: billingCheckoutEnabled,
       productionPaymentEnabled: ecpayCheckoutConfig.productionPaymentEnabled,
-      reason: billingCheckoutEnabled
-        ? ecpayCheckoutConfig.reason
-        : buildCheckoutDisabledReason({
-            dbAvailable,
-            billingCheckoutEnabledBySettings,
-            ecpayReason: ecpayCheckoutConfig.reason,
-          }),
+      reason: buildCheckoutReason({
+        checkoutStatus,
+        dbAvailable,
+        billingCheckoutEnabledBySettings,
+      }),
     },
     primaryCta,
     leadCapture: {
@@ -195,38 +193,48 @@ function buildCheckoutStatus(input: {
 }
 
 function buildCheckoutLabel(checkoutStatus: PublicCheckoutAvailabilityStatus): string {
-  if (checkoutStatus === "sandbox") {
-    return "綠界測試結帳可用";
+  if (checkoutStatus === "sandbox" || checkoutStatus === "production_ready") {
+    return "線上結帳可用";
   }
 
-  if (checkoutStatus === "production_ready") {
-    return "綠界正式結帳可用";
+  return "尚未開放自助結帳";
+}
+
+function buildCheckoutReason(input: {
+  checkoutStatus: PublicCheckoutAvailabilityStatus;
+  dbAvailable: boolean;
+  billingCheckoutEnabledBySettings: boolean;
+}): string {
+  if (input.checkoutStatus === "sandbox" || input.checkoutStatus === "production_ready") {
+    return "線上自助付款已開放；付款完成後會確認訂單狀態。";
   }
 
-  return "Checkout disabled";
+  return buildCheckoutDisabledReason({
+    dbAvailable: input.dbAvailable,
+    billingCheckoutEnabledBySettings: input.billingCheckoutEnabledBySettings,
+  });
 }
 
 function buildCheckoutDisabledReason(input: {
   dbAvailable: boolean;
   billingCheckoutEnabledBySettings: boolean;
-  ecpayReason: string;
 }): string {
   if (!input.dbAvailable) {
     return "資料庫狀態暫不可確認，因此付款導轉維持關閉。";
   }
 
   if (!input.billingCheckoutEnabledBySettings) {
-    return input.ecpayReason;
+    return "自助結帳尚未開放；團隊方案可先留下需求，我們會協助評估導入與開通。";
   }
 
-  return input.ecpayReason;
+  return "自助結帳尚未開放；團隊方案可先留下需求，我們會協助評估導入與開通。";
 }
 
 function buildPrimaryCta(checkoutStatus: PublicCheckoutAvailabilityStatus, publicLeadCaptureEnabled: boolean) {
   if (checkoutStatus === "sandbox") {
     return {
       mode: "sandbox_checkout" as const,
-      label: "開始測試結帳",
+      label: "開始訂閱",
       href: "/pricing",
       checkoutActionEnabled: true,
     };
@@ -244,7 +252,7 @@ function buildPrimaryCta(checkoutStatus: PublicCheckoutAvailabilityStatus, publi
   if (publicLeadCaptureEnabled) {
     return {
       mode: "private_beta_lead_capture" as const,
-      label: "申請 private beta",
+      label: "申請私測",
       href: "/pricing#private-beta-lead",
       checkoutActionEnabled: false,
     };
@@ -252,7 +260,7 @@ function buildPrimaryCta(checkoutStatus: PublicCheckoutAvailabilityStatus, publi
 
   return {
     mode: "private_beta_invite" as const,
-    label: "進入 private beta 入口",
+    label: "進入私測入口",
     href: "/login",
     checkoutActionEnabled: false,
   };

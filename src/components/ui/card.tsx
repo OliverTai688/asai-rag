@@ -111,7 +111,7 @@ function CardGold({ className, ...props }: React.ComponentProps<"div">) {
       className={cn(
         "relative flex flex-col gap-4 overflow-hidden rounded-lg bg-card text-card-foreground text-sm",
         "border border-hairline shadow-none",
-        "before:absolute before:left-0 before:top-0 before:h-full before:w-px before:bg-[#C9A227]",
+        "before:absolute before:left-0 before:top-0 before:h-full before:w-px before:bg-[var(--color-gold-mid)]",
         "py-4",
         className
       )}

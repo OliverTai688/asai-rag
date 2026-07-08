@@ -204,7 +204,7 @@ export function AddClientDialog({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <FieldLabel>年收入 (TWD)</FieldLabel>
+                <FieldLabel>年收入（新台幣）</FieldLabel>
                 <Input
                   type="number"
                   placeholder="0"

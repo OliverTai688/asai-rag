@@ -154,7 +154,7 @@ function StageNode({
                 <UserRound className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Stage Person</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">舞台人物</p>
                 <h4 className="mt-1 truncate text-sm font-semibold text-ink">{character.displayName}</h4>
                 <p className="mt-1 truncate text-xs text-muted-foreground">
                   {character.roleLabel} · {statusText}

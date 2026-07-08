@@ -7,7 +7,7 @@ import {
 } from "./types";
 
 export const experienceSummary: ExperienceSummary = {
-  version: "Experience Preview 0.8",
+  version: "體驗版預覽 0.8",
   readiness: 72,
   promise: "20-30 分鐘內跑完客戶洞察、訪前準備、SPIN、演練、報告分享與回訪追蹤。",
   primaryRoute: "/pre-visit?demo=quickstart",
@@ -136,9 +136,9 @@ export const readinessSignals: ReadinessSignal[] = [
 export const developmentGaps: DevelopmentGap[] = [
   {
     priority: "P0",
-    title: "Auth / org / role",
-    detail: "正式 beta 前必須有登入、通訊處隔離與主管 / 業務員角色。",
-    nextAction: "設計 User、Org、Membership schema 與 route guard。",
+    title: "登入 / 組織 / 角色",
+    detail: "正式測試版前必須有登入、通訊處隔離與主管 / 業務員角色。",
+    nextAction: "設計使用者、組織、成員關係資料表與路由守門。",
     status: "missing",
   },
   {

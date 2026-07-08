@@ -1,11 +1,11 @@
 import { PLAN_DETAILS } from "@/domains/subscription/plans";
 import { DEFAULT_PLAN_CONFIGS } from "@/domains/subscription/plan-config";
 import type { PlanType } from "@/domains/subscription/types";
-import type { PublicPricingDto, PublicStatusDto } from "@/domains/public/types";
+import type { PublicPricingDto } from "@/domains/public/types";
 import { prisma } from "@/lib/prisma";
 import { getPublicStatus, isPublicDatabaseUnavailableError } from "./status-repository";
 
-const planOrder: PlanType[] = ["STARTER", "PRO"];
+const planOrder: PlanType[] = ["STARTER", "PRO", "ENTERPRISE"];
 
 type PublicPlanCapabilityConfig = Pick<
   typeof DEFAULT_PLAN_CONFIGS[PlanType],
@@ -20,9 +20,9 @@ type PublicPlanCapabilityConfig = Pick<
 
 const planMeta: Record<PlanType, { cta: string; highlighted?: boolean; badge?: string }> = {
   FREE: { cta: "免費開始" },
-  STARTER: { cta: "選擇 Starter" },
-  PRO: { cta: "選擇 Pro", highlighted: true, badge: "團隊首選" },
-  ENTERPRISE: { cta: "聯絡銷售" },
+  STARTER: { cta: "立即購買" },
+  PRO: { cta: "立即購買", highlighted: true, badge: "團隊首選" },
+  ENTERPRISE: { cta: "立即購買" },
 };
 
 // 個人版（Starter）為單人 AI 用量基準；Pro 為每人獨立用量、且為個人的倍數。
@@ -93,7 +93,7 @@ export async function getPublicPricing(): Promise<PublicPricingDto> {
         period: detail.period,
         description: detail.description,
         features: toFeatureList(plan, config),
-        cta: toPlanCta(plan, publicStatus, meta.cta),
+        cta: meta.cta,
         ctaMode: plan === "ENTERPRISE" ? "enterprise_contact" : publicStatus.primaryCta.mode,
         highlighted: Boolean(meta.highlighted),
         badge: meta.badge,
@@ -108,12 +108,6 @@ export async function getPublicPricing(): Promise<PublicPricingDto> {
       };
     }),
   };
-}
-
-function toPlanCta(plan: PlanType, publicStatus: PublicStatusDto, fallbackLabel: string) {
-  if (plan === "ENTERPRISE") return "聯絡導入";
-  if (!publicStatus.primaryCta.checkoutActionEnabled) return publicStatus.primaryCta.label;
-  return fallbackLabel;
 }
 
 function toFeatureList(plan: PlanType, config: PublicPlanCapabilityConfig): string[] {
@@ -131,12 +125,13 @@ function toFeatureList(plan: PlanType, config: PublicPlanCapabilityConfig): stri
       "適合個人使用",
       `每月 ${formatNumber(config.monthlyAiQuota)} 次 AI 互動`,
       "用量剩餘 20% 時提醒購買",
-      "Email 支援",
+      "電子郵件支援",
     ];
   }
 
   if (plan === "PRO") {
     return [
+      "至少 2 人起購，每人 NT$600 / 月",
       "含通訊處團隊管理功能",
       `每人獨立 AI 用量，為個人用量的 ${PRO_PER_SEAT_AI_MULTIPLIER} 倍`,
       "用量剩餘 20% 時提醒購買",

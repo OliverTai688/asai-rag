@@ -28,6 +28,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { DEFAULT_PLAN_CONFIGS } from "@/domains/subscription/plan-config";
+import type { PlanType } from "@/domains/subscription/types";
 
 type BillingVisibility = "OWNER_ONLY" | "OWNER_ADMIN" | "MANAGER_SUMMARY";
 type DefaultComplianceReview = "NONE" | "BASIC" | "STRICT";
@@ -93,10 +95,14 @@ type OrgSettingsResponse = {
 };
 
 const billingLabels: Record<BillingVisibility, string> = {
-  OWNER_ONLY: "僅 owner",
-  OWNER_ADMIN: "owner / admin",
-  MANAGER_SUMMARY: "manager 只看彙總",
+  OWNER_ONLY: "僅負責人",
+  OWNER_ADMIN: "負責人 / 管理員",
+  MANAGER_SUMMARY: "主管只看彙總",
 };
+
+function planDisplayLabel(plan: string): string {
+  return DEFAULT_PLAN_CONFIGS[plan as PlanType]?.displayName ?? plan;
+}
 
 const reviewLabels: Record<DefaultComplianceReview, string> = {
   NONE: "不自動要求",
@@ -265,7 +271,7 @@ export function OrgSettingsClient() {
                   }
                 />
                 <Field
-                  label="Logo URL"
+                  label="品牌 Logo 網址"
                   value={draft.profile.logoUrl}
                   disabled={!data.permissions.canWrite}
                   onChange={(value) =>
@@ -287,16 +293,16 @@ export function OrgSettingsClient() {
                     }))
                   }
                 />
-                <ReadOnlyTile label="Org slug" value={data.organization.slug} />
+                <ReadOnlyTile label="組織識別碼" value={data.organization.slug} />
               </div>
             </SettingsPanel>
 
-            <SettingsPanel icon={MonitorSmartphone} title="Client Portal" description="控制客戶分享頁與客戶登入入口的預設行為。">
+            <SettingsPanel icon={MonitorSmartphone} title="客戶入口" description="控制客戶分享頁與客戶登入入口的預設行為。">
               <div className="grid gap-4 md:grid-cols-2">
                 <ToggleRow
                   label="啟用客戶入口"
                   description={
-                    data.planPolicy.clientPortalEnabled ? "方案允許時才會真正開啟。" : "目前方案未開放 client portal。"
+                    data.planPolicy.clientPortalEnabled ? "方案允許時才會真正開啟。" : "目前方案未開放客戶入口。"
                   }
                   checked={draft.clientPortal.enabled}
                   disabled={!data.permissions.canEnableClientPortal}
@@ -333,7 +339,7 @@ export function OrgSettingsClient() {
                   }
                 />
                 <Field
-                  label="預設 CTA URL"
+                  label="預設 CTA 網址"
                   value={draft.clientPortal.defaultCtaUrl}
                   disabled={!data.permissions.canWrite}
                   onChange={(value) =>
@@ -433,7 +439,7 @@ export function OrgSettingsClient() {
           </main>
 
           <aside className="space-y-5">
-            <SettingsPanel icon={CreditCard} title="帳務可見度" description="不顯示 provider customer id 或 subscription id。">
+            <SettingsPanel icon={CreditCard} title="帳務可見度" description="不顯示金流服務商的客戶 ID 或訂閱 ID。">
               <div className="space-y-3">
                 <div className="space-y-2">
                   <Label>可見範圍</Label>
@@ -459,12 +465,12 @@ export function OrgSettingsClient() {
                     </SelectContent>
                   </Select>
                 </div>
-                <ReadOnlyTile label="Payment provider" value={data.organization.paymentProvider ?? "未設定"} />
-                <ReadOnlyTile label="Plan" value={data.organization.plan} />
+                <ReadOnlyTile label="金流服務商" value={data.organization.paymentProvider ?? "未設定"} />
+                <ReadOnlyTile label="方案" value={planDisplayLabel(data.organization.plan)} />
               </div>
             </SettingsPanel>
 
-            <SettingsPanel icon={Palette} title="方案政策" description="由 super admin / PlanConfig 控制。">
+            <SettingsPanel icon={Palette} title="方案政策" description="由平台管理員／方案設定控制。">
               <div className="grid gap-2">
                 <PolicyRow label="成員上限" value={data.planPolicy.maxMembers} />
                 <PolicyRow label="協作者上限" value={data.planPolicy.maxCollaborators} />

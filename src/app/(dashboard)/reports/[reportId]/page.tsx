@@ -267,7 +267,7 @@ function ReportEditorContent() {
 
           <Card className="border-hairline shadow-none">
             <CardContent className="p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Audience</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">閱讀對象</p>
               <div className="mt-3 grid gap-2">
                 {[
                   { label: "內部視角", value: "internal" as const },
@@ -450,12 +450,12 @@ function SharePanel({ onCreateShare, report, shareUrl }: { onCreateShare: () => 
           </span>
           <div>
             <h2 className="text-lg font-semibold text-ink">分享設定</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">產生客戶可讀的安全分享頁，保留閱讀次數追蹤，不修改分享 token 邏輯。</p>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">產生客戶可讀的安全分享頁，保留閱讀次數追蹤，不修改分享權杖邏輯。</p>
           </div>
         </div>
 
         <div className="mt-6 rounded-lg border border-hairline bg-muted/20 p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Share URL</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">分享連結</p>
           <p className="mt-2 break-all text-sm font-medium text-ink">{shareUrl || "尚未建立分享連結"}</p>
         </div>
 
@@ -518,19 +518,19 @@ function QuickstartReportView({
   const highlights = [
     { label: "客戶", value: report.clientName, detail: client?.occupation ?? "示範客戶" },
     { label: "報告版本", value: `V${report.version}.0`, detail: audience === "internal" ? "內部視角" : "客戶演示" },
-    { label: "下一步", value: "回到總覽", detail: "完成 quickstart 閉環" },
+    { label: "下一步", value: "回到總覽", detail: "完成快速體驗閉環" },
   ];
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 pb-28 sm:px-6 lg:px-8">
       <SpotlightTour steps={reportTourSteps} />
-      <QuickstartGuide currentStepId="report" compact nextHref="/dashboard?demo=completed" nextLabel="完成 Demo：回到總覽" />
+      <QuickstartGuide currentStepId="report" compact nextHref="/dashboard?demo=completed" nextLabel="完成示範：回到總覽" />
 
       <section className="rounded-lg border border-hairline bg-card shadow-none">
         <div className="border-b border-hairline p-5 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Quickstart Report</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">快速體驗報告</p>
               <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{step.screenTitle}</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{step.bodyCopy}</p>
             </div>
@@ -595,9 +595,9 @@ function QuickstartReportView({
         <div className="flex items-start gap-3">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
           <div>
-            <h2 className="font-semibold text-ink">Quickstart 收束重點</h2>
+            <h2 className="font-semibold text-ink">快速體驗收束重點</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              這份報告代表一次拜訪的輸出已完成。接著回到總覽，看 dashboard 如何接上後續追蹤。
+              這份報告代表一次拜訪的輸出已完成。接著回到總覽，看工作台如何接上後續追蹤。
             </p>
           </div>
         </div>
@@ -610,7 +610,7 @@ function ReportMissing({ isQuickstart }: { isQuickstart: boolean }) {
   return (
     <div className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center px-6 text-center">
       <FileText className="h-8 w-8 text-muted-foreground" />
-      <h1 className="mt-4 text-lg font-semibold text-ink">{isQuickstart ? "載入 Quickstart 決策報告..." : "找不到報告"}</h1>
+      <h1 className="mt-4 text-lg font-semibold text-ink">{isQuickstart ? "載入快速體驗決策報告..." : "找不到報告"}</h1>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">請回報告庫重新開啟或生成報告。</p>
       <Button type="button" variant="mono" className="mt-5 rounded-full" onClick={() => window.location.assign("/reports")}>
         回報告庫

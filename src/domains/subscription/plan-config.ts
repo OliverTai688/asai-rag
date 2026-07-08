@@ -3,7 +3,7 @@ import type { InviteRole, PlanConfig, PlanLimitDecision, PlanType, PlanUsageSnap
 export const DEFAULT_PLAN_CONFIGS: Record<PlanType, PlanConfig> = {
   FREE: {
     plan: "FREE",
-    displayName: "Free",
+    displayName: "免費版",
     maxMembers: 1,
     maxCollaborators: 0,
     maxUnits: 1,
@@ -14,7 +14,7 @@ export const DEFAULT_PLAN_CONFIGS: Record<PlanType, PlanConfig> = {
   },
   STARTER: {
     plan: "STARTER",
-    displayName: "Starter",
+    displayName: "個人",
     maxMembers: 1,
     maxCollaborators: 2,
     maxUnits: 1,
@@ -25,7 +25,7 @@ export const DEFAULT_PLAN_CONFIGS: Record<PlanType, PlanConfig> = {
   },
   PRO: {
     plan: "PRO",
-    displayName: "Pro",
+    displayName: "團隊",
     maxMembers: 20,
     maxCollaborators: 5,
     maxUnits: 1,
@@ -36,7 +36,7 @@ export const DEFAULT_PLAN_CONFIGS: Record<PlanType, PlanConfig> = {
   },
   ENTERPRISE: {
     plan: "ENTERPRISE",
-    displayName: "Enterprise",
+    displayName: "企業",
     maxMembers: 500,
     maxCollaborators: 25,
     maxUnits: 100,

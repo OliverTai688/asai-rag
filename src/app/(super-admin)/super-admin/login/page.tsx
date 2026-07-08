@@ -7,33 +7,33 @@ import {
 export default function SuperAdminLoginPage() {
   return (
     <AuthSurfaceShell
-      eyebrow="Platform session"
+      eyebrow="平台營運入口"
       title="平台管理員登入"
-      description="Super admin 使用獨立 platform session，不與一般 app session 混用。此入口只服務誠問 AI 內部營運、客服、財務與系統管理者。"
+      description="平台管理員使用獨立入口，不與一般顧問或客戶登入混用。此入口只服務誠問 AI 內部營運、客服、財務與系統管理者。"
       surface="platform"
       aside={
         <SurfaceRuleCard
           title="平台安全規則"
           icon="platform"
           items={[
-            "Platform session 與 app/client session 分離。",
-            "查看敏感資料需 break-glass reason。",
-            "Impersonation 必須具 reason、scope、expiry 與 audit log。",
-            "Support 不可無痕或永久接管帳號。",
+            "平台管理權限與顧問、客戶入口完全分離。",
+            "查看敏感資料必須留下原因與稽核紀錄。",
+            "代管存取必須具備原因、範圍與到期時間。",
+            "客服不得無痕或永久接管帳號。",
           ]}
         />
       }
     >
       <AuthFormCard
-        title="Super admin"
-        description="正式版本會要求平台角色、MFA 與更嚴格的稽核。"
+        title="平台管理員"
+        description="正式版本會要求平台身分、多因素驗證與更嚴格的稽核。"
         fields={[
-          { id: "email", label: "平台 Email", type: "email", placeholder: "operator@sincere-ai.internal" },
+          { id: "email", label: "平台電子郵件", type: "email", placeholder: "operator@sincere-ai.internal" },
           { id: "password", label: "密碼", type: "password", placeholder: "輸入平台密碼" },
-          { id: "mfa", label: "MFA", placeholder: "6 位數驗證碼" },
+          { id: "mfa", label: "多因素驗證碼", placeholder: "6 位數驗證碼" },
         ]}
         primaryLabel="登入平台後台"
-        helper="此入口不建立一般 app session；platform role 不應從 /login 進入。"
+        helper="此入口不建立一般顧問工作台登入狀態；平台人員請從此入口進入。"
       />
     </AuthSurfaceShell>
   );

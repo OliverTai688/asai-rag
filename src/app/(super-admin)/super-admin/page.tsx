@@ -74,6 +74,29 @@ const auditRows = [
   },
 ];
 
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  IMPERSONATION_START: "啟動代管存取",
+  IMPERSONATION_END: "結束代管存取",
+  BILLING_UPDATE: "帳務更新",
+  VIEW_SUMMARY: "檢視彙總",
+  PLAN_UPDATE: "方案更新",
+  BREAK_GLASS: "緊急存取",
+  SUPPORT_NOTE: "客服備註",
+};
+
+const AUDIT_SENSITIVITY_LABELS: Record<string, string> = {
+  BREAK_GLASS: "緊急存取",
+  HIGH: "高",
+  MEDIUM: "中",
+  LOW: "低",
+};
+
+const PLATFORM_ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: "超級管理員",
+  SUPPORT: "客服人員",
+  FINANCE: "財務人員",
+};
+
 export default async function SuperAdminPage() {
   await requirePlatformRoute();
   const readiness = await getPlatformReleaseReadiness();
@@ -84,27 +107,27 @@ export default async function SuperAdminPage() {
   );
   const metrics = [
     {
-      label: "Active orgs",
+      label: "活躍組織",
       value: String(readiness.organizations.active),
-      helper: `${readiness.organizations.demo} demo / ${readiness.organizations.total} total`,
+      helper: `${readiness.organizations.demo} 個示範 / 共 ${readiness.organizations.total} 個`,
       icon: Activity,
     },
     {
-      label: "AI usage",
+      label: "AI 用量",
       value: `${maxQuotaUsage}%`,
-      helper: `${readiness.aiUsage.requests} request(s), ${readiness.aiUsage.errorCount} error(s)`,
+      helper: `${readiness.aiUsage.requests} 次請求，${readiness.aiUsage.errorCount} 次錯誤`,
       icon: FileSearch,
     },
     {
-      label: "Billing queue",
+      label: "帳務佇列",
       value: String(readiness.productionControls.pendingBillingOrders),
-      helper: "pending / failed orders",
+      helper: "待處理／失敗訂單",
       icon: CreditCard,
     },
     {
-      label: "Release blockers",
+      label: "上線阻擋項",
       value: String(readiness.overall.blockerCount),
-      helper: `${readiness.overall.warningCount} warning(s)`,
+      helper: `${readiness.overall.warningCount} 項警示`,
       icon: AlertTriangle,
     },
   ];
@@ -116,22 +139,22 @@ export default async function SuperAdminPage() {
           <div className="max-w-3xl space-y-3">
             <div className="flex flex-wrap gap-2">
               <Badge variant="outline" className="rounded-full border-hairline">
-                Platform session
+                平台工作階段
               </Badge>
               <Badge variant="secondary" className="rounded-full">
-                Separate from app/client
+                與一般帳號、客戶帳號分離
               </Badge>
             </div>
             <div>
-              <h1 className="text-3xl font-semibold tracking-tight text-ink">Super admin 控制台</h1>
+              <h1 className="text-3xl font-semibold tracking-tight text-ink">超級管理員控制台</h1>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                預設只看彙總、用量、付款、事件與支援資訊。查看敏感內容或 impersonation 必須有 reason、scope、expiry 與 audit log。
+                預設只看彙總、用量、付款、事件與支援資訊。查看敏感內容或代管存取必須有原因、範圍、到期時間與稽核紀錄。
               </p>
             </div>
           </div>
           <Button variant="mono" className="h-10 w-fit gap-2">
             <LockKeyhole className="size-4" />
-            Break-glass request
+            緊急存取申請
           </Button>
         </header>
 
@@ -141,7 +164,7 @@ export default async function SuperAdminPage() {
               <CardContent className="space-y-4 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <metric.icon className="size-4 text-muted-foreground" />
-                  <span className="text-[11px] text-muted-foreground">platform</span>
+                  <span className="text-[11px] text-muted-foreground">平台</span>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">{metric.label}</p>
@@ -160,19 +183,18 @@ export default async function SuperAdminPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <ServerCog className="size-4 text-muted-foreground" />
-                    <h2 className="text-base font-semibold text-ink">Release readiness</h2>
+                    <h2 className="text-base font-semibold text-ink">上線就緒狀態</h2>
                   </div>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    Production controls are read-only here. Blocked items stay visible until operator approval
-                    or release evidence is complete.
+                    正式環境控管項目僅供檢視。被阻擋的項目會持續顯示，直到取得操作者核可或補齊上線證據為止。
                   </p>
                 </div>
                 <ReadinessBadge status={readiness.overall.status} label={readiness.overall.label} />
               </div>
               <div className="grid gap-3 md:grid-cols-3">
-                <ReadinessMetric label="Blockers" value={String(readiness.overall.blockerCount)} />
-                <ReadinessMetric label="Warnings" value={String(readiness.overall.warningCount)} />
-                <ReadinessMetric label="AI cost" value={`$${readiness.aiUsage.estimatedCostUsd.toFixed(4)}`} />
+                <ReadinessMetric label="阻擋項" value={String(readiness.overall.blockerCount)} />
+                <ReadinessMetric label="警示" value={String(readiness.overall.warningCount)} />
+                <ReadinessMetric label="AI 成本" value={`$${readiness.aiUsage.estimatedCostUsd.toFixed(4)}`} />
               </div>
               <div className="divide-y divide-hairline rounded-lg border border-hairline">
                 {readiness.productionControls.controls.map((control) => (
@@ -194,9 +216,9 @@ export default async function SuperAdminPage() {
           <Card className="border-hairline bg-card">
             <CardContent className="space-y-5 p-5">
               <div>
-                <h2 className="text-base font-semibold text-ink">AI quota warning</h2>
+                <h2 className="text-base font-semibold text-ink">AI 用量警示</h2>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Organizations at or above 80% monthly quota require operator review before expanding beta access.
+                  月用量達 80% 以上的組織，需經操作者審核後才能擴大測試名額。
                 </p>
               </div>
               <div className="space-y-3">
@@ -212,20 +234,20 @@ export default async function SuperAdminPage() {
                       </Badge>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {organization.monthlyAiUsed} / {organization.monthlyAiQuota} monthly AI unit(s)
+                      本月 AI 用量 {organization.monthlyAiUsed} / {organization.monthlyAiQuota}
                     </p>
                   </div>
                 ))}
                 {readiness.quota.topOrganizations.length === 0 ? (
                   <p className="rounded-lg border border-hairline p-3 text-sm text-muted-foreground">
-                    No organization quota records yet.
+                    目前尚無組織用量紀錄。
                   </p>
                 ) : null}
               </div>
               {highRiskControls.length > 0 ? (
                 <div className="rounded-lg border border-hairline bg-muted/20 p-3">
                   <p className="text-xs font-semibold uppercase tracking-normal text-muted-foreground">
-                    Next release blocker
+                    下一個上線阻擋項
                   </p>
                   <p className="mt-1 text-sm leading-6 text-ink">{highRiskControls[0].label}</p>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">{highRiskControls[0].detail}</p>
@@ -239,25 +261,27 @@ export default async function SuperAdminPage() {
           <Card className="border-hairline bg-card">
             <CardContent className="p-0">
               <div className="border-b border-hairline p-5">
-                <h2 className="text-base font-semibold text-ink">Impersonation gate</h2>
+                <h2 className="text-base font-semibold text-ink">代管存取閘門</h2>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Support 可以限時接管；Finance 不可 impersonate。所有操作都要寫 AuditLog。
+                  客服人員可限時代管帳號；財務人員不可代管操作。所有操作都必須寫入稽核紀錄。
                 </p>
               </div>
               <div className="grid gap-4 p-5 lg:grid-cols-3">
                 <PolicyTile
                   icon={ShieldCheck}
-                  label="Allowed platform roles"
-                  value={PLATFORM_SESSION_BOUNDARY.allowedRoles.join(" / ")}
+                  label="允許的平台角色"
+                  value={PLATFORM_SESSION_BOUNDARY.allowedRoles
+                    .map((role) => PLATFORM_ROLE_LABELS[role] ?? role)
+                    .join(" / ")}
                 />
-                <PolicyTile icon={Clock} label="Expiry" value="必填，最多 60 分鐘" />
-                <PolicyTile icon={UserRoundCog} label="Scope" value="必填，不允許全域無痕接管" />
+                <PolicyTile icon={Clock} label="到期時間" value="必填，最多 60 分鐘" />
+                <PolicyTile icon={UserRoundCog} label="範圍" value="必填，不允許全域無痕接管" />
               </div>
               <div className="border-t border-hairline p-5">
                 <div className="rounded-lg border border-hairline bg-muted/20 p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <p className="text-sm font-semibold text-ink">Sample support request</p>
+                      <p className="text-sm font-semibold text-ink">客服請求範例</p>
                       <p className="mt-1 text-sm leading-6 text-muted-foreground">
                         客戶回報分享頁權限錯誤，需要限時確認授權狀態。
                       </p>
@@ -266,7 +290,7 @@ export default async function SuperAdminPage() {
                       variant={sampleDecision.allowed ? "success" : "destructive"}
                       className="w-fit rounded-full"
                     >
-                      {sampleDecision.allowed ? "Audit-ready" : "Blocked"}
+                      {sampleDecision.allowed ? "可稽核" : "已阻擋"}
                     </Badge>
                   </div>
                   <p className="mt-3 text-xs leading-5 text-muted-foreground">{sampleDecision.message}</p>
@@ -278,16 +302,16 @@ export default async function SuperAdminPage() {
           <Card className="border-hairline bg-card">
             <CardContent className="space-y-5 p-5">
               <div>
-                <h2 className="text-base font-semibold text-ink">Break-glass rules</h2>
+                <h2 className="text-base font-semibold text-ink">緊急存取規則</h2>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
                   敏感讀取不在預設視圖中出現。
                 </p>
               </div>
               {[
-                "無 reason 不可 impersonate。",
-                "無 expiry 不可 impersonate。",
-                "Support 不可永久接管帳號。",
-                "所有敏感讀寫必須帶 impersonationSessionId。",
+                "無原因不可代管存取。",
+                "無到期時間不可代管存取。",
+                "客服人員不可永久接管帳號。",
+                "所有敏感讀寫必須帶代管存取階段編號。",
               ].map((rule) => (
                 <div key={rule} className="flex items-start gap-3 border-b border-hairline pb-3 last:border-b-0 last:pb-0">
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -302,24 +326,24 @@ export default async function SuperAdminPage() {
           <Card className="border-hairline bg-card">
             <CardContent className="p-0">
               <div className="border-b border-hairline p-5">
-                <h2 className="text-base font-semibold text-ink">Audit trail</h2>
+                <h2 className="text-base font-semibold text-ink">稽核紀錄</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  範例顯示 audit metadata，不顯示客戶明細或對話全文。
+                  範例顯示稽核中繼資料，不顯示客戶明細或對話全文。
                 </p>
               </div>
               <div className="divide-y divide-hairline">
                 {auditRows.map((row) => (
                   <div key={`${row.action}-${row.time}`} className="grid gap-3 p-5 md:grid-cols-[180px_minmax(0,1fr)_120px] md:items-center">
                     <div>
-                      <p className="font-mono text-xs font-semibold text-ink">{row.action}</p>
+                      <p className="text-xs font-semibold text-ink">{AUDIT_ACTION_LABELS[row.action] ?? row.action}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{row.time}</p>
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-ink">{row.actor}</p>
-                      <p className="truncate text-xs text-muted-foreground">target: {row.target}</p>
+                      <p className="truncate text-xs text-muted-foreground">對象：{row.target}</p>
                     </div>
                     <Badge variant={row.sensitivity === "BREAK_GLASS" ? "destructive" : "outline"} className="w-fit rounded-full">
-                      {row.sensitivity}
+                      {AUDIT_SENSITIVITY_LABELS[row.sensitivity] ?? row.sensitivity}
                     </Badge>
                   </div>
                 ))}
@@ -330,16 +354,16 @@ export default async function SuperAdminPage() {
           <Card className="border-hairline bg-card">
             <CardContent className="space-y-5 p-5">
               <div>
-                <h2 className="text-base font-semibold text-ink">Default visibility</h2>
+                <h2 className="text-base font-semibold text-ink">預設顯示範圍</h2>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Super admin 預設不讀敏感內容。
+                  超級管理員預設不讀取敏感內容。
                 </p>
               </div>
               {[
-                "Organization plan / billing status",
-                "AI usage cost and quota",
-                "Error, support, audit event metadata",
-                "No client detail without break-glass",
+                "組織方案／帳務狀態",
+                "AI 用量成本與額度",
+                "錯誤、客服、稽核事件的中繼資料",
+                "未經緊急存取核准不顯示客戶明細",
               ].map((item) => (
                 <div key={item} className="rounded-md border border-hairline p-3 text-sm text-ink">
                   {item}
@@ -354,26 +378,26 @@ export default async function SuperAdminPage() {
             <CardContent className="p-0">
               <div className="flex flex-col gap-2 border-b border-hairline p-5 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <h2 className="text-base font-semibold text-ink">AI turn usage</h2>
+                  <h2 className="text-base font-semibold text-ink">AI 對話輪用量</h2>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    本月每一次對話輪的用量明細（model、tokens、latency、cost、trace）。預設不顯示對話內容；客戶身份僅顯示 id。
+                    本月每一次對話輪的用量明細（模型、token 數、延遲、成本、追蹤來源）。預設不顯示對話內容；客戶身份僅顯示編號。
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="outline" className="rounded-full border-hairline">
-                    {turnUsage.counts.returned} turn(s)
+                    {turnUsage.counts.returned} 筆對話輪
                   </Badge>
                   <Badge
                     variant={turnUsage.counts.errorTurns > 0 ? "destructive" : "outline"}
                     className="rounded-full"
                   >
-                    {turnUsage.counts.errorTurns} error
+                    {turnUsage.counts.errorTurns} 筆錯誤
                   </Badge>
                   <Badge
                     variant={turnUsage.counts.missingTraceTurns > 0 ? "warning" : "outline"}
                     className="rounded-full"
                   >
-                    {turnUsage.counts.missingTraceTurns} untraced
+                    {turnUsage.counts.missingTraceTurns} 筆缺追蹤
                   </Badge>
                 </div>
               </div>
@@ -381,16 +405,16 @@ export default async function SuperAdminPage() {
                 <table className="w-full min-w-[860px] border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-hairline text-[11px] uppercase tracking-normal text-muted-foreground">
-                      <th className="px-5 py-3 font-medium">Time</th>
-                      <th className="px-3 py-3 font-medium">Org</th>
-                      <th className="px-3 py-3 font-medium">Member</th>
-                      <th className="px-3 py-3 font-medium">Module</th>
-                      <th className="px-3 py-3 font-medium">Model</th>
-                      <th className="px-3 py-3 text-right font-medium">Tokens</th>
-                      <th className="px-3 py-3 text-right font-medium">Latency</th>
-                      <th className="px-3 py-3 text-right font-medium">Cost</th>
-                      <th className="px-3 py-3 font-medium">Trace</th>
-                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 font-medium">時間</th>
+                      <th className="px-3 py-3 font-medium">組織</th>
+                      <th className="px-3 py-3 font-medium">成員</th>
+                      <th className="px-3 py-3 font-medium">模組</th>
+                      <th className="px-3 py-3 font-medium">模型</th>
+                      <th className="px-3 py-3 text-right font-medium">Token 數</th>
+                      <th className="px-3 py-3 text-right font-medium">延遲</th>
+                      <th className="px-3 py-3 text-right font-medium">成本</th>
+                      <th className="px-3 py-3 font-medium">追蹤</th>
+                      <th className="px-5 py-3 font-medium">狀態</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -424,7 +448,7 @@ export default async function SuperAdminPage() {
                         </td>
                         <td className="px-3 py-3">
                           <span className="font-mono text-[11px] text-muted-foreground">
-                            {turn.trace.source ?? "untraced"}
+                            {turn.trace.source ?? "缺追蹤"}
                           </span>
                         </td>
                         <td className="px-5 py-3">
@@ -432,7 +456,7 @@ export default async function SuperAdminPage() {
                             variant={turn.error ? "destructive" : "success"}
                             className="rounded-full text-[11px]"
                           >
-                            {turn.error ? "error" : "ok"}
+                            {turn.error ? "錯誤" : "正常"}
                           </Badge>
                         </td>
                       </tr>

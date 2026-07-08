@@ -467,7 +467,7 @@ export function GlobalAssistant() {
                   data-global-assistant-info-popover="true"
                   data-global-assistant-info-popover-card-free="true"
                 >
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sincere Question Copilot</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">誠問 AI 助手</p>
                   <p className="mt-2 text-sm leading-6 text-ink">
                     {activeClientName ? `目前聚焦：${activeClientName}` : "依目前工作頁面提供摘要、導覽與下一步建議。"}
                   </p>

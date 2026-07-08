@@ -16,6 +16,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { FormattedTime } from "@/components/ui/formatted-time";
 import { Markdown } from "@/components/ui/markdown";
+import { SECTION_TYPE_LABELS } from "@/domains/report/blueprints";
 import type { Report, ReportSection, ShareBranding, ShareCtaConfig, SharePortalConfig } from "@/domains/report/types";
 
 const fallbackBranding: ShareBranding = {
@@ -104,7 +105,7 @@ export default function ShareReportPage({ params }: { params: Promise<{ token: s
             <div>
               <p className="text-sm font-semibold leading-none">{branding.organizationName}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {branding.unitName ? `${branding.unitName}・` : ""}Secure client report
+                {branding.unitName ? `${branding.unitName}・` : ""}安全客戶報告
               </p>
             </div>
           </div>
@@ -125,7 +126,7 @@ export default function ShareReportPage({ params }: { params: Promise<{ token: s
 
         <section className="grid min-h-[calc(100svh-92px)] content-center gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Decision report</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">決策報告</p>
             <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight text-ink sm:text-5xl lg:text-6xl">
               {report.clientName} 的決策建議報告
             </h1>
@@ -152,7 +153,7 @@ export default function ShareReportPage({ params }: { params: Promise<{ token: s
           </div>
 
           <aside className="rounded-lg border border-hairline bg-background p-4" style={{ borderTopColor: accent, borderTopWidth: 3 }}>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Report status</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">報告狀態</p>
             <div className="mt-4 space-y-3">
               <MetaLine icon={<Calendar className="h-4 w-4" />} label="產出日期">
                 <FormattedTime isoString={report.createdAt} format="date" />
@@ -189,7 +190,7 @@ export default function ShareReportPage({ params }: { params: Promise<{ token: s
         <section id="next-step" className="border-t border-hairline py-10 sm:py-12">
           <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Next step</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">下一步</p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">與顧問確認可執行方案</h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
                 建議下一步是逐項確認保障缺口、預算範圍與投保順序。若有資料需要修正，請直接回覆分享此連結給您的顧問。
@@ -219,7 +220,7 @@ export default function ShareReportPage({ params }: { params: Promise<{ token: s
             <p>
               由{branding.poweredByLabel ?? "誠問 AI"}協助整理。顧問仍需依客戶最新資料、法規與商品條款完成最終確認。
             </p>
-            <p className="font-medium text-ink">Report V{report.version}.0</p>
+            <p className="font-medium text-ink">報告 V{report.version}.0</p>
           </div>
         </footer>
       </div>
@@ -306,7 +307,7 @@ function ReportSectionBlock({ highlight, index, section }: { highlight: boolean;
       <div className="grid gap-3 border-b border-hairline p-5 sm:grid-cols-[1fr_auto] sm:items-start">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            {String(index + 1).padStart(2, "0")}・{section.type}
+            {String(index + 1).padStart(2, "0")}・{SECTION_TYPE_LABELS[section.type] ?? section.type}
           </p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">{section.title}</h2>
         </div>

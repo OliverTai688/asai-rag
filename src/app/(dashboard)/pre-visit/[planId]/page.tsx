@@ -1784,7 +1784,7 @@ function RouteBRedLineContextPanel({
       ) : null}
 
       <div className="mt-4 flex justify-end border-t border-hairline pt-3">
-        <SafetyNote>由此準備包自動比對 Route B source packet；不需輸入 session/person id，也不建立正式法遵結論。</SafetyNote>
+        <SafetyNote>由此準備包自動比對 Route B 來源包；不需輸入工作階段或人物 ID，也不建立正式法遵結論。</SafetyNote>
       </div>
     </section>
   );
@@ -1868,7 +1868,7 @@ function RouteBFeedbackAdvisorContextPanel({
 
       <div className="mt-4 flex justify-end border-t border-hairline pt-3">
         <SafetyNote>
-          來源為 Route B feedback review 的 safe family profile grounding；不需輸入 session/person id，不寫 relationship graph、VisitPlan、client profile、policy 或 confirmed CRM fact。
+          來源為 Route B 回饋審閱的安全人物資料接地；不需輸入工作階段或人物 ID，不寫關係圖、拜訪準備包、客戶檔案、保單或 CRM 確認事實。
         </SafetyNote>
       </div>
     </section>
@@ -1956,7 +1956,7 @@ function RouteBStateProposalContextPanel({
 
       <div className="mt-4 flex justify-end border-t border-hairline pt-3">
         <SafetyNote>
-          來源為 theater state proposal，requiresConfirmation=true；不需輸入 session/person id，不寫 relationship graph、VisitPlan 或 confirmed CRM fact。
+          來源為劇場狀態提案，需顧問確認；不需輸入工作階段或人物 ID，不寫關係圖、拜訪準備包或 CRM 確認事實。
         </SafetyNote>
       </div>
     </section>
@@ -2045,8 +2045,8 @@ function MeetingRelationshipSignalPanel({
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
         <SafetyNote>
-          Proof：owner-scoped visitPlanId、no browser session/person id、no provider call、no AiUsageLog required、
-          no relationship graph write、no confirmed CRM fact write。
+          證明：拜訪準備包由顧問權限限定、瀏覽器不提供工作階段或人物 ID、不呼叫服務商、不需要 AiUsageLog、
+          不寫關係圖、不寫 CRM 確認事實。
         </SafetyNote>
         <Button type="button" variant="outline" className="h-8 rounded-lg px-2 text-xs" onClick={onOpenMeeting}>
           <Mic className="mr-2 h-3.5 w-3.5" />
@@ -2110,7 +2110,7 @@ function RelationshipConfirmationPanel({
   const localConfirmedCount = Object.values(states).filter((state) => state === "confirmed_in_meeting").length;
   const localAskInInterviewCount = Object.values(states).filter((state) => state === "ask_in_interview").length;
   const boundaryStatusLabel = isQuickstart
-    ? "Quickstart local"
+    ? "快速體驗本機狀態"
     : isValidatingBoundary
       ? "驗證中"
       : boundary
@@ -2600,7 +2600,7 @@ function getRouteBFeedbackAdvisorStatusCopy(status: VisitRouteBFeedbackAdvisorCo
   }
 
   if (status === "NO_ROUTE_B_SESSION") {
-    return "這份準備包尚未找到 owner-scoped Route B 劇場 session；可先照常使用準備包。";
+    return "這份準備包尚未找到顧問名下的 Route B 劇場工作階段；可先照常使用準備包。";
   }
 
   if (status === "NO_FEEDBACK_REVIEW") {

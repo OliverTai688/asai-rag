@@ -119,7 +119,7 @@ Content width     max-w-[1200px]；文字段落 max-w-[680px]
 
 - **Button**：新增 `mono`（黑底白字）與 `monoOutline`（髮絲線）variant，作為主 CTA；`default`(navy) 降為次要；`gold` 僅保留給單一 premium 場景。圓角 pill（`rounded-full`）或 12px。
 - **Card**：移除 drop shadow，改 1px `--hairline` 邊框 + 平面；hover 僅 border 變深 + 1px 位移。`CardGold` 左金條保留但細化為 1px。
-- **Badge**：中性化，預設 `--ink` / 髮絲 outline；藍金 variant 僅特例。
+- **Badge**：中性化，預設 `--ink` / 髮絲 outline；藍金 variant 僅特例。**例外授權**：為配合合規與狀態顯示（success/warning/destructive/blue），保留獨立的「語意狀態色」變數（如 `#E8F5E9` 等），此為刻意保留的設計例外，不需強制收斂為純中性。
 - **Focus ring**：navy `--ring`，3px 柔光，全站一致。
 
 ### 3.5b Depth layer — 「克制 ≠ 空洞」（重要修正）

@@ -6,6 +6,8 @@ import type { Client } from "@/domains/client/types";
 import type { SpinSession } from "@/domains/spin/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { 
   MessageSquare, 
   Plus, 
@@ -29,6 +31,14 @@ import { useRouter } from "next/navigation";
 import { QuickstartGuide } from "@/components/demo/quickstart-guide";
 import { getQuickstartSpinFixture } from "@/domains/demo/quickstart";
 import { toast } from "sonner";
+
+const phaseLabel: Record<string, string> = {
+  SITUATION: "情況",
+  PROBLEM: "問題",
+  IMPLICATION: "影響",
+  NEED_PAYOFF: "需求效益",
+  COMPLETE: "完成",
+};
 
 function SpinListContent() {
   const router = useRouter();
@@ -171,44 +181,44 @@ function SpinListContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">AI 了解客戶</h1>
-          <p className="text-zinc-500 font-medium">用白話陪你釐清客戶狀況，背後以 SPIN 架構整理需求與下一步。</p>
+          <p className="text-muted-foreground font-medium">用白話陪你釐清客戶狀況，背後以 SPIN 架構整理需求與下一步。</p>
         </div>
         
         <Dialog>
           <DialogTrigger>
-            <div className="inline-flex items-center justify-center rounded-full bg-[#1A3A6B] hover:bg-[#1565C0] h-11 px-6 shadow-lg shadow-[#1565C0]/20 text-white font-medium text-sm cursor-pointer transition-colors">
+            <div className={cn(buttonVariants({ variant: "mono", size: "lg" }), "cursor-pointer")}>
               <Plus className="w-5 h-5 mr-2" /> 開始新對話
             </div>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px] rounded-3xl border-zinc-200 dark:border-zinc-800">
+          <DialogContent className="sm:max-w-[425px] rounded-lg border-hairline">
             <DialogHeader>
               <DialogTitle>選擇客戶</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 pt-4">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-                <Input 
-                  placeholder="搜尋客戶姓名..." 
-                  className="pl-10 h-11 rounded-xl bg-zinc-50 border-none"
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="搜尋客戶姓名..."
+                  className="pl-10 h-11 rounded-lg bg-muted border-none"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
               <div className="max-h-[300px] overflow-y-auto space-y-2 pr-2 custom-scrollbar">
                 {filteredClients.map(client => (
-                  <button 
+                  <button
                     key={client.id}
                     onClick={() => handleStartSession(client.id, client.name)}
                     disabled={isCreating}
-                    className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors text-left group"
+                    className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-muted transition-colors text-left group"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#EBF3FB] dark:bg-[#1A3A6B]/20 flex items-center justify-center">
-                        <User className="w-4 h-4 text-[#1565C0]" />
+                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                        <User className="w-4 h-4 text-primary" />
                       </div>
                       <span className="font-bold">{client.name}</span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-zinc-300 group-hover:translate-x-1 transition-all" />
+                    <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-1 transition-all" />
                   </button>
                 ))}
               </div>
@@ -217,39 +227,39 @@ function SpinListContent() {
         </Dialog>
       </div>
 
-      <QuickstartGuide currentStepId="spin" />
+      {isQuickstart ? <QuickstartGuide currentStepId="spin" /> : null}
 
       {visibleSessions.length === 0 ? (
-        <div className="text-center py-32 bg-white dark:bg-zinc-900 rounded-3xl border-2 border-dashed border-zinc-100 dark:border-zinc-800">
-          <div className="w-16 h-16 bg-[#EBF3FB] dark:bg-[#1A3A6B]/20 rounded-full flex items-center justify-center mx-auto mb-4">
-            <MessageSquare className="w-8 h-8 text-[#1565C0]" />
+        <div className="text-center py-32 bg-card rounded-lg border border-dashed border-hairline">
+          <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+            <MessageSquare className="w-8 h-8 text-primary" />
           </div>
           <h3 className="text-lg font-bold mb-2">尚無對話記錄</h3>
-          <p className="text-zinc-500 mb-6">點擊上方按鈕，開始為您的客戶規劃 SPIN 銷售策略。</p>
+          <p className="text-muted-foreground mb-6">點擊上方按鈕，開始為您的客戶規劃 SPIN 銷售策略。</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {visibleSessions.map((session) => (
             <Link key={session.id} href={`/spin/${session.id}`}>
-              <Card className="rounded-3xl border-zinc-200 dark:border-zinc-800 hover:shadow-md transition-all group overflow-hidden">
+              <Card className="rounded-lg border-hairline hover:border-hairline-2 transition-colors group overflow-hidden">
                 <CardContent className="p-4 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-[#EBF3FB] dark:bg-[#1A3A6B]/20 flex items-center justify-center text-[#1565C0] group-hover:scale-110 transition-transform">
+                    <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                       <MessageSquare className="w-6 h-6" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-bold text-lg">{session.clientName}</span>
-                        <Badge variant="outline" className="text-[10px] py-0 h-4 bg-zinc-100 dark:bg-zinc-800 border-none font-bold">
-                          {session.phase}
+                        <Badge variant="outline" className="text-[10px] py-0 h-4 bg-muted border-none font-bold">
+                          {phaseLabel[session.phase] ?? session.phase}
                         </Badge>
                       </div>
-                      <p className="text-xs text-zinc-500 flex items-center gap-1 font-medium">
+                      <p className="text-xs text-muted-foreground flex items-center gap-1 font-medium">
                         <Clock className="w-3 h-3" /> 最後更新於 <FormattedTime isoString={session.updatedAt} />
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-zinc-300 group-hover:translate-x-1 transition-all" />
+                  <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-all" />
                 </CardContent>
               </Card>
             </Link>

@@ -1012,7 +1012,7 @@ const planConfigs = [
   {
     id: "demo_plan_free",
     plan: "FREE",
-    displayName: "Free",
+    displayName: "免費版",
     maxMembers: 1,
     maxCollaborators: 0,
     maxUnits: 1,
@@ -1024,7 +1024,7 @@ const planConfigs = [
   {
     id: "demo_plan_starter",
     plan: "STARTER",
-    displayName: "Starter",
+    displayName: "個人",
     maxMembers: 1,
     maxCollaborators: 2,
     maxUnits: 1,
@@ -1036,7 +1036,7 @@ const planConfigs = [
   {
     id: "demo_plan_pro",
     plan: "PRO",
-    displayName: "Pro",
+    displayName: "團隊",
     maxMembers: 20,
     maxCollaborators: 5,
     maxUnits: 1,
@@ -1048,7 +1048,7 @@ const planConfigs = [
   {
     id: "demo_plan_enterprise",
     plan: "ENTERPRISE",
-    displayName: "Enterprise",
+    displayName: "企業",
     maxMembers: 500,
     maxCollaborators: 25,
     maxUnits: 100,

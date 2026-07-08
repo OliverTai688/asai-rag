@@ -723,9 +723,9 @@ function PostVisitNotesWorkspace({
               className="mt-3 flex items-center justify-between gap-3 border-t border-hairline pt-3"
             >
               <p className="text-xs leading-5 text-muted-foreground">
-                先生成可引用摘要，再從 writeback 卡片選 CRM 候選、洞察或追蹤任務。
+                先生成可引用摘要，再從寫回卡片選 CRM 候選、洞察或追蹤任務。
               </p>
-              <Badge variant="secondary">CRM fact: no direct write</Badge>
+              <Badge variant="secondary">不直接寫 CRM 事實</Badge>
               <Button
                 type="button"
                 variant="outline"
@@ -918,7 +918,7 @@ function QuickCaptureResultPanel({ result }: { result: QuickCaptureResult }) {
           <CheckCircle2 className="h-3.5 w-3.5" />
           已建立記憶交接
         </div>
-        <Badge variant="success">READY</Badge>
+        <Badge variant="success">已就緒</Badge>
       </div>
       <div className="mt-3 grid gap-2 text-xs leading-5 text-muted-foreground">
         <p>記憶候選：{result.memoryCandidates.length} 筆</p>
@@ -934,8 +934,8 @@ function QuickCaptureResultPanel({ result }: { result: QuickCaptureResult }) {
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Badge variant="secondary">scope: {result.safety.scopeSource}</Badge>
-        <Badge variant="secondary">provider: none</Badge>
+        <Badge variant="secondary">範圍：{result.safety.scopeSource}</Badge>
+        <Badge variant="secondary">不呼叫服務商</Badge>
         <Badge variant="secondary">敏感度：{safetyLabel}</Badge>
       </div>
     </div>

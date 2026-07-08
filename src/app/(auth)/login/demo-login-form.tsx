@@ -46,14 +46,14 @@ export function DemoLoginForm({
       }
 
       setPendingEmail(null);
-      setError("體驗帳號登入失敗，請確認 demo 資料已 seed。");
+      setError("體驗帳號登入失敗，請確認體驗資料已準備完成。");
     });
   }
 
   return (
     <div className="mt-4 rounded-xl border border-hairline bg-paper-2 p-4">
       <div className="mb-3 flex items-center gap-2">
-        <span className="inline-flex items-center gap-1 rounded-full border border-[#1A3A6B]/20 bg-[#1A3A6B]/5 px-2.5 py-0.5 text-[11px] font-semibold text-[#1A3A6B]">
+        <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
           <Sparkles className="size-3" />
           開發體驗
         </span>
@@ -73,14 +73,14 @@ export function DemoLoginForm({
               aria-label={`一鍵登入${account.label}`}
               className={cn(
                 "flex flex-col gap-0.5 rounded-lg border border-hairline bg-paper px-3 py-2.5 text-left transition-colors",
-                "hover:border-[#1A3A6B] disabled:opacity-60",
-                isLoading && "border-[#1A3A6B] bg-[#1A3A6B]/5"
+                "hover:border-primary disabled:opacity-60",
+                isLoading && "border-primary bg-primary/5"
               )}
             >
               <span className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-ink">{account.label}</span>
                 {isLoading ? (
-                  <Loader2 className="size-3.5 animate-spin text-[#1A3A6B]" />
+                  <Loader2 className="size-3.5 animate-spin text-primary" />
                 ) : null}
               </span>
               <span className="truncate font-mono text-[11px] text-muted-foreground">

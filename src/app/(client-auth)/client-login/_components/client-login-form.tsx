@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 export function ClientLoginForm({ initialToken = "" }: { initialToken?: string }) {
   const [token, setToken] = useState(initialToken);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
-  const [message, setMessage] = useState("Client session 與 member app session 分離，不能互相升級權限。");
+  const [message, setMessage] = useState("客戶入口與顧問工作台分離，客戶無法取得內部工作區權限。");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,20 +37,20 @@ export function ClientLoginForm({ initialToken = "" }: { initialToken?: string }
       <CardHeader>
         <CardTitle>登入客戶頁</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          目前支援由分享連結 token 建立 client session；正式版可再接 email OTP 或 client user。
+          目前可使用顧問提供的分享授權碼進入；正式版會支援電子郵件驗證登入。
         </p>
       </CardHeader>
       <CardContent>
         <form className="space-y-4" onSubmit={handleSubmit}>
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-muted-foreground">分享授權 token</span>
+            <span className="text-xs font-semibold text-muted-foreground">分享授權碼</span>
             <Input
               id="client-token"
               name="token"
-              placeholder="demo-share-wang"
+              placeholder="請貼上分享授權碼"
               value={token}
               onChange={(event) => setToken(event.target.value)}
-              aria-label="分享授權 token"
+              aria-label="分享授權碼"
               autoComplete="off"
             />
           </label>

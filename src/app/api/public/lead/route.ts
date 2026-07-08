@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       apiErrors.rateLimited(
         "PUBLIC_LEAD_RATE_LIMITED",
         result.retryAfterSeconds,
-        "Too many private beta requests. Please try again later.",
+        "私測申請次數過多，請稍後再試。",
       ),
     );
   }

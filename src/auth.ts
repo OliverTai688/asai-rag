@@ -19,10 +19,10 @@ const emailCodeSchema = z.object({
 
 const productionCredentialsProvider = Credentials({
   id: "password",
-  name: "Email and password",
+  name: "電子郵件與密碼",
   credentials: {
-    email: { label: "Email", type: "email" },
-    password: { label: "Password", type: "password" },
+    email: { label: "電子郵件", type: "email" },
+    password: { label: "密碼", type: "password" },
   },
   async authorize(credentials) {
     const parsed = credentialsSchema.safeParse(credentials);
@@ -51,10 +51,10 @@ const productionCredentialsProvider = Credentials({
 
 const emailCodeProvider = Credentials({
   id: "email-code",
-  name: "Email verification code",
+  name: "電子郵件驗證碼",
   credentials: {
-    email: { label: "Email", type: "email" },
-    code: { label: "Code", type: "text" },
+    email: { label: "電子郵件", type: "email" },
+    code: { label: "驗證碼", type: "text" },
   },
   async authorize(credentials) {
     const parsed = emailCodeSchema.safeParse(credentials);
@@ -85,10 +85,10 @@ const demoCredentialsProvider =
     ? [
         Credentials({
           id: "demo-credentials",
-          name: "Demo account",
+          name: "示範帳號",
           credentials: {
-            email: { label: "Email", type: "email" },
-            password: { label: "Password", type: "password" },
+            email: { label: "電子郵件", type: "email" },
+            password: { label: "密碼", type: "password" },
           },
           async authorize(credentials) {
             const parsed = credentialsSchema.safeParse(credentials);

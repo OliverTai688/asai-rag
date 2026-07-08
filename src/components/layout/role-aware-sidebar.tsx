@@ -37,6 +37,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useAssistantStore } from "@/domains/assistant/store";
+import { DEFAULT_PLAN_CONFIGS } from "@/domains/subscription/plan-config";
+import type { PlanType } from "@/domains/subscription/types";
 import type {
   WorkspaceSidebarRenderItem,
   WorkspaceSidebarRenderModel,
@@ -408,11 +410,7 @@ function formatUsageMetric(metric: WorkspaceSidebarRenderModel["subscriptionBoun
 }
 
 function formatSubscriptionPlan(plan: string) {
-  return plan
-    .toLowerCase()
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+  return DEFAULT_PLAN_CONFIGS[plan as PlanType]?.displayName ?? plan;
 }
 
 function SidebarSubscriptionBoundary({
@@ -425,10 +423,6 @@ function SidebarSubscriptionBoundary({
   const boundary = model.subscriptionBoundary;
   const checkoutLabel =
     boundary.checkoutStatus.status === "disabled" ? "付款未啟用" : "付款可用";
-  const sourceLabel =
-    boundary.source === "server_subscription_dto"
-      ? "server subscription DTO"
-      : "session fallback";
   const summaryLabel = `方案 ${boundary.plan}，AI 額度 ${formatUsageMetric(
     boundary.usage.aiQuota,
   )}，席位 ${formatUsageMetric(boundary.usage.seats)}，${checkoutLabel}`;
@@ -481,7 +475,6 @@ function SidebarSubscriptionBoundary({
         <span>協作者 {formatUsageMetric(boundary.usage.collaborators)}</span>
         <span>單位 {formatUsageMetric(boundary.usage.units)}</span>
       </div>
-      <p className="mt-2 text-[10px] uppercase tracking-[0.12em]">{sourceLabel}</p>
     </div>
   );
 }

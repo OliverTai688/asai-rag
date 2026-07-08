@@ -46,8 +46,8 @@ function HeatPopover() {
         data-global-assistant-heat-popover-card-free="true"
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Engagement</p>
-          <span className="text-[10px] tabular-nums text-muted-foreground">Top 3</span>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">互動熱度</p>
+          <span className="text-[10px] tabular-nums text-muted-foreground">前 3 名</span>
         </div>
         <div
           className="mt-3 space-y-3 border-y border-hairline py-3"
