@@ -9,6 +9,7 @@ import {
 } from "../src/domains/subscription/ledger";
 
 const notifyLedger = buildEcpayNotifyLedgerIdempotencyContract({
+  MerchantID: "12345678",
   MerchantTradeNo: "ecpay-boundary-order-notify",
   TradeNo: "ecpay-provider-trade-redacted",
   RtnCode: 1,

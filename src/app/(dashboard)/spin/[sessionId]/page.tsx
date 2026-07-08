@@ -59,10 +59,10 @@ interface SpinSuggestion {
 }
 
 const SPIN_TYPE_COLOR: Record<SpinSuggestion["spinType"], string> = {
-  S: "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300",
-  P: "bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300",
-  I: "bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300",
-  N: "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300",
+  S: "bg-muted text-primary",
+  P: "bg-muted text-primary",
+  I: "bg-muted text-primary",
+  N: "bg-muted text-primary",
 };
 
 const SPIN_TYPE_LABEL: Record<SpinSuggestion["spinType"], string> = {
@@ -265,7 +265,7 @@ export default function SpinConversationPage() {
 
   if (!session) {
     return (
-      <div className="p-20 text-center text-sm font-semibold text-zinc-500">
+      <div className="p-20 text-center text-sm font-semibold text-muted-foreground">
         {isQuickstart || serverSessionStatus === "loading" || serverSessionStatus === "idle" ? "載入 AI 了解客戶..." : "對話不存在"}
       </div>
     );
@@ -523,10 +523,10 @@ export default function SpinConversationPage() {
   };
 
   const phaseLabel: Record<string, string> = {
-    SITUATION: "情境",
+    SITUATION: "情況",
     PROBLEM: "問題",
-    IMPLICATION: "暗示",
-    NEED_PAYOFF: "需求",
+    IMPLICATION: "影響",
+    NEED_PAYOFF: "需求效益",
     COMPLETE: "完成",
   };
 
@@ -547,21 +547,21 @@ export default function SpinConversationPage() {
           <Link
             href="/spin"
             aria-label="回 AI 了解客戶"
-            className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-full transition-colors"
+            className="p-2 hover:bg-muted rounded-full transition-colors"
           >
-            <ChevronLeft className="w-5 h-5 text-zinc-400" />
+            <ChevronLeft className="w-5 h-5 text-muted-foreground" />
           </Link>
           <div>
-            <p className="mb-1 text-[10px] font-black uppercase tracking-[0.14em] text-zinc-400">
+            <p className="mb-1 text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">
               AI 了解客戶
             </p>
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold">{session.clientName}</h2>
-              <Badge variant="outline" className="bg-[#EBF3FB] dark:bg-[#1A3A6B]/20 text-[#1565C0] border-none font-bold">
+              <Badge variant="outline" className="bg-muted text-primary border-none font-bold">
                 {session.mode === "SELF_CLARIFY" ? "思考模式" : "提議模式"}
               </Badge>
             </div>
-            <p className="text-xs text-zinc-500 font-medium tracking-wide">
+            <p className="text-xs text-muted-foreground font-medium tracking-wide">
               當前進度：{phaseLabel[session.phase] ?? session.phase}
             </p>
           </div>
@@ -571,25 +571,17 @@ export default function SpinConversationPage() {
             <Button
               variant="outline"
               size="sm"
-              className="rounded-xl font-bold gap-2 text-red-500 border-red-500/20 hover:bg-red-50"
+              className="rounded-lg font-bold gap-2 text-destructive border-destructive/20 hover:bg-destructive/10"
               onClick={handleEndSession}
             >
               結束對話
             </Button>
           )}
-          <Button variant="ghost" size="sm" className="rounded-xl font-bold gap-2" onClick={handleModeToggle}>
+          <Button variant="ghost" size="sm" className="rounded-lg font-bold gap-2" onClick={handleModeToggle}>
             <RefreshCcw className="w-4 h-4" /> 切換模式
           </Button>
         </div>
       </div>
-
-      <QuickstartGuide
-        currentStepId="spin"
-        compact
-        className="mb-4"
-        nextHref={`/theater?clientId=${session.clientId}&spinId=${session.id}&autoCreate=true&demo=quickstart`}
-        nextLabel="下一步：劇場演練"
-      />
 
       {/* Phase Stepper */}
       <div className="grid grid-cols-4 gap-2 mb-4">
@@ -605,28 +597,28 @@ export default function SpinConversationPage() {
               <div className={cn(
                 "h-1.5 rounded-full transition-all duration-500",
                 isCurrent
-                  ? "bg-[#1A3A6B] shadow-[0_0_8px_rgba(79,70,229,0.5)]"
+                  ? "bg-primary"
                   : isCompleted
-                    ? "bg-[#2196F3]"
-                    : "bg-zinc-100 dark:bg-zinc-800"
+                    ? "bg-primary/50"
+                    : "bg-muted"
               )} />
               <div className="flex items-center justify-center gap-1">
                 <p className={cn(
                   "text-[10px] font-black uppercase tracking-tighter",
                   isCurrent
-                    ? "text-[#1565C0]"
+                    ? "text-primary"
                     : isCompleted
-                      ? "text-zinc-500 font-bold"
-                      : "text-zinc-300 font-medium"
+                      ? "text-muted-foreground font-bold"
+                      : "text-muted-foreground/60 font-medium"
                 )}>
-                  {p.split("_")[0]}
+                  {phaseLabel[p]}
                 </p>
                 {count > 0 && (
                   <span className={cn(
                     "text-[9px] font-black rounded-full px-1 min-w-[14px] text-center",
                     isCurrent
-                      ? "bg-[#1A3A6B] text-white"
-                      : "bg-zinc-200 dark:bg-zinc-700 text-zinc-500"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground"
                   )}>
                     {count}
                   </span>
@@ -640,7 +632,7 @@ export default function SpinConversationPage() {
       {/* Phase advance bar */}
       {session.phase !== "COMPLETE" && (
         <div className="flex items-center justify-between mb-3">
-          <span className="text-[10px] text-zinc-400 font-bold tracking-widest uppercase">
+          <span className="text-[10px] text-muted-foreground font-bold tracking-widest uppercase">
             {phaseLabel[session.phase]} 階段
           </span>
           <Button
@@ -649,8 +641,8 @@ export default function SpinConversationPage() {
             className={cn(
               "rounded-xl font-bold text-xs gap-1.5 h-7 px-3 transition-all",
               currentPhaseOutputs.length > 0
-                ? "border-[#1565C0]/30 text-[#1565C0] hover:bg-[#EBF3FB] dark:hover:bg-[#1A3A6B]/20"
-                : "border-zinc-200 text-zinc-300 cursor-not-allowed"
+                ? "border-primary/30 text-primary hover:bg-muted"
+                : "border-hairline text-muted-foreground/60 cursor-not-allowed"
             )}
             disabled={currentPhaseOutputs.length === 0 || isTyping}
             onClick={() => handleAdvancePhase("USER")}
@@ -662,9 +654,9 @@ export default function SpinConversationPage() {
 
       {/* 客戶輪廓面板（收合式） */}
       {client && (
-        <div className="mb-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+        <div className="mb-3 rounded-lg border border-hairline bg-card overflow-hidden">
           <button
-            className="w-full flex items-center justify-between px-4 py-2.5 text-[10px] font-black text-zinc-400 uppercase tracking-widest hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
+            className="w-full flex items-center justify-between px-4 py-2.5 text-[10px] font-black text-muted-foreground uppercase tracking-widest hover:bg-muted transition-colors"
             onClick={() => setProfileOpen(v => !v)}
           >
             <span className="flex items-center gap-1.5">
@@ -673,42 +665,42 @@ export default function SpinConversationPage() {
             {profileOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
           {profileOpen && (
-            <div className="px-4 pb-3 grid grid-cols-3 gap-3 border-t border-zinc-100 dark:border-zinc-800 pt-3">
+            <div className="px-4 pb-3 grid grid-cols-3 gap-3 border-t border-hairline pt-3">
               <div className="flex items-start gap-2">
-                <Briefcase className="w-3.5 h-3.5 text-zinc-400 mt-0.5 shrink-0" />
+                <Briefcase className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">職業</p>
-                  <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-0.5">{client.occupation || "—"}</p>
+                  <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">職業</p>
+                  <p className="text-xs font-semibold text-foreground mt-0.5">{client.occupation || "—"}</p>
                 </div>
               </div>
               <div className="flex items-start gap-2">
-                <ShieldCheck className="w-3.5 h-3.5 text-zinc-400 mt-0.5 shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">現有保單</p>
-                  <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-0.5">
+                  <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">現有保單</p>
+                  <p className="text-xs font-semibold text-foreground mt-0.5">
                     {client.existingPolicies?.length ? `${client.existingPolicies.length} 張` : "無資料"}
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-2">
-                <Users className="w-3.5 h-3.5 text-zinc-400 mt-0.5 shrink-0" />
+                <Users className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">家庭成員</p>
-                  <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-0.5">
+                  <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">家庭成員</p>
+                  <p className="text-xs font-semibold text-foreground mt-0.5">
                     {client.family?.length ? `${client.family.length} 人` : "無資料"}
                   </p>
                 </div>
               </div>
               {client.annualIncome > 0 && (
-                <div className="col-span-3 flex items-center gap-2 pt-1.5 border-t border-zinc-100 dark:border-zinc-800">
-                  <p className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">年收入</p>
-                  <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                <div className="col-span-3 flex items-center gap-2 pt-1.5 border-t border-hairline">
+                  <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">年收入</p>
+                  <p className="text-xs font-semibold text-foreground">
                     {(client.annualIncome / 10000).toFixed(0)} 萬
                   </p>
                   {client.aiTags?.length > 0 && (
                     <div className="flex gap-1 ml-auto">
                       {client.aiTags.slice(0, 3).map(tag => (
-                        <span key={tag} className="text-[9px] bg-zinc-100 dark:bg-zinc-800 text-zinc-500 rounded-full px-2 py-0.5 font-bold">{tag}</span>
+                        <span key={tag} className="text-[9px] bg-muted text-muted-foreground rounded-full px-2 py-0.5 font-bold">{tag}</span>
                       ))}
                     </div>
                   )}
@@ -727,7 +719,7 @@ export default function SpinConversationPage() {
           </Badge>
         ))}
         {session.phase !== "COMPLETE" && currentPhaseOutputs.length === 0 && (
-          <span className="text-[10px] text-zinc-400 font-bold tracking-widest italic ml-1">WAITING FOR INSIGHTS...</span>
+          <span className="text-[10px] text-muted-foreground font-bold tracking-widest italic ml-1">尚未擷取到洞察…</span>
         )}
       </div>
 
@@ -746,23 +738,23 @@ export default function SpinConversationPage() {
               )}
             >
               <div className={cn(
-                "w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 shadow-sm",
-                m.role === "user" ? "bg-zinc-900 text-white" : "bg-[#1A3A6B] text-white"
+                "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
+                m.role === "user" ? "bg-foreground text-background" : "bg-primary text-primary-foreground"
               )}>
                 {m.role === "user" ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
               </div>
               <div className={cn(
-                "max-w-[80%] p-4 rounded-3xl text-sm leading-relaxed",
+                "max-w-[80%] p-4 rounded-lg text-sm leading-relaxed",
                 m.role === "user"
-                  ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-tr-sm font-medium whitespace-pre-wrap"
-                  : "bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 shadow-sm rounded-tl-sm"
+                  ? "bg-muted text-foreground rounded-tr-sm font-medium whitespace-pre-wrap"
+                  : "bg-card border border-hairline rounded-tl-sm"
               )}>
                 {m.role === "user" ? (
                   m.content
                 ) : (
                   <Markdown
                     content={m.isStreaming ? m.content + "▋" : m.content}
-                    className="text-sm [&_p]:my-1.5 [&_ul]:my-1.5 [&_ol]:my-1.5 [&_li]:my-0.5 [&_strong]:font-black [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_blockquote]:border-l-2 [&_blockquote]:border-[#1565C0]/30 [&_blockquote]:pl-3 [&_blockquote]:text-zinc-500 [&_code]:bg-zinc-100 [&_code]:dark:bg-zinc-800 [&_code]:px-1 [&_code]:rounded [&_code]:text-[#1565C0] [&_code]:text-xs [&_code]:font-mono"
+                    className="text-sm [&_p]:my-1.5 [&_ul]:my-1.5 [&_ol]:my-1.5 [&_li]:my-0.5 [&_strong]:font-black [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_blockquote]:border-l-2 [&_blockquote]:border-primary/30 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_code]:bg-muted [&_code]:px-1 [&_code]:rounded [&_code]:text-primary [&_code]:text-xs [&_code]:font-mono"
                   />
                 )}
               </div>
@@ -770,14 +762,14 @@ export default function SpinConversationPage() {
           ))}
           {isTyping && messages[messages.length - 1]?.role === "user" && (
             <div className="flex items-center gap-4">
-              <div className="w-9 h-9 rounded-2xl bg-[#1A3A6B] flex items-center justify-center text-white shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shrink-0">
                 <Bot className="w-5 h-5" />
               </div>
-              <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 p-4 rounded-3xl rounded-tl-sm">
+              <div className="bg-card border border-hairline p-4 rounded-lg rounded-tl-sm">
                 <div className="flex gap-1">
-                  <div className="w-1.5 h-1.5 bg-[#2196F3] rounded-full animate-bounce [animation-delay:-0.3s]" />
-                  <div className="w-1.5 h-1.5 bg-[#2196F3] rounded-full animate-bounce [animation-delay:-0.15s]" />
-                  <div className="w-1.5 h-1.5 bg-[#2196F3] rounded-full animate-bounce" />
+                  <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]" />
+                  <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce [animation-delay:-0.15s]" />
+                  <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" />
                 </div>
               </div>
             </div>
@@ -787,9 +779,9 @@ export default function SpinConversationPage() {
 
       {/* 動態問題建議列 */}
       {suggestions.length > 0 && session.phase !== "COMPLETE" && (
-        <div className="mt-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div className="mt-3 rounded-lg border border-hairline bg-card overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
           <button
-            className="w-full flex items-center justify-between px-4 py-2.5 text-[10px] font-black text-zinc-400 uppercase tracking-widest hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
+            className="w-full flex items-center justify-between px-4 py-2.5 text-[10px] font-black text-muted-foreground uppercase tracking-widest hover:bg-muted transition-colors"
             onClick={() => setSuggestionsOpen(v => !v)}
           >
             <span className="flex items-center gap-1.5">
@@ -799,24 +791,24 @@ export default function SpinConversationPage() {
           </button>
 
           {suggestionsOpen && (
-            <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            <div className="divide-y divide-hairline">
               {suggestions.map((s, i) => (
                 <div key={i} className="flex items-start gap-3 px-4 py-3 group">
                   <Badge className={cn("shrink-0 mt-0.5 border-none text-[10px] font-black", SPIN_TYPE_COLOR[s.spinType])}>
                     {SPIN_TYPE_LABEL[s.spinType]}
                   </Badge>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200 leading-snug">
+                    <p className="text-sm font-medium text-foreground leading-snug">
                       {s.question}
                     </p>
-                    <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
                       → {s.rationale}
                     </p>
                   </div>
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="shrink-0 h-7 px-2.5 text-xs font-bold text-[#1565C0] hover:bg-[#EBF3FB] dark:hover:bg-[#1A3A6B]/20 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="shrink-0 h-7 px-2.5 text-xs font-bold text-primary hover:bg-muted rounded-xl opacity-0 group-hover:opacity-100 transition-opacity"
                     onClick={() => setInput(s.question)}
                   >
                     使用
@@ -832,7 +824,7 @@ export default function SpinConversationPage() {
       <div className="pt-3">
         {session.phase === "COMPLETE" ? (
           /* COMPLETE：摘要卡片 + CTA */
-          <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-6 space-y-5">
+          <div className="bg-card rounded-lg border border-hairline p-6 space-y-5">
             {/* 完成標題 */}
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center shrink-0">
@@ -840,7 +832,7 @@ export default function SpinConversationPage() {
               </div>
               <div>
                 <p className="font-bold text-sm">SPIN 對話完成</p>
-                <p className="text-xs text-zinc-400 font-medium">
+                <p className="text-xs text-muted-foreground font-medium">
                   已整理 {session.transitions?.length ?? 0} 個階段的洞察
                 </p>
               </div>
@@ -851,7 +843,7 @@ export default function SpinConversationPage() {
               <div className="space-y-3">
                 {(session.summary.keyInsights?.length ?? 0) > 0 && (
                   <div>
-                    <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-1.5">情境洞察</p>
+                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1.5">情境洞察</p>
                     <div className="flex flex-wrap gap-1.5">
                       {session.summary.keyInsights.map((insight, i) => (
                         <Badge key={i} className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-none text-xs font-medium">
@@ -863,7 +855,7 @@ export default function SpinConversationPage() {
                 )}
                 {(session.summary.keyProblems?.length ?? 0) > 0 && (
                   <div>
-                    <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-1.5">發現問題</p>
+                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1.5">發現問題</p>
                     <div className="flex flex-wrap gap-1.5">
                       {session.summary.keyProblems.map((problem, i) => (
                         <Badge key={i} className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border-none text-xs font-medium">
@@ -875,7 +867,7 @@ export default function SpinConversationPage() {
                 )}
                 {(session.summary.suggestedActions?.length ?? 0) > 0 && (
                   <div>
-                    <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-1.5">建議行動</p>
+                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1.5">建議行動</p>
                     <div className="flex flex-wrap gap-1.5">
                       {session.summary.suggestedActions.map((action, i) => (
                         <Badge key={i} className="bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border-none text-xs font-medium">
@@ -891,7 +883,7 @@ export default function SpinConversationPage() {
             {/* CTA 按鈕 */}
             <div className="flex gap-3 pt-1">
               <Button
-                className="flex-1 rounded-2xl bg-[#1A3A6B] hover:bg-[#1565C0] font-bold gap-2 shadow-lg shadow-[#1565C0]/20"
+                className="flex-1 rounded-lg bg-primary hover:bg-primary/90 font-bold gap-2"
                 onClick={handleGenerateOutline}
                 disabled={isGeneratingOutline}
               >
@@ -904,14 +896,14 @@ export default function SpinConversationPage() {
               </Button>
               <Button
                 variant="outline"
-                className="flex-1 rounded-2xl font-bold gap-2 border-zinc-200 dark:border-zinc-700"
+                className="flex-1 rounded-lg font-bold gap-2 border-hairline"
                 onClick={() => router.push(`/reports?fromSpin=${sessionId}&clientId=${session.clientId}`)}
               >
                 <FileText className="w-4 h-4" /> 生成客戶報告
               </Button>
               <Button
                 variant="ghost"
-                className="rounded-2xl font-bold gap-2 px-4"
+                className="rounded-lg font-bold gap-2 px-4"
                 onClick={() => router.push(`/theater?fromSpin=${sessionId}&clientId=${session.clientId}`)}
               >
                 <Swords className="w-4 h-4" /> AI 劇場演練
@@ -920,7 +912,7 @@ export default function SpinConversationPage() {
           </div>
         ) : (
           /* 一般狀態：輸入框 */
-          <div className="bg-white dark:bg-zinc-900 p-2 rounded-3xl border border-zinc-200 dark:border-zinc-800 shadow-xl focus-within:ring-2 ring-[#1565C0]/20 transition-all">
+          <div className="bg-card p-2 rounded-lg border border-hairline focus-within:ring-2 ring-ring/30 transition-all">
             <Textarea
               placeholder={
                 session.mode === "SELF_CLARIFY"
@@ -938,14 +930,14 @@ export default function SpinConversationPage() {
               }}
             />
             <div className="flex items-center justify-between px-2 pb-2">
-              <span className="text-[10px] text-zinc-400 font-bold ml-2">Enter 換行　⌘↵ 送出</span>
+              <span className="text-[10px] text-muted-foreground font-bold ml-2">Enter 換行　⌘↵ 送出</span>
               <Button
                 size="icon"
                 className={cn(
-                  "rounded-2xl w-10 h-10 transition-all",
+                  "rounded-lg w-10 h-10 transition-all",
                   input.trim()
-                    ? "bg-[#1A3A6B] hover:bg-[#1565C0] shadow-lg shadow-[#1565C0]/30"
-                    : "bg-zinc-100 dark:bg-zinc-800 text-zinc-400"
+                    ? "bg-primary hover:bg-primary/90"
+                    : "bg-muted text-muted-foreground"
                 )}
                 onClick={handleSend}
                 disabled={!input.trim() || isTyping}
@@ -963,11 +955,11 @@ export default function SpinConversationPage() {
           side="right"
           className="w-full sm:max-w-2xl p-0 flex flex-col"
         >
-          <SheetHeader className="px-6 pt-6 pb-4 border-b border-zinc-100 dark:border-zinc-800 shrink-0">
+          <SheetHeader className="px-6 pt-6 pb-4 border-b border-hairline shrink-0">
             <div className="flex items-center justify-between">
               <div>
                 <SheetTitle className="text-base font-black">訪談大綱</SheetTitle>
-                <p className="text-xs text-zinc-400 font-medium mt-0.5">
+                <p className="text-xs text-muted-foreground font-medium mt-0.5">
                   {session.clientName} ／ 由 SPIN 對話自動生成
                 </p>
               </div>
@@ -975,7 +967,7 @@ export default function SpinConversationPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="rounded-xl font-bold gap-2 border-zinc-200"
+                  className="rounded-xl font-bold gap-2 border-hairline"
                   onClick={handleCopyOutline}
                 >
                   {copied ? (
@@ -991,26 +983,26 @@ export default function SpinConversationPage() {
           <div className="flex-1 overflow-y-auto px-6 py-5 custom-scrollbar">
             {isGeneratingOutline ? (
               <div className="flex flex-col items-center justify-center h-64 gap-4">
-                <Loader2 className="w-8 h-8 animate-spin text-[#1565C0]" />
-                <p className="text-sm text-zinc-400 font-medium">正在根據 SPIN 對話生成訪談大綱...</p>
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                <p className="text-sm text-muted-foreground font-medium">正在根據 SPIN 對話生成訪談大綱...</p>
               </div>
             ) : outline ? (
               <Markdown content={outline} className="text-sm" />
             ) : (
               <div className="flex items-center justify-center h-64">
-                <p className="text-sm text-zinc-400">大綱內容尚未生成</p>
+                <p className="text-sm text-muted-foreground">大綱內容尚未生成</p>
               </div>
             )}
           </div>
 
           {/* Sheet Footer */}
           {savedReportId && (
-            <div className="px-6 py-3 border-t border-zinc-100 dark:border-zinc-800 bg-green-50 dark:bg-green-900/10 flex items-center gap-2 shrink-0">
+            <div className="px-6 py-3 border-t border-hairline bg-green-50 dark:bg-green-900/10 flex items-center gap-2 shrink-0">
               <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
               <p className="text-xs font-bold text-green-700 dark:text-green-400 flex-1">已自動儲存到客戶報告</p>
               <Link
                 href={`/reports/${savedReportId}`}
-                className="text-xs font-black text-[#1565C0] hover:underline flex items-center gap-1"
+                className="text-xs font-black text-primary hover:underline flex items-center gap-1"
                 onClick={() => setOutlineOpen(false)}
               >
                 查看報告 <ExternalLink className="w-3 h-3" />
@@ -1024,6 +1016,7 @@ export default function SpinConversationPage() {
 }
 
 function QuickstartSpinView({ session }: { session: SpinSession }) {
+  const isQuickstart = true;
   const step = getQuickstartStep("spin");
   const fallback = getQuickstartSpinFixture(session.id).session;
   const outputs = {
@@ -1044,32 +1037,34 @@ function QuickstartSpinView({ session }: { session: SpinSession }) {
     <div className="mx-auto max-w-3xl space-y-4 pb-28">
       <SpotlightTour steps={spinTourSteps} />
 
-      <QuickstartGuide
-        currentStepId="spin"
-        compact
-        nextHref={`/theater?clientId=${session.clientId}&spinId=${session.id}&autoCreate=true&demo=quickstart`}
-      />
+      {isQuickstart ? (
+        <QuickstartGuide
+          currentStepId="spin"
+          compact
+          nextHref={`/theater?clientId=${session.clientId}&spinId=${session.id}&autoCreate=true&demo=quickstart`}
+        />
+      ) : null}
 
-      <section className="rounded-lg border border-[#D7DFE7] bg-white p-5 shadow-sm">
-        <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#1565C0]">
-          Quickstart SPIN
+      <section className="rounded-lg border border-hairline bg-card p-5">
+        <p className="text-[11px] font-black tracking-[0.14em] text-primary">
+          快速導覽 SPIN
         </p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0A2342]">
+        <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground">
           {step.screenTitle}
         </h1>
-        <p className="mt-2 text-sm font-medium leading-6 text-[#546E7A]">
+        <p className="mt-2 text-sm font-medium leading-6 text-muted-foreground">
           {step.bodyCopy}
         </p>
       </section>
 
       <div data-tour="spin-rows" className="grid gap-3">
         {rows.map((row) => (
-          <Card key={row.label} className="border-[#E2EAF1] shadow-sm">
+          <Card key={row.label} className="border-hairline">
             <CardContent className="p-4">
-              <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#1565C0]">
+              <p className="text-[11px] font-black tracking-[0.12em] text-primary">
                 {row.label}
               </p>
-              <p className="mt-2 text-sm font-semibold leading-6 text-[#0A2342]">
+              <p className="mt-2 text-sm font-semibold leading-6 text-foreground">
                 {row.value}
               </p>
             </CardContent>
@@ -1078,13 +1073,13 @@ function QuickstartSpinView({ session }: { session: SpinSession }) {
       </div>
 
       {summary && (
-        <Card data-tour="spin-actions" className="border-[#E2EAF1] bg-[#F7FAFF] shadow-sm">
+        <Card data-tour="spin-actions" className="border-hairline bg-muted">
           <CardContent className="space-y-3 p-4">
-            <p className="text-sm font-bold text-[#0A2342]">AI 建議行動</p>
+            <p className="text-sm font-bold text-foreground">AI 建議行動</p>
             <ul className="space-y-2">
               {summary.suggestedActions.map((action) => (
-                <li key={action} className="flex gap-2 text-sm font-medium leading-6 text-[#546E7A]">
-                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[#1565C0]" />
+                <li key={action} className="flex gap-2 text-sm font-medium leading-6 text-muted-foreground">
+                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />
                   {action}
                 </li>
               ))}

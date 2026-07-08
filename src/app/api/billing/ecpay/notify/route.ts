@@ -1,9 +1,11 @@
-import { buildDisabledEcpayNotifyDto, ecpayNotifyInputSchema } from "@/domains/subscription/ecpay";
+import { ecpayNotifyInputSchema } from "@/domains/subscription/ecpay";
 import { apiErrors } from "@/lib/api/errors";
-import { apiErrorResponse, privateJsonResponse } from "@/lib/api/response";
+import { apiErrorResponse } from "@/lib/api/response";
 import { flattenZodIssues, type ParsedJsonBody } from "@/lib/api/validation";
 import type { EcpayNotifyInput } from "@/domains/subscription/ecpay";
 import type { EcpayCheckMacHashInfo } from "@/domains/subscription/ecpay-checkmac";
+
+import { processEcpayNotification } from "@/lib/billing/ecpay-notify-repository";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -15,13 +17,25 @@ export async function POST(request: Request) {
     return parsed.response;
   }
 
-  return privateJsonResponse(
-    {
-      error: "BILLING_ECPAY_NOTIFY_DISABLED",
-      notification: buildDisabledEcpayNotifyDto(parsed.data, new Date(), readEcpayCheckMacHashInfoFromEnv()),
-    },
-    { status: 503 },
-  );
+  const hashInfo = readEcpayCheckMacHashInfoFromEnv();
+  const merchantId = process.env.ECPAY_MERCHANT_ID?.trim() ?? "";
+
+  const result = await processEcpayNotification(parsed.data, {
+    hashInfo,
+    merchantId,
+  });
+
+  if (result.status === "rejected") {
+    return new Response(result.responseText, {
+      status: result.httpStatus,
+      headers: { "Content-Type": "text/plain" },
+    });
+  }
+
+  return new Response(result.responseText, {
+    status: 200,
+    headers: { "Content-Type": "text/plain" },
+  });
 }
 
 async function parseEcpayNotifyBody(request: Request): Promise<ParsedJsonBody<EcpayNotifyInput>> {

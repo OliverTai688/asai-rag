@@ -1,7 +1,3 @@
-"use client";
-
-import { useState } from "react";
-import { toast } from "sonner";
 import {
   BarChart3,
   CreditCard,
@@ -13,13 +9,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { demoAdminMetrics, demoSubscriptionOrders } from "@/domains/demo/seed-fixtures";
-import type { SubscriptionOrderStatus } from "@/domains/subscription/types";
+import type { SubscriptionOrderStatus } from "@/generated/prisma/enums";
+import { getAdminMetrics, getRecentOrders } from "@/lib/admin/admin-repository";
+import { TrialDaysSettingsCard } from "./TrialDaysSettingsCard";
 
 const statusBadge: Record<SubscriptionOrderStatus, "success" | "warning" | "destructive" | "outline"> = {
   PAID: "success",
@@ -47,17 +41,14 @@ const navItems = [
   { label: "系統設定", icon: Settings, active: false },
 ];
 
-export default function AdminDashboardPage() {
-  const [trialDays, setTrialDays] = useState(14);
+export default async function AdminDashboardPage() {
+  const metrics = await getAdminMetrics();
+  const recentOrders = await getRecentOrders();
 
-  const handleSaveTrialDays = () => {
-    toast.success(`已更新預設試用天數為 ${trialDays} 天`);
-  };
-
-  const pendingOrders = demoSubscriptionOrders.filter((order) =>
+  const pendingOrders = recentOrders.filter((order) =>
     ["PENDING", "AWAITING_NOTIFICATION", "MANUAL_REVIEW"].includes(order.status),
   ).length;
-  const failedOrders = demoSubscriptionOrders.filter((order) => order.status === "FAILED").length;
+  const failedOrders = recentOrders.filter((order) => order.status === "FAILED").length;
 
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -69,7 +60,7 @@ export default function AdminDashboardPage() {
             </div>
             <div>
               <p className="text-sm font-semibold text-ink">誠問 AI</p>
-              <p className="text-[11px] text-muted-foreground">Admin Console</p>
+              <p className="text-[11px] text-muted-foreground">管理控制台</p>
             </div>
           </div>
           <nav className="flex flex-wrap items-center gap-1" aria-label="Admin navigation">
@@ -97,7 +88,7 @@ export default function AdminDashboardPage() {
         <section className="grid gap-5 border-b border-hairline pb-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-end">
           <div className="max-w-2xl space-y-2">
             <Badge variant="outline" className="w-fit rounded-full border-hairline text-[11px]">
-              Operations
+                營運管理
             </Badge>
             <div>
               <h1 className="text-3xl font-semibold tracking-tight text-ink">營運控制台</h1>
@@ -126,55 +117,31 @@ export default function AdminDashboardPage() {
           <MetricCard
             icon={Wallet}
             label="總營收"
-            value={`$${demoAdminMetrics.totalRevenue.toLocaleString()}`}
+            value={`$${metrics.totalRevenue.toLocaleString()}`}
             hint="本月累積"
           />
           <MetricCard
             icon={Users}
             label="活躍訂閱數"
-            value={demoAdminMetrics.activeSubscriptions.toString()}
+            value={metrics.activeSubscriptions.toString()}
             hint="付費組織數"
           />
           <MetricCard
             icon={TrendingUp}
             label="活躍試用"
-            value={demoAdminMetrics.activeTrials.toString()}
+            value={metrics.activeTrials.toString()}
             hint="試用中組織"
           />
           <MetricCard
             icon={BarChart3}
             label="轉換率"
-            value={`${(demoAdminMetrics.conversionRate * 100).toFixed(0)}%`}
+            value={`${(metrics.conversionRate * 100).toFixed(0)}%`}
             hint="試用轉付費"
           />
         </section>
 
         <section className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <Card className="border-hairline bg-card">
-            <CardContent className="space-y-5 p-5">
-              <div>
-                <h2 className="text-base font-semibold text-ink">試用設定</h2>
-                <p className="mt-1 text-sm text-muted-foreground">調整全站預設試用天數。</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="trial-days">預設試用天數</Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="trial-days"
-                    type="number"
-                    min={0}
-                    value={trialDays}
-                    onChange={(event) => setTrialDays(Number(event.target.value))}
-                    className="h-10 w-28"
-                  />
-                  <span className="text-sm text-muted-foreground">天</span>
-                </div>
-              </div>
-              <Button variant="mono" onClick={handleSaveTrialDays} className="h-10 w-full">
-                儲存設定
-              </Button>
-            </CardContent>
-          </Card>
+          <TrialDaysSettingsCard />
 
           <Card className="border-hairline bg-card">
             <CardContent className="p-0">
@@ -184,7 +151,7 @@ export default function AdminDashboardPage() {
                   <p className="text-sm text-muted-foreground">最新付款與試用轉換紀錄。</p>
                 </div>
                 <Badge variant="outline" className="w-fit rounded-full border-hairline">
-                  {demoSubscriptionOrders.length} 筆
+                  {recentOrders.length} 筆
                 </Badge>
               </div>
               <div className="overflow-x-auto">
@@ -199,7 +166,7 @@ export default function AdminDashboardPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {demoSubscriptionOrders.map((order) => (
+                    {recentOrders.map((order) => (
                       <tr key={order.id} className="border-b border-hairline last:border-0">
                         <td className="px-5 py-4 font-mono text-xs tabular-nums text-ink">
                           {order.id}
@@ -243,7 +210,7 @@ function MetricCard({
       <CardContent className="space-y-4 p-4">
         <div className="flex items-center justify-between gap-3">
           <Icon className="size-4 text-muted-foreground" />
-          <span className="text-[11px] text-muted-foreground">30d</span>
+          <span className="text-[11px] text-muted-foreground">30 天</span>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">{label}</p>
