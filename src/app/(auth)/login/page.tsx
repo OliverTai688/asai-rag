@@ -1,6 +1,9 @@
 import { connection } from "next/server";
 
+import { buttonVariants } from "@/components/ui/button";
 import { getLoginMethods } from "@/lib/auth/login-methods";
+import { getNoWorkspaceNotice } from "@/lib/auth/no-workspace";
+import { signOutAction } from "@/lib/auth/session-actions";
 import { demoLoginAccounts, isDemoPasswordLoginEnabled } from "@/lib/demo-login";
 import { AuthLinkRow, AuthSurfaceShell, SurfaceRuleCard, TextLink } from "../_components/auth-surface";
 import { DemoLoginForm } from "./demo-login-form";
@@ -10,6 +13,23 @@ export default async function LoginPage() {
   // 依開站當下的設定顯示登入方式，不沿用打包時的。
   await connection();
   const loginMethods = getLoginMethods();
+  const notice = await getNoWorkspaceNotice();
+
+  if (notice) {
+    return (
+      <AuthSurfaceShell
+        eyebrow={notice.email}
+        title={notice.title}
+        description={notice.description}
+        surface="app"
+        aside={null}
+      >
+        <form action={signOutAction}>
+          <button className={buttonVariants({ variant: "mono", size: "lg" })}>登出，換一個帳號</button>
+        </form>
+      </AuthSurfaceShell>
+    );
+  }
 
   return (
     <AuthSurfaceShell
