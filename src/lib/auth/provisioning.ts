@@ -6,6 +6,8 @@ type ProvisionInput = {
   avatarUrl?: string | null;
   passwordHash?: string | null;
   emailVerifiedAt?: Date | null;
+  /** 只建立新帳號；信箱已經有帳號時由資料庫的唯一限制擋下，不更新任何資料。 */
+  newAccountOnly?: boolean;
 };
 
 function slugifyEmail(email: string) {
@@ -30,18 +32,28 @@ async function uniqueOrgSlug(email: string) {
   return slug;
 }
 
+export async function isEmailRegistered(email: string) {
+  const rows = await prisma.$queryRaw<unknown[]>`
+    SELECT 1 FROM users WHERE lower(btrim(email)) = ${email.trim().toLowerCase()} LIMIT 1
+  `;
+
+  return rows.length > 0;
+}
+
 export async function provisionPersonalWorkspace(input: ProvisionInput) {
   const email = input.email.trim().toLowerCase();
-  const existingUser = await prisma.user.findUnique({
-    where: { email },
-    include: {
-      memberships: {
-        where: { status: "ACTIVE" },
-        orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
-        take: 1,
-      },
-    },
-  });
+  const existingUser = input.newAccountOnly
+    ? null
+    : await prisma.user.findUnique({
+        where: { email },
+        include: {
+          memberships: {
+            where: { status: "ACTIVE" },
+            orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+            take: 1,
+          },
+        },
+      });
 
   if (existingUser?.memberships[0]) {
     return existingUser;
