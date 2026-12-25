@@ -15,7 +15,7 @@ import { clearCarriedEmail, peekCarriedEmail } from "../_components/carried-emai
 
 type LoginMethod = "password" | "code";
 
-/** 把游標放回欄位並全選：留著的內容可以直接再送一次，重打就會蓋掉。 */
+/** 把游標放回欄位並全選：留著的內容可以直接再送一次，重打就會整格換掉。 */
 function refocus(input: HTMLInputElement | null) {
   input?.focus();
   input?.select();
@@ -56,6 +56,8 @@ export function LoginAuthForm({
   const passwordRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const codeFailures = useRef(0);
+  /** 連不上而留著內容時是 true，直到重打第一個字。這段時間點一下欄位也維持全選。 */
+  const keepSelected = useRef(false);
 
   useEffect(() => {
     if (!peekCarriedEmail()) return;
@@ -81,6 +83,7 @@ export function LoginAuthForm({
 
       // 只有比對過、確定不對才清空；其他時候密碼可能是對的，留著再送一次就好。
       if (result.status === "rejected") setPassword("");
+      keepSelected.current = result.status === "unavailable";
       setError(describePasswordFailure(result, emailCodeEnabled));
       refocus(passwordRef.current);
     });
@@ -123,6 +126,7 @@ export function LoginAuthForm({
       const result = await signInOnPage("email-code", { email, code });
       if (result.status === "returned") return;
 
+      keepSelected.current = result.status === "unavailable";
       if (result.status === "rejected") {
         setCode("");
         codeFailures.current += 1;
@@ -137,6 +141,16 @@ export function LoginAuthForm({
       refocus(codeRef.current);
     });
   }
+
+  // 點在選取的字上，瀏覽器放開時會取消選取。所以按下時先取消，點完再全選，才留得住。
+  const keepSelectedOnClick = {
+    onMouseDown(event: React.MouseEvent<HTMLInputElement>) {
+      if (keepSelected.current) event.currentTarget.setSelectionRange(0, 0);
+    },
+    onClick(event: React.MouseEvent<HTMLInputElement>) {
+      if (keepSelected.current) event.currentTarget.select();
+    },
+  };
 
   function handleGoogleLogin() {
     setError(null);
@@ -177,7 +191,11 @@ export function LoginAuthForm({
         <Input
           ref={passwordRef}
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(event) => {
+            keepSelected.current = false;
+            setPassword(event.target.value);
+          }}
+          {...keepSelectedOnClick}
           type="password"
           placeholder="輸入密碼"
           autoComplete="current-password"
@@ -249,7 +267,11 @@ export function LoginAuthForm({
                     <Input
                       ref={codeRef}
                       value={code}
-                      onChange={(event) => setCode(event.target.value)}
+                      onChange={(event) => {
+                        keepSelected.current = false;
+                        setCode(event.target.value);
+                      }}
+                      {...keepSelectedOnClick}
                       inputMode="numeric"
                       maxLength={6}
                       placeholder="6 位數驗證碼"
