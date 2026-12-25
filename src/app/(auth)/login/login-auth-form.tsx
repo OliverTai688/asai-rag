@@ -77,6 +77,7 @@ export function LoginAuthForm({
 
     startTransition(async () => {
       const result = await signInOnPage("password", { email, password });
+      if (result.status === "returned") return;
 
       // 只有比對過、確定不對才清空；其他時候密碼可能是對的，留著再送一次就好。
       if (result.status === "rejected") setPassword("");
@@ -120,6 +121,7 @@ export function LoginAuthForm({
 
     startTransition(async () => {
       const result = await signInOnPage("email-code", { email, code });
+      if (result.status === "returned") return;
 
       if (result.status === "rejected") {
         setCode("");
@@ -141,8 +143,7 @@ export function LoginAuthForm({
     setMessage(null);
 
     startTransition(async () => {
-      await goToGoogleSignIn();
-      setError(UNAVAILABLE_MESSAGE);
+      if ((await goToGoogleSignIn()) === "unavailable") setError(UNAVAILABLE_MESSAGE);
     });
   }
 

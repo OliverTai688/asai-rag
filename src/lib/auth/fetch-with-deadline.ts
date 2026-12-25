@@ -16,11 +16,30 @@ export async function withDeadline<T>(run: (signal: AbortSignal) => Promise<T>):
   }
 }
 
-/** 換到下一頁，換成了就不會回來。等 20 秒還沒換成就停下來，留在原頁由呼叫的畫面說明。 */
+/**
+ * 換到下一頁。回傳 "timeout"：20 秒還沒換成，已經停下來，由呼叫的畫面說明。
+ * 回傳 "returned"：換過去之後按上一頁，手機瀏覽器直接拿回這一頁，畫面恢復可以按就好。
+ */
 export async function leaveFor(url: string) {
+  const outcome = new Promise<"timeout" | "returned">((resolve) => {
+    const timer = setTimeout(() => finish("timeout"), DEADLINE_MS);
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) finish("returned");
+    };
+
+    function finish(result: "timeout" | "returned") {
+      clearTimeout(timer);
+      window.removeEventListener("pageshow", onPageShow);
+      resolve(result);
+    }
+
+    window.addEventListener("pageshow", onPageShow);
+  });
+
   window.location.assign(url);
-  await new Promise((resolve) => setTimeout(resolve, DEADLINE_MS));
-  window.stop();
+  const result = await outcome;
+  if (result === "timeout") window.stop();
+  return result;
 }
 
 /** 送出 JSON。連不上或等太久回 null，由呼叫的畫面說明。 */

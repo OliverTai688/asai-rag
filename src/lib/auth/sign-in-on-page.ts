@@ -6,21 +6,23 @@ export type SignInFailure =
   | { status: "too-many"; waitMinutes: number }
   | { status: "unavailable" };
 
+/** 換過去之後又按上一頁回來，不用說明。 */
+type Returned = { status: "returned" };
+
 /**
- * 留在原頁登入，成功就換到工作台，所以只有沒登入成功才會回傳。自己跟伺服器要憑證再送出，不用 next-auth 的 signIn：
+ * 留在原頁登入，成功就換到工作台，所以只有沒換過去、或又按上一頁回來才會回傳。自己跟伺服器要憑證再送出，不用 next-auth 的 signIn：
  * 它連不上伺服器時會自己換頁，信箱就不見了。
  */
 export async function signInOnPage(
   provider: "password" | "email-code" | "demo-credentials",
   credentials: Record<string, string>
-): Promise<SignInFailure> {
+): Promise<SignInFailure | Returned> {
   try {
     const url = await postToAuth(`callback/${provider}`, credentials);
     const error = url.searchParams.get("error");
 
     if (!error) {
-      await leaveFor(url.href);
-      return { status: "unavailable" };
+      return { status: (await leaveFor(url.href)) === "returned" ? "returned" : "unavailable" };
     }
     if (error !== "CredentialsSignin") return { status: "unavailable" };
 
@@ -37,14 +39,16 @@ export async function signInOnPage(
   }
 }
 
-/** 換到 Google 的登入頁。沒換成才會回來，由呼叫的畫面說明。 */
-export async function goToGoogleSignIn() {
+/** 換到 Google 的登入頁。沒換成、或又按上一頁回來才會回傳。 */
+export async function goToGoogleSignIn(): Promise<"unavailable" | "returned"> {
   try {
     const url = await postToAuth("signin/google", {});
-    if (!url.searchParams.has("error")) await leaveFor(url.href);
+    if (!url.searchParams.has("error") && (await leaveFor(url.href)) === "returned") return "returned";
   } catch {
     // 連不上和被拒絕都一樣：留在原頁。
   }
+
+  return "unavailable";
 }
 
 function postToAuth(path: string, fields: Record<string, string>) {

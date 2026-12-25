@@ -68,8 +68,7 @@ export function InviteAcceptForm({
         return;
       }
 
-      await leaveFor(invitee ? "/dashboard" : "/login");
-      setError(UNAVAILABLE_MESSAGE);
+      if ((await leaveFor(invitee ? "/dashboard" : "/login")) === "timeout") setError(UNAVAILABLE_MESSAGE);
     });
   }
 

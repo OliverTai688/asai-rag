@@ -44,6 +44,7 @@ export function DemoLoginForm({
       });
 
       setPendingEmail(null);
+      if (result.status === "returned") return;
       setError(
         result.status === "rejected"
           ? "體驗帳號登入失敗，請確認體驗資料已準備完成。"
