@@ -8,12 +8,27 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EMAIL_CODE_MAX_ATTEMPTS } from "@/lib/auth/email-code-rules";
-import { getGoogleSignInUrl, signInOnPage } from "@/lib/auth/sign-in-on-page";
+import { LOGIN_WINDOW_MINUTES } from "@/lib/auth/login-attempt-rules";
+import { getGoogleSignInUrl, signInOnPage, type SignInFailure } from "@/lib/auth/sign-in-on-page";
 import { clearCarriedEmail, peekCarriedEmail } from "../_components/carried-email";
 
 type LoginMethod = "password" | "code";
 
 const UNAVAILABLE_MESSAGE = "現在登入不了，請稍後再試。";
+
+function describePasswordFailure(result: SignInFailure, emailCodeEnabled: boolean) {
+  if (result.status === "unavailable") return UNAVAILABLE_MESSAGE;
+
+  if (result.waitMinutes) {
+    return `錯太多次了，請等 ${result.waitMinutes} 分鐘再試${emailCodeEnabled ? "，或改用電子郵件驗證碼登入" : ""}。`;
+  }
+
+  if (result.status === "rejected" && result.triesLeft) {
+    return `信箱或密碼不對，再錯 ${result.triesLeft} 次就要等 ${LOGIN_WINDOW_MINUTES} 分鐘。${emailCodeEnabled ? "也可以改用電子郵件驗證碼登入。" : ""}`;
+  }
+
+  return "信箱或密碼不對，請再試一次。";
+}
 
 export function LoginAuthForm({
   googleEnabled,
@@ -63,13 +78,7 @@ export function LoginAuthForm({
 
       // 只有比對過、確定不對才清空；其他時候密碼可能是對的，留著再送一次就好。
       if (result.status === "rejected") setPassword("");
-      setError(
-        result.status === "too-many"
-          ? `錯太多次了，請等 ${result.waitMinutes} 分鐘再試${emailCodeEnabled ? "，或改用電子郵件驗證碼登入" : ""}。`
-          : result.status === "rejected"
-            ? "信箱或密碼不對，請再試一次。"
-            : UNAVAILABLE_MESSAGE
-      );
+      setError(describePasswordFailure(result, emailCodeEnabled));
       passwordRef.current?.focus();
     });
   }

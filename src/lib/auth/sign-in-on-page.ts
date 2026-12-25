@@ -1,6 +1,6 @@
-type SignInOutcome =
-  | { status: "signed-in"; url: string }
-  | { status: "rejected" }
+export type SignInFailure =
+  /** 有比對過，不對。triesLeft 快滿時才有；0 代表已經滿了，要等 waitMinutes。 */
+  | { status: "rejected"; triesLeft?: number; waitMinutes?: number }
   | { status: "too-many"; waitMinutes: number }
   | { status: "unavailable" };
 
@@ -11,7 +11,7 @@ type SignInOutcome =
 export async function signInOnPage(
   provider: "password" | "email-code" | "demo-credentials",
   credentials: Record<string, string>
-): Promise<SignInOutcome> {
+): Promise<SignInFailure | { status: "signed-in"; url: string }> {
   try {
     const url = await postToAuth(`callback/${provider}`, credentials);
     const error = url.searchParams.get("error");
@@ -19,10 +19,14 @@ export async function signInOnPage(
     if (!error) return { status: "signed-in", url: url.href };
     if (error !== "CredentialsSignin") return { status: "unavailable" };
 
-    const wait = /^wait_(\d+)$/.exec(url.searchParams.get("code") ?? "");
-    return wait
-      ? { status: "too-many", waitMinutes: Math.max(1, Math.ceil(Number(wait[1]) / 60)) }
-      : { status: "rejected" };
+    const [, kind, digits] = /^(wait|full|left)_(\d+)$/.exec(url.searchParams.get("code") ?? "") ?? [];
+    if (!kind) return { status: "rejected" };
+    if (kind === "left") return { status: "rejected", triesLeft: Number(digits) };
+
+    const waitMinutes = Math.max(1, Math.ceil(Number(digits) / 60));
+    return kind === "wait"
+      ? { status: "too-many", waitMinutes }
+      : { status: "rejected", triesLeft: 0, waitMinutes };
   } catch {
     return { status: "unavailable" };
   }

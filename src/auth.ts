@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { z } from "zod";
 import { validateEmailLoginCode } from "@/lib/auth/email-code";
+import { LOGIN_WARN_WITHIN } from "@/lib/auth/login-attempt-rules";
 import { recordLoginAttempt } from "@/lib/auth/login-attempts";
 import { verifyPassword } from "@/lib/auth/password";
 import { isAccountDisabled, provisionPersonalWorkspace } from "@/lib/auth/provisioning";
@@ -10,11 +11,14 @@ import { isDemoPasswordLoginEnabled, validateDemoLoginPassword } from "@/lib/dem
 import { prisma } from "@/lib/prisma";
 import { extractClientIp } from "@/lib/public/lead-repository";
 
-/** 錯太多次。登入頁從 code 讀出還要等幾秒。 */
-class TooManyLoginAttempts extends CredentialsSignin {
-  constructor(waitSeconds: number) {
+/**
+ * 沒登入成功，並在 code 帶一個數字給登入頁（sign-in-on-page.ts）：
+ * wait 還要等幾秒，這次沒有比對；full 這次錯完就滿了，要等幾秒；left 還能錯幾次。
+ */
+class LoginRefused extends CredentialsSignin {
+  constructor(kind: "wait" | "full" | "left", value: number) {
     super();
-    this.code = `wait_${waitSeconds}`;
+    this.code = `${kind}_${value}`;
   }
 }
 
@@ -39,7 +43,7 @@ const productionCredentialsProvider = Credentials({
     if (!parsed.success) return null;
 
     const attempt = await recordLoginAttempt(parsed.data.email, extractClientIp(request.headers));
-    if (attempt.waitSeconds > 0) throw new TooManyLoginAttempts(attempt.waitSeconds);
+    if (!attempt.allowed) throw new LoginRefused("wait", attempt.secondsToReset);
 
     const user = await prisma.user.findUnique({
       where: { email: parsed.data.email.toLowerCase() },
@@ -51,7 +55,11 @@ const productionCredentialsProvider = Credentials({
       parsed.data.password,
       canUsePassword ? user.passwordHash : null,
     );
-    if (!canUsePassword || !passwordMatches) return null;
+    if (!canUsePassword || !passwordMatches) {
+      if (attempt.triesLeft === 0) throw new LoginRefused("full", attempt.secondsToReset);
+      if (attempt.triesLeft <= LOGIN_WARN_WITHIN) throw new LoginRefused("left", attempt.triesLeft);
+      return null;
+    }
 
     await attempt.clear();
 
