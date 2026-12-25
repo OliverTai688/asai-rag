@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
+import { getInviteRefusal } from "@/lib/auth/invite-rules";
 import { prisma } from "@/lib/prisma";
-
-const INVITE_EXPIRES_IN_DAYS = 14;
 
 const acceptInviteSchema = z.object({
   email: z.string().trim().email().max(254),
@@ -20,13 +19,6 @@ function maskEmail(email: string) {
 
 function hashEmail(email: string) {
   return createHash("sha256").update(email.toLowerCase()).digest("hex");
-}
-
-function isExpired(invitedAt: Date | null) {
-  if (!invitedAt) return true;
-
-  const expiresAt = invitedAt.getTime() + INVITE_EXPIRES_IN_DAYS * 24 * 60 * 60 * 1000;
-  return Date.now() > expiresAt;
 }
 
 export async function POST(
@@ -73,25 +65,9 @@ export async function POST(
     return Response.json({ error: "INVITE_EMAIL_MISMATCH", emailMasked }, { status: 403 });
   }
 
-  if (invite.organization.status !== "ACTIVE") {
-    return Response.json({ error: "INVITE_ORGANIZATION_INACTIVE", emailMasked }, { status: 409 });
-  }
-
-  if (invite.primaryUnit && invite.primaryUnit.organizationId !== invite.organizationId) {
-    return Response.json({ error: "INVITE_UNIT_ORG_MISMATCH", emailMasked }, { status: 409 });
-  }
-
-  // 先看帳號能不能用：不能用的人就算以前接受過，也不請他去登入。
-  if (invite.user.status === "DISABLED" || invite.status === "SUSPENDED") {
-    return Response.json({ error: "INVITE_NOT_ACCEPTABLE", emailMasked }, { status: 409 });
-  }
-
-  if (invite.status === "ACTIVE") {
-    return Response.json({ error: "INVITE_ALREADY_ACCEPTED", emailMasked }, { status: 409 });
-  }
-
-  if (isExpired(invite.invitedAt)) {
-    return Response.json({ error: "INVITE_EXPIRED", emailMasked }, { status: 410 });
+  const refusal = getInviteRefusal(invite);
+  if (refusal) {
+    return Response.json({ error: refusal, emailMasked }, { status: refusal === "INVITE_EXPIRED" ? 410 : 409 });
   }
 
   const activeMembershipCount = await prisma.organizationMember.count({

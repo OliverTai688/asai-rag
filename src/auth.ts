@@ -166,19 +166,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   callbacks: {
     async signIn({ user, account }) {
-      if (account?.provider === "google") {
-        if (!user.email) return false;
-        // 停用的帳號只能由管理的人恢復，登入時不動它。
-        if (await isAccountDisabled(user.email)) return "/login?error=AccountDisabled";
+      // 示範帳號的通訊處由示範資料準備好，不另開。
+      if (account?.provider === "demo-credentials") return true;
+      if (!user.email) return false;
+      // 停用的帳號只能由管理的人恢復，登入時不動它。
+      if (await isAccountDisabled(user.email)) return "/login?error=AccountDisabled";
 
-        const dbUser = await provisionPersonalWorkspace({
-          email: user.email,
-          name: user.name,
-          avatarUrl: user.image,
-          emailVerifiedAt: new Date(),
-        });
-        user.id = dbUser.id;
-      }
+      // 三種登入方式都一樣：沒有通訊處可以去的人，會有自己的工作區。
+      const dbUser = await provisionPersonalWorkspace({
+        email: user.email,
+        name: user.name,
+        avatarUrl: user.image,
+        emailVerifiedAt: account?.provider === "google" ? new Date() : null,
+      });
+      user.id = dbUser.id;
 
       return true;
     },

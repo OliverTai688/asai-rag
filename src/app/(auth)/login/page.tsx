@@ -41,7 +41,7 @@ export default async function LoginPage({
         aside={null}
       >
         <form action={signOutAction}>
-          <button className={buttonVariants({ variant: "mono", size: "lg" })}>登出，換一個帳號</button>
+          <button className={buttonVariants({ variant: "mono", size: "lg" })}>{nextStep.signOutLabel}</button>
         </form>
       </AuthSurfaceShell>
     );
