@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { hashPassword } from "@/lib/auth/password";
-import { provisionPersonalWorkspace } from "@/lib/auth/provisioning";
-import { prisma } from "@/lib/prisma";
+import { isEmailRegistered, provisionPersonalWorkspace } from "@/lib/auth/provisioning";
 
 const signupSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -24,20 +23,22 @@ export async function POST(req: Request) {
 
   const input = parsedBody.data;
   const email = input.email.toLowerCase();
-  const existingUser = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true, passwordHash: true },
-  });
 
-  if (existingUser?.passwordHash) {
-    return Response.json({ error: "SIGNUP_EMAIL_ALREADY_REGISTERED" }, { status: 409 });
+  if (await isEmailRegistered(email)) return emailAlreadyRegistered();
+
+  let user;
+  try {
+    user = await provisionPersonalWorkspace({
+      email,
+      name: input.name,
+      passwordHash: await hashPassword(input.password),
+      newAccountOnly: true,
+    });
+  } catch (error) {
+    // 兩個人同時用同一個新信箱時，慢的那一個會在這裡發現信箱已經有帳號。
+    if (await isEmailRegistered(email)) return emailAlreadyRegistered();
+    throw error;
   }
-
-  const user = await provisionPersonalWorkspace({
-    email,
-    name: input.name,
-    passwordHash: await hashPassword(input.password),
-  });
 
   return Response.json(
     {
@@ -51,6 +52,10 @@ export async function POST(req: Request) {
         provider: "password",
       },
     },
-    { status: existingUser ? 200 : 201 },
+    { status: 201 },
   );
+}
+
+function emailAlreadyRegistered() {
+  return Response.json({ error: "SIGNUP_EMAIL_ALREADY_REGISTERED" }, { status: 409 });
 }
