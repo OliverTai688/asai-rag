@@ -1,10 +1,15 @@
+import { connection } from "next/server";
+
+import { getLoginMethods } from "@/lib/auth/login-methods";
 import { demoLoginAccounts, isDemoPasswordLoginEnabled } from "@/lib/demo-login";
 import { AuthLinkRow, AuthSurfaceShell, SurfaceRuleCard, TextLink } from "../_components/auth-surface";
 import { DemoLoginForm } from "./demo-login-form";
 import { LoginAuthForm } from "./login-auth-form";
 
-export default function LoginPage() {
-  const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+export default async function LoginPage() {
+  // 依開站當下的設定顯示登入方式，不沿用打包時的。
+  await connection();
+  const loginMethods = getLoginMethods();
 
   return (
     <AuthSurfaceShell
@@ -24,7 +29,7 @@ export default function LoginPage() {
         />
       }
     >
-      <LoginAuthForm googleEnabled={googleEnabled} />
+      <LoginAuthForm googleEnabled={loginMethods.google} emailCodeEnabled={loginMethods.emailCode} />
 
       <DemoLoginForm
         accounts={isDemoPasswordLoginEnabled ? demoLoginAccounts : []}

@@ -15,7 +15,13 @@ type LoginMethod = "password" | "code";
 
 const UNAVAILABLE_MESSAGE = "現在登入不了，請稍後再試。";
 
-export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
+export function LoginAuthForm({
+  googleEnabled,
+  emailCodeEnabled,
+}: {
+  googleEnabled: boolean;
+  emailCodeEnabled: boolean;
+}) {
   const [method, setMethod] = useState<LoginMethod>("password");
   const [email, setEmail] = useState(peekCarriedEmail);
   const [password, setPassword] = useState("");
@@ -106,6 +112,45 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
     </p>
   ) : null;
 
+  const emailField = (
+    <label className="block space-y-1.5">
+      <span className="text-xs font-semibold text-muted-foreground">電子郵件</span>
+      <Input
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        type="email"
+        placeholder="advisor@example.com"
+        autoComplete="username"
+        aria-label="電子郵件"
+      />
+    </label>
+  );
+
+  const passwordForm = (
+    <form className="space-y-3" onSubmit={handlePasswordLogin}>
+      <label className="block space-y-1.5">
+        <span className="text-xs font-semibold text-muted-foreground">密碼</span>
+        <Input
+          ref={passwordRef}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          type="password"
+          placeholder="輸入密碼"
+          autoComplete="current-password"
+          aria-label="密碼"
+        />
+      </label>
+      {errorNote}
+      <button
+        className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
+        disabled={isPending}
+      >
+        {isPending ? "登入中…" : "帳號密碼登入"}
+        <ArrowRight className="size-4" />
+      </button>
+    </form>
+  );
+
   return (
     <Card className="bg-surface">
       <CardHeader>
@@ -115,106 +160,87 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Tabs
-          value={method}
-          onValueChange={(value) => switchMethod(value as LoginMethod)}
-          className="gap-4"
-          data-testid="login-method-tabs"
-        >
-          <TabsList
-            aria-label="登入方式"
-            className="grid w-full grid-cols-2 gap-1 rounded-lg group-data-horizontal/tabs:h-auto border border-hairline bg-paper-2 p-1"
+        {emailCodeEnabled ? (
+          <Tabs
+            value={method}
+            onValueChange={(value) => switchMethod(value as LoginMethod)}
+            className="gap-4"
+            data-testid="login-method-tabs"
           >
-            <TabsTrigger
-              type="button"
-              value="password"
-              data-testid="login-method-password"
-              className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
+            <TabsList
+              aria-label="登入方式"
+              className="grid w-full grid-cols-2 gap-1 rounded-lg group-data-horizontal/tabs:h-auto border border-hairline bg-paper-2 p-1"
             >
-              帳號密碼
-            </TabsTrigger>
-            <TabsTrigger
-              type="button"
-              value="code"
-              data-testid="login-method-code"
-              className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
-            >
-              電子郵件驗證碼
-            </TabsTrigger>
-          </TabsList>
-
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-muted-foreground">電子郵件</span>
-            <Input
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              type="email"
-              placeholder="advisor@example.com"
-              autoComplete="username"
-              aria-label="電子郵件"
-            />
-          </label>
-
-          <TabsContent value="password" className="mt-0">
-            <form className="space-y-3" onSubmit={handlePasswordLogin}>
-              <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-muted-foreground">密碼</span>
-                <Input
-                  ref={passwordRef}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  type="password"
-                  placeholder="輸入密碼"
-                  autoComplete="current-password"
-                  aria-label="密碼"
-                />
-              </label>
-              {errorNote}
-              <button
-                className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
-                disabled={isPending}
+              <TabsTrigger
+                type="button"
+                value="password"
+                data-testid="login-method-password"
+                className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
               >
-                {isPending ? "登入中…" : "帳號密碼登入"}
-                <ArrowRight className="size-4" />
-              </button>
-            </form>
-          </TabsContent>
-
-          <TabsContent value="code" className="mt-0" data-testid="login-code-panel">
-            <form className="space-y-3" onSubmit={handleCodeLogin}>
-              <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-muted-foreground">驗證碼</span>
-                <div className="flex gap-2">
-                  <Input
-                    ref={codeRef}
-                    value={code}
-                    onChange={(event) => setCode(event.target.value)}
-                    inputMode="numeric"
-                    placeholder="6 位數驗證碼"
-                    aria-label="驗證碼"
-                  />
-                  <button
-                    type="button"
-                    className={buttonVariants({ variant: "monoOutline", size: "default", className: "shrink-0" })}
-                    onClick={requestCode}
-                    disabled={!email || isPending}
-                  >
-                    <Mail className="size-4" />
-                    寄送
-                  </button>
-                </div>
-              </label>
-              {errorNote}
-              <button
-                className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
-                disabled={isPending}
+                帳號密碼
+              </TabsTrigger>
+              <TabsTrigger
+                type="button"
+                value="code"
+                data-testid="login-method-code"
+                className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
               >
-                {isPending ? "登入中…" : "電子郵件驗證碼登入"}
-                <ArrowRight className="size-4" />
-              </button>
-            </form>
-          </TabsContent>
-        </Tabs>
+                電子郵件驗證碼
+              </TabsTrigger>
+            </TabsList>
+
+            {emailField}
+
+            <TabsContent value="password" className="mt-0">
+              {passwordForm}
+            </TabsContent>
+
+            <TabsContent value="code" className="mt-0" data-testid="login-code-panel">
+              <form className="space-y-3" onSubmit={handleCodeLogin}>
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-muted-foreground">驗證碼</span>
+                  <div className="flex gap-2">
+                    <Input
+                      ref={codeRef}
+                      value={code}
+                      onChange={(event) => setCode(event.target.value)}
+                      inputMode="numeric"
+                      placeholder="6 位數驗證碼"
+                      aria-label="驗證碼"
+                    />
+                    <button
+                      type="button"
+                      className={buttonVariants({ variant: "monoOutline", size: "default", className: "shrink-0" })}
+                      onClick={requestCode}
+                      disabled={!email || isPending}
+                    >
+                      <Mail className="size-4" />
+                      寄送
+                    </button>
+                  </div>
+                </label>
+                {errorNote}
+                <button
+                  className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
+                  disabled={isPending}
+                >
+                  {isPending ? "登入中…" : "電子郵件驗證碼登入"}
+                  <ArrowRight className="size-4" />
+                </button>
+              </form>
+            </TabsContent>
+          </Tabs>
+        ) : (
+          <div className="space-y-4">
+            {emailField}
+            {passwordForm}
+            <p className="text-xs leading-5 text-muted-foreground">
+              {googleEnabled
+                ? "電子郵件驗證碼還沒開放。沒設過密碼的話，請用同一個信箱的 Google 帳號登入。"
+                : "電子郵件驗證碼還沒開放，目前只能用密碼登入。"}
+            </p>
+          </div>
+        )}
 
         {googleEnabled ? (
           <>

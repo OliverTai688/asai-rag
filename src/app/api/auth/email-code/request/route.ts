@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requestEmailLoginCode } from "@/lib/auth/email-code";
+import { isTransactionalEmailConfigured } from "@/lib/email/send-email";
 
 const requestSchema = z.object({
   email: z.string().trim().email().max(254),
@@ -18,9 +19,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const result = await requestEmailLoginCode(parsedBody.data.email);
-
-  if (result.reason === "EMAIL_PROVIDER_NOT_CONFIGURED") {
+  // 寄信設定是全站的狀態，先看設定再處理信箱，每個信箱得到的回應都一樣。
+  if (!isTransactionalEmailConfigured()) {
     return Response.json(
       {
         error: "EMAIL_PROVIDER_NOT_CONFIGURED",
@@ -29,6 +29,8 @@ export async function POST(req: Request) {
       { status: 503 },
     );
   }
+
+  const result = await requestEmailLoginCode(parsedBody.data.email);
 
   if (result.reason === "EMAIL_PROVIDER_REJECTED") {
     return Response.json(
@@ -40,8 +42,5 @@ export async function POST(req: Request) {
     );
   }
 
-  return Response.json({
-    requested: true,
-    sent: result.sent,
-  });
+  return Response.json({ requested: true });
 }
