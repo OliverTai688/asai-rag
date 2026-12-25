@@ -32,8 +32,13 @@ const productionCredentialsProvider = Credentials({
       where: { email: parsed.data.email.toLowerCase() },
     });
 
-    if (!user || user.status !== "ACTIVE") return null;
-    if (!(await verifyPassword(parsed.data.password, user.passwordHash))) return null;
+    // 沒有帳號、停用、沒設過密碼時也照樣算一次，回應時間才會一樣。
+    const canUsePassword = user?.status === "ACTIVE";
+    const passwordMatches = await verifyPassword(
+      parsed.data.password,
+      canUsePassword ? user.passwordHash : null,
+    );
+    if (!canUsePassword || !passwordMatches) return null;
 
     await prisma.user.update({
       where: { id: user.id },
