@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { carryEmailToLogin } from "../_components/carried-email";
 
 export function SignupForm() {
   const [name, setName] = useState("");
@@ -77,7 +78,13 @@ export function SignupForm() {
           {emailTaken ? (
             <div role="alert" className="flex items-center justify-between gap-3 border-l-2 border-primary pl-3 text-sm leading-6 text-ink">
               <span>這個信箱已經有帳號了，<span className="inline-block">請直接登入。</span></span>
-              <Link href="/login" className={cn(buttonVariants({ variant: "monoOutline" }))}>登入</Link>
+              <Link
+                href="/login"
+                onNavigate={() => carryEmailToLogin(email)}
+                className={cn(buttonVariants({ variant: "monoOutline" }))}
+              >
+                登入
+              </Link>
             </div>
           ) : null}
           <button className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })} disabled={isPending}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { signIn } from "next-auth/react";
 import { ArrowRight, Mail } from "lucide-react";
 
@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { signInOnPage } from "@/lib/auth/sign-in-on-page";
+import { clearCarriedEmail, peekCarriedEmail } from "../_components/carried-email";
 
 type LoginMethod = "password" | "code";
 
@@ -16,7 +17,7 @@ const UNAVAILABLE_MESSAGE = "現在登入不了，請稍後再試。";
 
 export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
   const [method, setMethod] = useState<LoginMethod>("password");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(peekCarriedEmail);
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -24,6 +25,13 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
   const [isPending, startTransition] = useTransition();
   const passwordRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!peekCarriedEmail()) return;
+
+    clearCarriedEmail();
+    passwordRef.current?.focus();
+  }, []);
 
   function switchMethod(next: LoginMethod) {
     setMethod(next);
