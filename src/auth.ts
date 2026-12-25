@@ -158,6 +158,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     ...demoCredentialsProvider,
   ],
   session: { strategy: "jwt" },
+  // 在 Google 那邊取消或中途出錯，都回登入頁，由它用中文說明（login/page.tsx）。
+  pages: { signIn: "/login", error: "/login" },
   secret:
     process.env.AUTH_SECRET ??
     (process.env.NODE_ENV !== "production" ? "asai-local-development-auth-secret" : undefined),
@@ -167,7 +169,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (account?.provider === "google") {
         if (!user.email) return false;
         // 停用的帳號只能由管理的人恢復，登入時不動它。
-        if (await isAccountDisabled(user.email)) return "/login?error=AccessDenied";
+        if (await isAccountDisabled(user.email)) return "/login?error=AccountDisabled";
 
         const dbUser = await provisionPersonalWorkspace({
           email: user.email,

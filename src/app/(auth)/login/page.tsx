@@ -10,6 +10,14 @@ import { AuthLinkRow, AuthSurfaceShell, SurfaceRuleCard, TextLink } from "../_co
 import { DemoLoginForm } from "./demo-login-form";
 import { LoginAuthForm } from "./login-auth-form";
 
+/** 沒有留在原頁的登入（Google）回到這裡時，網址的 error 要說的話。 */
+function describeSignInError(error: string | string[] | undefined) {
+  if (!error) return null;
+  if (error === "AccountDisabled") return "這個帳號現在不能登入，請聯絡通訊處負責人。";
+  if (error === "OAuthCallbackError") return "Google 登入沒完成，請再試一次或用密碼登入。";
+  return "現在登入不了，請稍後再試。";
+}
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -19,7 +27,7 @@ export default async function LoginPage({
   await connection();
   const loginMethods = getLoginMethods();
   const nextStep = await getNoWorkspaceNextStep();
-  const accessDenied = (await searchParams).error === "AccessDenied";
+  const signInError = describeSignInError((await searchParams).error);
 
   if (nextStep && "invitePath" in nextStep) redirect(nextStep.invitePath);
 
@@ -60,7 +68,7 @@ export default async function LoginPage({
       <LoginAuthForm
         googleEnabled={loginMethods.google}
         emailCodeEnabled={loginMethods.emailCode}
-        initialError={accessDenied ? "這個帳號現在不能登入，請聯絡通訊處負責人。" : null}
+        initialError={signInError}
       />
 
       <DemoLoginForm
