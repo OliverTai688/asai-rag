@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 
 import { signInOnPage } from "@/lib/auth/sign-in-on-page";
@@ -23,6 +23,11 @@ export function DemoLoginForm({
   const [error, setError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const errorRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   if (!demoLoginEnabled || accounts.length === 0) {
     return null;
@@ -62,6 +67,16 @@ export function DemoLoginForm({
         <p className="text-xs text-muted-foreground">點任一帳號即可一鍵登入</p>
       </div>
 
+      {error ? (
+        <p
+          ref={errorRef}
+          role="alert"
+          className="mb-3 scroll-my-4 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive"
+        >
+          {error}
+        </p>
+      ) : null}
+
       <div className="grid gap-2 sm:grid-cols-3">
         {accounts.map((account) => {
           const isLoading = pendingEmail === account.email;
@@ -92,12 +107,6 @@ export function DemoLoginForm({
           );
         })}
       </div>
-
-      {error ? (
-        <p role="alert" className="mt-3 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

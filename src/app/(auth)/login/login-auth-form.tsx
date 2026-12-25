@@ -93,7 +93,9 @@ export function LoginAuthForm({
       }
 
       codeFailures.current = 0;
+      setCode("");
       setMessage("驗證碼已寄出，請在 10 分鐘內輸入。");
+      codeRef.current?.focus();
     });
   }
 
@@ -300,7 +302,7 @@ export function LoginAuthForm({
         ) : null}
 
         {message ? (
-          <p className="text-xs leading-5 text-muted-foreground">{message}</p>
+          <p role="status" className="text-xs leading-5 text-muted-foreground">{message}</p>
         ) : null}
       </CardContent>
     </Card>
