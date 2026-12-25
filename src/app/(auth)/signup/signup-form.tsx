@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -9,8 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { postJson } from "@/lib/auth/fetch-with-deadline";
 import { signInOnPage } from "@/lib/auth/sign-in-on-page";
-import { cn } from "@/lib/utils";
-import { carryEmailToLogin } from "../_components/carried-email";
+import { LoginNotice } from "../_components/login-notice";
 
 export function SignupForm() {
   const [name, setName] = useState("");
@@ -72,19 +70,7 @@ export function SignupForm() {
           </label>
           {error ? <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">{error}</p> : null}
           {loginNotice ? (
-            <div role="alert" className="flex items-center justify-between gap-3 border-l-2 border-primary pl-3 text-sm leading-6 text-ink">
-              <span>
-                {loginNotice === "taken" ? "這個信箱已經有帳號了，" : "帳號建好了，"}
-                <span className="inline-block">請直接登入。</span>
-              </span>
-              <Link
-                href="/login"
-                onNavigate={() => carryEmailToLogin(email)}
-                className={cn(buttonVariants({ variant: "monoOutline" }))}
-              >
-                登入
-              </Link>
-            </div>
+            <LoginNotice reason={loginNotice === "taken" ? "這個信箱已經有帳號了" : "帳號建好了"} email={email} />
           ) : null}
           <button className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })} disabled={isPending}>
             {isPending ? "建立中..." : "建立帳號"}
