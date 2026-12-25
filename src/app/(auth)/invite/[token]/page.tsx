@@ -1,3 +1,4 @@
+import { getLoginMethods } from "@/lib/auth/login-methods";
 import { AuthLinkRow, AuthSurfaceShell, SurfaceRuleCard, TextLink } from "../../_components/auth-surface";
 import { InviteAcceptForm } from "./invite-accept-form";
 
@@ -26,7 +27,7 @@ export default async function InvitePage({
         />
       }
     >
-      <InviteAcceptForm token={token} />
+      <InviteAcceptForm token={token} loginMethods={getLoginMethods()} />
 
       <AuthLinkRow>
         <span>已經加入過？</span>

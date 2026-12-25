@@ -6,8 +6,17 @@ import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import type { LoginMethods } from "@/lib/auth/login-methods";
 
-export function InviteAcceptForm({ token }: { token: string }) {
+function describeLoginAfterAccept({ google, emailCode }: LoginMethods) {
+  const withoutPassword = [google && " Google ", emailCode && "電子郵件驗證碼"].filter(Boolean).join("或").trimEnd();
+
+  return withoutPassword
+    ? `接受後用同一個信箱登入：設過密碼就用密碼，沒設過就用${withoutPassword}。`
+    : "設過密碼的話，接受後就能登入。沒設過的話，接受後會先加入通訊處，但現在還不能登入，請聯絡邀請你的人。";
+}
+
+export function InviteAcceptForm({ token, loginMethods }: { token: string; loginMethods: LoginMethods }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +48,7 @@ export function InviteAcceptForm({ token }: { token: string }) {
       <CardHeader>
         <CardTitle>接受邀請</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          請輸入收到邀請的電子郵件。接受後可用帳號密碼、Google 或電子郵件驗證碼登入。
+          請輸入收到邀請的電子郵件。{describeLoginAfterAccept(loginMethods)}
         </p>
       </CardHeader>
       <CardContent>
