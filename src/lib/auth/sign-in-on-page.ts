@@ -1,6 +1,7 @@
 type SignInOutcome =
   | { status: "signed-in"; url: string }
   | { status: "rejected" }
+  | { status: "too-many"; waitMinutes: number }
   | { status: "unavailable" };
 
 /**
@@ -16,7 +17,12 @@ export async function signInOnPage(
     const error = url.searchParams.get("error");
 
     if (!error) return { status: "signed-in", url: url.href };
-    return { status: error === "CredentialsSignin" ? "rejected" : "unavailable" };
+    if (error !== "CredentialsSignin") return { status: "unavailable" };
+
+    const wait = /^wait_(\d+)$/.exec(url.searchParams.get("code") ?? "");
+    return wait
+      ? { status: "too-many", waitMinutes: Math.max(1, Math.ceil(Number(wait[1]) / 60)) }
+      : { status: "rejected" };
   } catch {
     return { status: "unavailable" };
   }

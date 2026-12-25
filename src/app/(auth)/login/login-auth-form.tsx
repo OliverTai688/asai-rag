@@ -59,7 +59,11 @@ export function LoginAuthForm({
 
       setPassword("");
       setError(
-        result.status === "rejected" ? "信箱或密碼不對，請再試一次。" : UNAVAILABLE_MESSAGE
+        result.status === "too-many"
+          ? `錯太多次了，請等 ${result.waitMinutes} 分鐘再試${emailCodeEnabled ? "，或改用電子郵件驗證碼登入" : ""}。`
+          : result.status === "rejected"
+            ? "信箱或密碼不對，請再試一次。"
+            : UNAVAILABLE_MESSAGE
       );
       passwordRef.current?.focus();
     });
