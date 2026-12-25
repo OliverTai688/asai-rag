@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 type ProvisionInput = {
@@ -19,17 +21,29 @@ function slugifyEmail(email: string) {
     .slice(0, 32) || "advisor";
 }
 
+function baseOrgSlug(email: string) {
+  return `workspace-${slugifyEmail(email)}`;
+}
+
 async function uniqueOrgSlug(email: string) {
-  const base = `workspace-${slugifyEmail(email)}`;
+  const base = baseOrgSlug(email);
   let slug = base;
   let suffix = 1;
 
-  while (await prisma.organization.findUnique({ where: { slug }, select: { id: true } })) {
+  while (await isOrgSlugTaken(slug)) {
     suffix += 1;
     slug = `${base}-${suffix}`;
   }
 
   return slug;
+}
+
+async function isOrgSlugTaken(slug: string) {
+  return Boolean(await prisma.organization.findUnique({ where: { slug }, select: { id: true } }));
+}
+
+function isUniqueConstraintError(error: unknown) {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
 export async function isEmailRegistered(email: string) {
@@ -62,7 +76,7 @@ export async function provisionPersonalWorkspace(input: ProvisionInput) {
   const slug = await uniqueOrgSlug(email);
   const displayName = input.name?.trim() || email.split("@")[0] || "Advisor";
 
-  return prisma.$transaction(async (tx) => {
+  const createWorkspace = (slug: string) => prisma.$transaction(async (tx) => {
     const user = existingUser
       ? await tx.user.update({
           where: { id: existingUser.id },
@@ -138,4 +152,12 @@ export async function provisionPersonalWorkspace(input: ProvisionInput) {
 
     return user;
   });
+
+  try {
+    return await createWorkspace(slug);
+  } catch (error) {
+    // 別人同時用掉這個工作區網址時，整筆已經退回，換一個帶亂數的網址再建一次。
+    if (!isUniqueConstraintError(error) || !(await isOrgSlugTaken(slug))) throw error;
+    return createWorkspace(`${baseOrgSlug(email)}-${randomBytes(4).toString("hex")}`);
+  }
 }
