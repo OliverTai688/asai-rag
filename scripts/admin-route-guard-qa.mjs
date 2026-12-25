@@ -144,15 +144,22 @@ push(
 );
 
 if (baseUrl) {
-  // 背景請求的「找不到」狀態碼本來就是 200，所以看內容，不看狀態碼。
+  // 背景請求會先轉到帶 _rsc 的同一個網址，所以跟著轉址走到底，看最後的狀態碼和內容。
+  // 它的「找不到」狀態碼本來就是 200，所以也要看內容。
   for (const [label, headers, expectedStatus] of [
     ["page", {}, 404],
     ["background navigation", { RSC: "1" }, 200],
     ["background prefetch", { RSC: "1", "Next-Router-Prefetch": "1" }, 200],
   ]) {
-    const response = await fetch(`${baseUrl}/admin`, { headers, redirect: "manual" });
+    const response = await fetch(`${baseUrl}/admin`, { headers });
     const text = await response.text();
-    push(response.status === expectedStatus, `signed-out ${label} request gets ${expectedStatus}`, `status=${response.status}`);
+    const { pathname } = new URL(response.url);
+    push(
+      response.status === expectedStatus && pathname === "/admin",
+      `signed-out ${label} request gets ${expectedStatus}`,
+      `status=${response.status} path=${pathname}`,
+    );
+    push(text.length > 0, `signed-out ${label} response is not empty`);
     push(!/近期訂閱訂單|總營收/.test(text), `signed-out ${label} response has no order content`);
   }
 
