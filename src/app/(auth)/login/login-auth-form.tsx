@@ -123,7 +123,7 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
         >
           <TabsList
             aria-label="登入方式"
-            className="grid h-auto w-full grid-cols-2 gap-1 rounded-lg border border-hairline bg-paper-2 p-1"
+            className="grid w-full grid-cols-2 gap-1 rounded-lg group-data-horizontal/tabs:h-auto border border-hairline bg-paper-2 p-1"
           >
             <TabsTrigger
               type="button"
