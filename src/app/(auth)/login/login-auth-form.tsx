@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EMAIL_CODE_MAX_ATTEMPTS } from "@/lib/auth/email-code-rules";
 import { getGoogleSignInUrl, signInOnPage } from "@/lib/auth/sign-in-on-page";
 import { clearCarriedEmail, peekCarriedEmail } from "../_components/carried-email";
 
@@ -30,6 +31,7 @@ export function LoginAuthForm({
   const [isPending, startTransition] = useTransition();
   const passwordRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
+  const codeFailures = useRef(0);
 
   useEffect(() => {
     if (!peekCarriedEmail()) return;
@@ -90,6 +92,7 @@ export function LoginAuthForm({
         return;
       }
 
+      codeFailures.current = 0;
       setMessage("驗證碼已寄出，請在 10 分鐘內輸入。");
     });
   }
@@ -108,7 +111,16 @@ export function LoginAuthForm({
       }
 
       setCode("");
-      setError(result.status === "rejected" ? "驗證碼不對或已經過期，請再試一次。" : UNAVAILABLE_MESSAGE);
+      if (result.status === "rejected") {
+        codeFailures.current += 1;
+        setError(
+          codeFailures.current < EMAIL_CODE_MAX_ATTEMPTS
+            ? "驗證碼不對或已經過期，請再試一次，或重新寄送。"
+            : "驗證碼不對或已經過期，請重新寄送。"
+        );
+      } else {
+        setError(UNAVAILABLE_MESSAGE);
+      }
       codeRef.current?.focus();
     });
   }

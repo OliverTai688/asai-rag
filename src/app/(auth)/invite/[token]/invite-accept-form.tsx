@@ -16,6 +16,17 @@ function describeLoginAfterAccept({ google, emailCode }: LoginMethods) {
     : "設過密碼的話，接受後就能登入。沒設過的話，接受後會先加入通訊處，但現在還不能登入，請聯絡邀請你的人。";
 }
 
+const DEFAULT_ERROR = "邀請驗證失敗，請確認電子郵件，或聯絡邀請你的人。";
+
+const ERROR_MESSAGES: Record<string, string> = {
+  INVITE_EMAIL_MISMATCH: "這不是受邀的信箱，請改用收到邀請的那一個。",
+  INVITE_ALREADY_ACCEPTED: "這份邀請已經接受過了，請直接登入。",
+  INVITE_EXPIRED: "這份邀請已經過期，請聯絡邀請你的人重新邀請。",
+  INVITE_NOT_FOUND: "找不到這份邀請，請確認連結是否完整，或聯絡邀請你的人。",
+  INVITE_NOT_ACCEPTABLE: "這份邀請已經不能用了，請聯絡邀請你的人。",
+  INVITE_ORGANIZATION_INACTIVE: "這個通訊處目前停用，請聯絡邀請你的人。",
+};
+
 export function InviteAcceptForm({ token, loginMethods }: { token: string; loginMethods: LoginMethods }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -40,7 +51,7 @@ export function InviteAcceptForm({ token, loginMethods }: { token: string; login
 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        setError(body?.error ?? "邀請驗證失敗，請確認電子郵件或聯絡邀請人。");
+        setError(ERROR_MESSAGES[body?.error ?? ""] ?? DEFAULT_ERROR);
         return;
       }
 

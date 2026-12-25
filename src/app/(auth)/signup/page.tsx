@@ -1,7 +1,14 @@
+import { connection } from "next/server";
+
+import { getLoginMethods } from "@/lib/auth/login-methods";
 import { AuthLinkRow, AuthSurfaceShell, SurfaceRuleCard, TextLink } from "../_components/auth-surface";
 import { SignupForm } from "./signup-form";
 
-export default function SignupPage() {
+export default async function SignupPage() {
+  // 依開站當下的設定顯示登入方式，不沿用打包時的。
+  await connection();
+  const { emailCode } = getLoginMethods();
+
   return (
     <AuthSurfaceShell
       eyebrow="建立工作區"
@@ -14,7 +21,7 @@ export default function SignupPage() {
           items={[
             "帳號密碼註冊會建立你的個人工作區。",
             "使用 Google 登入時，會連結同一個電子郵件帳號。",
-            "電子郵件驗證碼可作為無密碼登入方式。",
+            ...(emailCode ? ["電子郵件驗證碼可作為無密碼登入方式。"] : []),
             "團隊成員請從邀請信加入既有通訊處。",
           ]}
         />

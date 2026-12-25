@@ -1,9 +1,9 @@
 import { createHash, randomInt } from "node:crypto";
+import { EMAIL_CODE_MAX_ATTEMPTS } from "@/lib/auth/email-code-rules";
 import { prisma } from "@/lib/prisma";
 import { sendTransactionalEmail } from "@/lib/email/send-email";
 
 const EMAIL_CODE_TTL_MINUTES = 10;
-const MAX_ATTEMPTS = 5;
 
 function hashCode(email: string, code: string) {
   return createHash("sha256")
@@ -60,7 +60,7 @@ export async function validateEmailLoginCode(email: string, code: string) {
     orderBy: { createdAt: "desc" },
   });
 
-  if (!record || record.attempts >= MAX_ATTEMPTS) return null;
+  if (!record || record.attempts >= EMAIL_CODE_MAX_ATTEMPTS) return null;
 
   const isValid = record.codeHash === hashCode(normalizedEmail, code.trim());
 
