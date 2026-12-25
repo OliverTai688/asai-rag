@@ -29,9 +29,18 @@ const ERROR_MESSAGES: Record<string, string> = {
   INVITE_ORGANIZATION_INACTIVE: "這個通訊處目前停用，請聯絡邀請你的人。",
 };
 
-export function InviteAcceptForm({ token, loginMethods }: { token: string; loginMethods: LoginMethods }) {
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
+export function InviteAcceptForm({
+  token,
+  loginMethods,
+  invitee,
+}: {
+  token: string;
+  loginMethods: LoginMethods;
+  /** 已經用受邀的帳號登入時才有：先填好，接受後直接進工作台。 */
+  invitee: { email: string; name: string } | null;
+}) {
+  const [email, setEmail] = useState(invitee?.email ?? "");
+  const [name, setName] = useState(invitee?.name ?? "");
   const [error, setError] = useState<string | null>(null);
   const [alreadyAccepted, setAlreadyAccepted] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -59,7 +68,7 @@ export function InviteAcceptForm({ token, loginMethods }: { token: string; login
         return;
       }
 
-      await leaveFor("/login");
+      await leaveFor(invitee ? "/dashboard" : "/login");
       setError(UNAVAILABLE_MESSAGE);
     });
   }
@@ -69,7 +78,9 @@ export function InviteAcceptForm({ token, loginMethods }: { token: string; login
       <CardHeader>
         <CardTitle>接受邀請</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          請輸入收到邀請的電子郵件。{describeLoginAfterAccept(loginMethods)}
+          {invitee
+            ? "確認你的名字，接受後就會進到工作台。"
+            : `請輸入收到邀請的電子郵件。${describeLoginAfterAccept(loginMethods)}`}
         </p>
       </CardHeader>
       <CardContent>

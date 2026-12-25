@@ -70,15 +70,10 @@ export async function provisionPersonalWorkspace(input: ProvisionInput) {
     ? null
     : await prisma.user.findUnique({
         where: { email },
-        include: {
-          memberships: {
-            where: { status: "ACTIVE" },
-            orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
-            take: 1,
-          },
-        },
+        include: { memberships: { take: 1 } },
       });
 
+  // 已經屬於某個通訊處的人不另開工作區；被暫停、或邀請還沒接受時，由登入頁帶他往下走。
   if (existingUser?.memberships[0]) {
     return existingUser;
   }

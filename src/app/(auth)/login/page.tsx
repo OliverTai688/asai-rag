@@ -1,8 +1,9 @@
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import { buttonVariants } from "@/components/ui/button";
 import { getLoginMethods } from "@/lib/auth/login-methods";
-import { getNoWorkspaceNotice } from "@/lib/auth/no-workspace";
+import { getNoWorkspaceNextStep } from "@/lib/auth/no-workspace";
 import { signOutAction } from "@/lib/auth/session-actions";
 import { demoLoginAccounts, isDemoPasswordLoginEnabled } from "@/lib/demo-login";
 import { AuthLinkRow, AuthSurfaceShell, SurfaceRuleCard, TextLink } from "../_components/auth-surface";
@@ -17,15 +18,17 @@ export default async function LoginPage({
   // 依開站當下的設定顯示登入方式，不沿用打包時的。
   await connection();
   const loginMethods = getLoginMethods();
-  const notice = await getNoWorkspaceNotice();
+  const nextStep = await getNoWorkspaceNextStep();
   const accessDenied = (await searchParams).error === "AccessDenied";
 
-  if (notice) {
+  if (nextStep && "invitePath" in nextStep) redirect(nextStep.invitePath);
+
+  if (nextStep) {
     return (
       <AuthSurfaceShell
-        eyebrow={notice.email}
-        title={notice.title}
-        description={notice.description}
+        eyebrow={nextStep.email}
+        title={nextStep.title}
+        description={nextStep.description}
         surface="app"
         aside={null}
       >

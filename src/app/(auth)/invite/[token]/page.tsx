@@ -1,4 +1,7 @@
+import { buttonVariants } from "@/components/ui/button";
 import { getLoginMethods } from "@/lib/auth/login-methods";
+import { getSignedInInvitee } from "@/lib/auth/no-workspace";
+import { signOutAction } from "@/lib/auth/session-actions";
 import { AuthLinkRow, AuthSurfaceShell, SurfaceRuleCard, TextLink } from "../../_components/auth-surface";
 import { InviteAcceptForm } from "./invite-accept-form";
 
@@ -8,12 +11,13 @@ export default async function InvitePage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
+  const invitee = await getSignedInInvitee(token);
 
   return (
     <AuthSurfaceShell
       eyebrow="團隊邀請"
       title="接受團隊邀請"
-      description="輸入受邀的電子郵件後，系統會把你加入邀請中的通訊處，並依你的身分導向適合的工作台。"
+      description={`${invitee ? "接受" : "輸入受邀的電子郵件"}後，系統會把你加入邀請中的通訊處，並依你的身分導向適合的工作台。`}
       surface="app"
       aside={
         <SurfaceRuleCard
@@ -27,12 +31,18 @@ export default async function InvitePage({
         />
       }
     >
-      <InviteAcceptForm token={token} loginMethods={getLoginMethods()} />
+      <InviteAcceptForm token={token} loginMethods={getLoginMethods()} invitee={invitee} />
 
-      <AuthLinkRow>
-        <span>已經加入過？</span>
-        <TextLink href="/login">登入工作台</TextLink>
-      </AuthLinkRow>
+      {invitee ? (
+        <form action={signOutAction} className="mt-5">
+          <button className={buttonVariants({ variant: "monoOutline" })}>登出，換一個帳號</button>
+        </form>
+      ) : (
+        <AuthLinkRow>
+          <span>已經加入過？</span>
+          <TextLink href="/login">登入工作台</TextLink>
+        </AuthLinkRow>
+      )}
     </AuthSurfaceShell>
   );
 }
