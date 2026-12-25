@@ -7,6 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { postJson } from "@/lib/auth/fetch-with-deadline";
 import { signInOnPage } from "@/lib/auth/sign-in-on-page";
 import { cn } from "@/lib/utils";
 import { carryEmailToLogin } from "../_components/carried-email";
@@ -25,11 +26,7 @@ export function SignupForm() {
     setLoginNotice(null);
 
     startTransition(async () => {
-      const response = await fetch("/api/signup", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
-      }).catch(() => null);
+      const response = await postJson("/api/signup", { name, email, password });
 
       if (!response || response.status >= 500) {
         setError("現在連不上，請稍後再試。");
@@ -41,18 +38,12 @@ export function SignupForm() {
         return;
       }
 
-      if (!response.ok) {
+      if (response.status >= 400) {
         setError("註冊失敗，請確認資料後再試一次。");
         return;
       }
 
-      const result = await signInOnPage("password", { email, password });
-
-      if (result.status === "signed-in") {
-        window.location.assign(result.url);
-        return;
-      }
-
+      await signInOnPage("password", { email, password });
       setLoginNotice("created");
     });
   }

@@ -43,11 +43,6 @@ export function DemoLoginForm({
         password: account.password,
       });
 
-      if (result.status === "signed-in") {
-        window.location.assign(result.url);
-        return;
-      }
-
       setPendingEmail(null);
       setError(
         result.status === "rejected"

@@ -8,8 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EMAIL_CODE_MAX_ATTEMPTS } from "@/lib/auth/email-code-rules";
+import { postJson } from "@/lib/auth/fetch-with-deadline";
 import { LOGIN_WINDOW_MINUTES } from "@/lib/auth/login-attempt-rules";
-import { getGoogleSignInUrl, signInOnPage, type SignInFailure } from "@/lib/auth/sign-in-on-page";
+import { goToGoogleSignIn, signInOnPage, type SignInFailure } from "@/lib/auth/sign-in-on-page";
 import { clearCarriedEmail, peekCarriedEmail } from "../_components/carried-email";
 
 type LoginMethod = "password" | "code";
@@ -71,11 +72,6 @@ export function LoginAuthForm({
     startTransition(async () => {
       const result = await signInOnPage("password", { email, password });
 
-      if (result.status === "signed-in") {
-        window.location.assign(result.url);
-        return;
-      }
-
       // 只有比對過、確定不對才清空；其他時候密碼可能是對的，留著再送一次就好。
       if (result.status === "rejected") setPassword("");
       setError(describePasswordFailure(result, emailCodeEnabled));
@@ -88,18 +84,14 @@ export function LoginAuthForm({
     setMessage(null);
 
     startTransition(async () => {
-      const response = await fetch("/api/auth/email-code/request", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email }),
-      }).catch(() => null);
+      const response = await postJson("/api/auth/email-code/request", { email });
 
       if (!response) {
         setError("現在寄不出驗證碼，請稍後再試。");
         return;
       }
 
-      if (!response.ok) {
+      if (response.status >= 400) {
         setError(response.status === 503 ? "尚未設定寄信服務，無法寄送驗證碼。" : "驗證碼寄送失敗。");
         return;
       }
@@ -118,11 +110,6 @@ export function LoginAuthForm({
 
     startTransition(async () => {
       const result = await signInOnPage("email-code", { email, code });
-
-      if (result.status === "signed-in") {
-        window.location.assign(result.url);
-        return;
-      }
 
       if (result.status === "rejected") {
         setCode("");
@@ -144,13 +131,7 @@ export function LoginAuthForm({
     setMessage(null);
 
     startTransition(async () => {
-      const url = await getGoogleSignInUrl();
-
-      if (url) {
-        window.location.assign(url);
-        return;
-      }
-
+      await goToGoogleSignIn();
       setError(UNAVAILABLE_MESSAGE);
     });
   }

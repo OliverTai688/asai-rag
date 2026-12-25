@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { leaveFor, postJson } from "@/lib/auth/fetch-with-deadline";
 import type { LoginMethods } from "@/lib/auth/login-methods";
 
 function describeLoginAfterAccept({ google, emailCode }: LoginMethods) {
@@ -16,6 +17,7 @@ function describeLoginAfterAccept({ google, emailCode }: LoginMethods) {
     : "設過密碼的話，接受後就能登入。沒設過的話，接受後會先加入通訊處，但現在還不能登入，請聯絡邀請你的人。";
 }
 
+const UNAVAILABLE_MESSAGE = "現在連不上，請稍後再試。";
 const DEFAULT_ERROR = "邀請驗證失敗，請確認電子郵件，或聯絡邀請你的人。";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -38,24 +40,20 @@ export function InviteAcceptForm({ token, loginMethods }: { token: string; login
     setError(null);
 
     startTransition(async () => {
-      const response = await fetch(`/api/invite/${encodeURIComponent(token)}/accept`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, name }),
-      }).catch(() => null);
+      const response = await postJson(`/api/invite/${encodeURIComponent(token)}/accept`, { email, name });
 
       if (!response || response.status >= 500) {
-        setError("現在連不上，請稍後再試。");
+        setError(UNAVAILABLE_MESSAGE);
         return;
       }
 
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        setError(ERROR_MESSAGES[body?.error ?? ""] ?? DEFAULT_ERROR);
+      if (response.status >= 400) {
+        setError(ERROR_MESSAGES[response.error ?? ""] ?? DEFAULT_ERROR);
         return;
       }
 
-      window.location.assign("/login");
+      await leaveFor("/login");
+      setError(UNAVAILABLE_MESSAGE);
     });
   }
 
