@@ -31,7 +31,7 @@ export function SignupForm() {
         body: JSON.stringify({ name, email, password }),
       }).catch(() => null);
 
-      if (!response) {
+      if (!response || response.status >= 500) {
         setError("現在連不上，請稍後再試。");
         return;
       }
