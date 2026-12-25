@@ -1,12 +1,22 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { z } from "zod";
 import { validateEmailLoginCode } from "@/lib/auth/email-code";
+import { recordLoginAttempt } from "@/lib/auth/login-attempts";
 import { verifyPassword } from "@/lib/auth/password";
 import { provisionPersonalWorkspace } from "@/lib/auth/provisioning";
 import { isDemoPasswordLoginEnabled, validateDemoLoginPassword } from "@/lib/demo-login";
 import { prisma } from "@/lib/prisma";
+import { extractClientIp } from "@/lib/public/lead-repository";
+
+/** 錯太多次。登入頁從 code 讀出還要等幾秒。 */
+class TooManyLoginAttempts extends CredentialsSignin {
+  constructor(waitSeconds: number) {
+    super();
+    this.code = `wait_${waitSeconds}`;
+  }
+}
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -24,16 +34,26 @@ const productionCredentialsProvider = Credentials({
     email: { label: "電子郵件", type: "email" },
     password: { label: "密碼", type: "password" },
   },
-  async authorize(credentials) {
+  async authorize(credentials, request) {
     const parsed = credentialsSchema.safeParse(credentials);
     if (!parsed.success) return null;
+
+    const attempt = await recordLoginAttempt(parsed.data.email, extractClientIp(request.headers));
+    if (attempt.waitSeconds > 0) throw new TooManyLoginAttempts(attempt.waitSeconds);
 
     const user = await prisma.user.findUnique({
       where: { email: parsed.data.email.toLowerCase() },
     });
 
-    if (!user || user.status !== "ACTIVE") return null;
-    if (!(await verifyPassword(parsed.data.password, user.passwordHash))) return null;
+    // 沒有帳號、停用、沒設過密碼時也照樣算一次，回應時間才會一樣。
+    const canUsePassword = user?.status === "ACTIVE";
+    const passwordMatches = await verifyPassword(
+      parsed.data.password,
+      canUsePassword ? user.passwordHash : null,
+    );
+    if (!canUsePassword || !passwordMatches) return null;
+
+    await attempt.clear();
 
     await prisma.user.update({
       where: { id: user.id },

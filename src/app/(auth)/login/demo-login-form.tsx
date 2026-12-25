@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { signIn } from "next-auth/react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 
+import { signInOnPage } from "@/lib/auth/sign-in-on-page";
 import { cn } from "@/lib/utils";
 
 type DemoAccount = {
@@ -23,6 +23,11 @@ export function DemoLoginForm({
   const [error, setError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const errorRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   if (!demoLoginEnabled || accounts.length === 0) {
     return null;
@@ -33,20 +38,22 @@ export function DemoLoginForm({
     setPendingEmail(account.email);
 
     startTransition(async () => {
-      const result = await signIn("demo-credentials", {
+      const result = await signInOnPage("demo-credentials", {
         email: account.email,
         password: account.password,
-        redirect: false,
-        callbackUrl: "/dashboard",
       });
 
-      if (result?.ok) {
-        window.location.assign(result.url ?? "/dashboard");
+      if (result.status === "signed-in") {
+        window.location.assign(result.url);
         return;
       }
 
       setPendingEmail(null);
-      setError("體驗帳號登入失敗，請確認體驗資料已準備完成。");
+      setError(
+        result.status === "rejected"
+          ? "體驗帳號登入失敗，請確認體驗資料已準備完成。"
+          : "現在登入不了，請稍後再試。"
+      );
     });
   }
 
@@ -59,6 +66,16 @@ export function DemoLoginForm({
         </span>
         <p className="text-xs text-muted-foreground">點任一帳號即可一鍵登入</p>
       </div>
+
+      {error ? (
+        <p
+          ref={errorRef}
+          role="alert"
+          className="mb-3 scroll-my-4 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive"
+        >
+          {error}
+        </p>
+      ) : null}
 
       <div className="grid gap-2 sm:grid-cols-3">
         {accounts.map((account) => {
@@ -90,12 +107,6 @@ export function DemoLoginForm({
           );
         })}
       </div>
-
-      {error ? (
-        <p className="mt-3 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }
