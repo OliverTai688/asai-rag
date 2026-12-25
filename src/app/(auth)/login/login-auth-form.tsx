@@ -61,7 +61,8 @@ export function LoginAuthForm({
         return;
       }
 
-      setPassword("");
+      // 只有比對過、確定不對才清空；其他時候密碼可能是對的，留著再送一次就好。
+      if (result.status === "rejected") setPassword("");
       setError(
         result.status === "too-many"
           ? `錯太多次了，請等 ${result.waitMinutes} 分鐘再試${emailCodeEnabled ? "，或改用電子郵件驗證碼登入" : ""}。`
@@ -114,8 +115,8 @@ export function LoginAuthForm({
         return;
       }
 
-      setCode("");
       if (result.status === "rejected") {
+        setCode("");
         codeFailures.current += 1;
         setError(
           codeFailures.current < EMAIL_CODE_MAX_ATTEMPTS
