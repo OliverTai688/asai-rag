@@ -1,6 +1,6 @@
 import "server-only";
 
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   AuthRequiredError,
   requireCurrentMember,
@@ -73,4 +73,17 @@ export async function requirePlatformRoute() {
   }
 
   throw new Error("UNREACHABLE_PLATFORM_ROUTE_GUARD");
+}
+
+// 不導去 /super-admin/login：那一頁還沒接上登入，導過去的人會卡住。
+export async function requirePlatformRouteOrNotFound() {
+  try {
+    return await requirePlatformUser();
+  } catch (error) {
+    if (!(error instanceof AuthRequiredError)) {
+      throw error;
+    }
+  }
+
+  notFound();
 }

@@ -163,6 +163,7 @@
     "nav:role-aware-resolver-qa": "node scripts/role-aware-sidebar-resolver-qa.mjs",
     "nav:workspace-bootstrap-qa": "node scripts/role-aware-workspace-bootstrap-qa.mjs",
     "nav:route-guard-qa": "node scripts/role-aware-route-guard-qa.mjs",
+    "admin:route-guard-qa": "node scripts/admin-route-guard-qa.mjs",
     "nav:sidebar-renderer-contract-qa": "node scripts/role-aware-sidebar-renderer-contract-qa.mjs",
     "nav:sidebar-ui-qa": "node scripts/role-aware-sidebar-ui-qa.mjs",
     "nav:sidebar-cross-role-qa": "node scripts/role-aware-sidebar-cross-role-qa.mjs",

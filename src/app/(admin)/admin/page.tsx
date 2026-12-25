@@ -8,12 +8,18 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { SubscriptionOrderStatus } from "@/generated/prisma/enums";
 import { getAdminMetrics, getRecentOrders } from "@/lib/admin/admin-repository";
+import { requirePlatformRouteOrNotFound } from "@/lib/auth/route-guards";
+import { canReadPlatformSummary } from "@/lib/platform/platform-read-repository";
 import { TrialDaysSettingsCard } from "./TrialDaysSettingsCard";
+
+// 內容依登入身分決定，打包時預先產生會讓訂單變成人人可讀的靜態檔。
+export const dynamic = "force-dynamic";
 
 const statusBadge: Record<SubscriptionOrderStatus, "success" | "warning" | "destructive" | "outline"> = {
   PAID: "success",
@@ -42,6 +48,12 @@ const navItems = [
 ];
 
 export default async function AdminDashboardPage() {
+  const session = await requirePlatformRouteOrNotFound();
+
+  if (!canReadPlatformSummary(session)) {
+    notFound();
+  }
+
   const metrics = await getAdminMetrics();
   const recentOrders = await getRecentOrders();
 
