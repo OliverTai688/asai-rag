@@ -170,10 +170,12 @@ async function disabledAccountStaysDisabled() {
     ["已停用、受邀還沒接受", {}],
     ["已停用、設過密碼、受邀還沒接受", { password: true }],
     ["已停用、用過 Google、受邀還沒接受", { google: true }],
+    ["已停用、以前接受過邀請", { password: true, membership: "ACTIVE" }],
+    ["已停用、通訊處也暫停他", { password: true, membership: "SUSPENDED" }],
   ];
 
   for (const [index, [label, options]] of cases.entries()) {
-    const account = await createAccount(`disabled${index}`, { ...options, status: "DISABLED", membership: "INVITED" });
+    const account = await createAccount(`disabled${index}`, { membership: "INVITED", ...options, status: "DISABLED" });
     const before = await snapshot(account);
     const response = await acceptInvite(account, "改過的名字");
     push(

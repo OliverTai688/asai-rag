@@ -81,12 +81,13 @@ export async function POST(
     return Response.json({ error: "INVITE_UNIT_ORG_MISMATCH", emailMasked }, { status: 409 });
   }
 
-  if (invite.status === "ACTIVE") {
-    return Response.json({ error: "INVITE_ALREADY_ACCEPTED", emailMasked }, { status: 409 });
+  // 先看帳號能不能用：不能用的人就算以前接受過，也不請他去登入。
+  if (invite.user.status === "DISABLED" || invite.status === "SUSPENDED") {
+    return Response.json({ error: "INVITE_NOT_ACCEPTABLE", emailMasked }, { status: 409 });
   }
 
-  if (invite.status !== "INVITED" || invite.user.status === "DISABLED") {
-    return Response.json({ error: "INVITE_NOT_ACCEPTABLE", emailMasked }, { status: 409 });
+  if (invite.status === "ACTIVE") {
+    return Response.json({ error: "INVITE_ALREADY_ACCEPTED", emailMasked }, { status: 409 });
   }
 
   if (isExpired(invite.invitedAt)) {
