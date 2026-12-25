@@ -9,11 +9,16 @@ import { AuthLinkRow, AuthSurfaceShell, SurfaceRuleCard, TextLink } from "../_co
 import { DemoLoginForm } from "./demo-login-form";
 import { LoginAuthForm } from "./login-auth-form";
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
   // 依開站當下的設定顯示登入方式，不沿用打包時的。
   await connection();
   const loginMethods = getLoginMethods();
   const notice = await getNoWorkspaceNotice();
+  const accessDenied = (await searchParams).error === "AccessDenied";
 
   if (notice) {
     return (
@@ -49,7 +54,11 @@ export default async function LoginPage() {
         />
       }
     >
-      <LoginAuthForm googleEnabled={loginMethods.google} emailCodeEnabled={loginMethods.emailCode} />
+      <LoginAuthForm
+        googleEnabled={loginMethods.google}
+        emailCodeEnabled={loginMethods.emailCode}
+        initialError={accessDenied ? "這個帳號現在不能登入，請聯絡通訊處負責人。" : null}
+      />
 
       <DemoLoginForm
         accounts={isDemoPasswordLoginEnabled ? demoLoginAccounts : []}

@@ -18,16 +18,18 @@ const UNAVAILABLE_MESSAGE = "現在登入不了，請稍後再試。";
 export function LoginAuthForm({
   googleEnabled,
   emailCodeEnabled,
+  initialError = null,
 }: {
   googleEnabled: boolean;
   emailCodeEnabled: boolean;
+  initialError?: string | null;
 }) {
   const [method, setMethod] = useState<LoginMethod>("password");
   const [email, setEmail] = useState(peekCarriedEmail);
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [isPending, startTransition] = useTransition();
   const passwordRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);

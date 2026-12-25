@@ -85,7 +85,7 @@ export async function POST(
     return Response.json({ error: "INVITE_ALREADY_ACCEPTED", emailMasked }, { status: 409 });
   }
 
-  if (invite.status !== "INVITED") {
+  if (invite.status !== "INVITED" || invite.user.status === "DISABLED") {
     return Response.json({ error: "INVITE_NOT_ACCEPTABLE", emailMasked }, { status: 409 });
   }
 

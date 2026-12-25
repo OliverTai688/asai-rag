@@ -5,7 +5,7 @@ import { z } from "zod";
 import { validateEmailLoginCode } from "@/lib/auth/email-code";
 import { recordLoginAttempt } from "@/lib/auth/login-attempts";
 import { verifyPassword } from "@/lib/auth/password";
-import { provisionPersonalWorkspace } from "@/lib/auth/provisioning";
+import { isAccountDisabled, provisionPersonalWorkspace } from "@/lib/auth/provisioning";
 import { isDemoPasswordLoginEnabled, validateDemoLoginPassword } from "@/lib/demo-login";
 import { prisma } from "@/lib/prisma";
 import { extractClientIp } from "@/lib/public/lead-repository";
@@ -158,6 +158,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async signIn({ user, account }) {
       if (account?.provider === "google") {
         if (!user.email) return false;
+        // 停用的帳號只能由管理的人恢復，登入時不動它。
+        if (await isAccountDisabled(user.email)) return "/login?error=AccessDenied";
 
         const dbUser = await provisionPersonalWorkspace({
           email: user.email,

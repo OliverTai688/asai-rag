@@ -54,6 +54,16 @@ export async function isEmailRegistered(email: string) {
   return rows.length > 0;
 }
 
+export async function isAccountDisabled(email: string) {
+  const rows = await prisma.$queryRaw<unknown[]>`
+    SELECT 1 FROM users
+    WHERE lower(btrim(email)) = ${email.trim().toLowerCase()} AND status = 'DISABLED'::"UserStatus"
+    LIMIT 1
+  `;
+
+  return rows.length > 0;
+}
+
 export async function provisionPersonalWorkspace(input: ProvisionInput) {
   const email = input.email.trim().toLowerCase();
   const existingUser = input.newAccountOnly
