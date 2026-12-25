@@ -207,6 +207,7 @@ export function LoginAuthForm({
               <TabsTrigger
                 type="button"
                 value="password"
+                tabIndex={0}
                 data-testid="login-method-password"
                 className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
               >
@@ -215,6 +216,7 @@ export function LoginAuthForm({
               <TabsTrigger
                 type="button"
                 value="code"
+                tabIndex={0}
                 data-testid="login-method-code"
                 className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
               >
@@ -224,11 +226,11 @@ export function LoginAuthForm({
 
             {emailField}
 
-            <TabsContent value="password" className="mt-0">
+            <TabsContent value="password" tabIndex={-1} className="mt-0">
               {passwordForm}
             </TabsContent>
 
-            <TabsContent value="code" className="mt-0" data-testid="login-code-panel">
+            <TabsContent value="code" tabIndex={-1} className="mt-0" data-testid="login-code-panel">
               <form className="space-y-3" onSubmit={handleCodeLogin}>
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-muted-foreground">驗證碼</span>
