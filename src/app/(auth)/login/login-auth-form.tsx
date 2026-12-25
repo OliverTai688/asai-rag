@@ -15,6 +15,12 @@ import { clearCarriedEmail, peekCarriedEmail } from "../_components/carried-emai
 
 type LoginMethod = "password" | "code";
 
+/** 把游標放回欄位並全選：留著的內容可以直接再送一次，重打就會蓋掉。 */
+function refocus(input: HTMLInputElement | null) {
+  input?.focus();
+  input?.select();
+}
+
 const UNAVAILABLE_MESSAGE = "現在登入不了，請稍後再試。";
 
 function describePasswordFailure(result: SignInFailure, emailCodeEnabled: boolean) {
@@ -75,7 +81,7 @@ export function LoginAuthForm({
       // 只有比對過、確定不對才清空；其他時候密碼可能是對的，留著再送一次就好。
       if (result.status === "rejected") setPassword("");
       setError(describePasswordFailure(result, emailCodeEnabled));
-      passwordRef.current?.focus();
+      refocus(passwordRef.current);
     });
   }
 
@@ -122,7 +128,7 @@ export function LoginAuthForm({
       } else {
         setError(UNAVAILABLE_MESSAGE);
       }
-      codeRef.current?.focus();
+      refocus(codeRef.current);
     });
   }
 
@@ -240,6 +246,7 @@ export function LoginAuthForm({
                       value={code}
                       onChange={(event) => setCode(event.target.value)}
                       inputMode="numeric"
+                      maxLength={6}
                       placeholder="6 位數驗證碼"
                       aria-label="驗證碼"
                     />
