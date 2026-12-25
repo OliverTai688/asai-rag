@@ -42,7 +42,15 @@ export async function getNoWorkspaceNextStep(): Promise<NoWorkspaceNextStep | nu
         },
       },
     });
-    if (!user || user.status === "DISABLED") return null;
+    if (!user) return null;
+
+    if (user.status === "DISABLED") {
+      return {
+        email: user.email,
+        title: "帳號停用中",
+        description: "這個帳號現在不能登入，所以進不了工作台。要恢復，請聯絡通訊處負責人。",
+      };
+    }
 
     const suspended = user.memberships.find((item) => item.status === "SUSPENDED");
     if (!suspended) {

@@ -98,7 +98,11 @@ export function LoginAuthForm({
       }
 
       if (response.status >= 400) {
-        setError(response.status === 503 ? "尚未設定寄信服務，無法寄送驗證碼。" : "驗證碼寄送失敗。");
+        setError(
+          response.status === 400
+            ? "這個信箱寄不出去，請確認有沒有打對。"
+            : "現在寄不出驗證碼，請稍後再試，或用密碼登入。"
+        );
         return;
       }
 
