@@ -3,13 +3,8 @@ import type {
   Report as DbReport,
   ReportShare as DbReportShare,
 } from "@/generated/prisma/client";
-import {
-  INTERNAL_ONLY_SECTION_TYPES,
-  type Report,
-  type ReportSection,
-  type ReportSectionType,
-  type ShareMeta,
-} from "@/domains/report/types";
+import { toClientVersion } from "@/domains/report/callouts";
+import type { Report, ReportSection, ReportSectionType, ShareMeta } from "@/domains/report/types";
 
 export type ReportRecord = DbReport & {
   client: Pick<DbClient, "id" | "name" | "organizationId" | "unitId" | "ownerId"> | null;
@@ -34,9 +29,8 @@ const SECTION_TYPES: ReportSectionType[] = [
 
 export function toReportDto(record: ReportRecord): Report {
   const internalSections = toSections(record.internalSections ?? record.clientSections);
-  const clientSections = toSections(record.clientSections ?? []).length
-    ? toSections(record.clientSections)
-    : internalSections.filter((section) => !INTERNAL_ONLY_SECTION_TYPES.includes(section.type));
+  const savedClientSections = toSections(record.clientSections ?? []);
+  const clientSections = toClientVersion(savedClientSections.length ? savedClientSections : internalSections);
 
   return {
     id: record.id,

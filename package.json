@@ -32,6 +32,7 @@
     "monitoring:readiness-qa": "node scripts/monitoring-readiness-qa.mjs",
     "demo:full-smoke-qa": "node scripts/demo-full-smoke-qa.mjs",
     "demo:ai-generation-qa": "node scripts/demo-ai-generation-qa.mjs",
+    "report:text-qa": "node scripts/report-text-qa.mjs",
     "visit:reasoning-dry-run": "node scripts/visit-reasoning-dry-run.mjs",
     "visit:relationship-confirmation-dry-run": "node scripts/visit-relationship-confirmation-dry-run.mjs",
     "visit:relationship-confirmation-state-boundary-dry-run": "node scripts/visit-relationship-confirmation-state-boundary-dry-run.mjs",

@@ -9,7 +9,8 @@ import {
   getReportPurposeMeta,
   type ReportBuildContext,
 } from "./blueprints";
-import { INTERNAL_ONLY_SECTION_TYPES, Report, ReportPurpose, ReportSection } from "./types";
+import { toClientVersion } from "./callouts";
+import { Report, ReportPurpose, ReportSection } from "./types";
 
 function todayLabel(): string {
   return new Date().toLocaleDateString("zh-TW", { year: "numeric", month: "long", day: "numeric" });
@@ -74,6 +75,6 @@ export const reportService = {
    * 過濾客戶可見的區塊（移除僅內部可見構面，例如 SPIN 方法論與演練回饋）。
    */
   getClientSections: (report: Report) => {
-    return report.sections.filter((section) => !INTERNAL_ONLY_SECTION_TYPES.includes(section.type));
+    return toClientVersion(report.sections);
   },
 };

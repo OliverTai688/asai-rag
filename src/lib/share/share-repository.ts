@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { sanitizeShareEventPayload } from "@/lib/api/sanitize";
+import { toClientVersion } from "@/domains/report/callouts";
 import { prisma } from "@/lib/prisma";
 import type { Report, ReportSection, ReportSectionType, ShareCtaConfig, ShareMeta } from "@/domains/report/types";
 
@@ -92,7 +93,8 @@ export async function getSharedReportByToken(token: string): Promise<SharedRepor
       id: share.report.id,
       clientId: share.report.clientId,
       clientName: share.report.client.name,
-      sections: toReportSections(share.report.clientSections),
+      // 存進資料庫的舊報告，章節裡可能還夾著內部的錦囊：送出去以前再拿掉一次
+      sections: toClientVersion(toReportSections(share.report.clientSections)),
       share: shareMeta,
       version: share.report.version,
       createdAt: share.report.createdAt.toISOString(),
