@@ -44,7 +44,11 @@ export function DemoLoginForm({
       }
 
       setPendingEmail(null);
-      setError("體驗帳號登入失敗，請確認體驗資料已準備完成。");
+      setError(
+        result.status === "rejected"
+          ? "體驗帳號登入失敗，請確認體驗資料已準備完成。"
+          : "現在登入不了，請稍後再試。"
+      );
     });
   }
 

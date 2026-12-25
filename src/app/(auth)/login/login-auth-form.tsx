@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { signIn } from "next-auth/react";
 import { ArrowRight, Mail } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { signInOnPage } from "@/lib/auth/sign-in-on-page";
+import { getGoogleSignInUrl, signInOnPage } from "@/lib/auth/sign-in-on-page";
 import { clearCarriedEmail, peekCarriedEmail } from "../_components/carried-email";
 
 type LoginMethod = "password" | "code";
@@ -59,7 +58,9 @@ export function LoginAuthForm({
       }
 
       setPassword("");
-      setError(result.status === "rejected" ? "信箱或密碼不對，請再試一次。" : UNAVAILABLE_MESSAGE);
+      setError(
+        result.status === "rejected" ? "信箱或密碼不對，請再試一次。" : UNAVAILABLE_MESSAGE
+      );
       passwordRef.current?.focus();
     });
   }
@@ -73,7 +74,12 @@ export function LoginAuthForm({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email }),
-      });
+      }).catch(() => null);
+
+      if (!response) {
+        setError("現在寄不出驗證碼，請稍後再試。");
+        return;
+      }
 
       if (!response.ok) {
         setError(response.status === 503 ? "尚未設定寄信服務，無法寄送驗證碼。" : "驗證碼寄送失敗。");
@@ -100,6 +106,22 @@ export function LoginAuthForm({
       setCode("");
       setError(result.status === "rejected" ? "驗證碼不對或已經過期，請再試一次。" : UNAVAILABLE_MESSAGE);
       codeRef.current?.focus();
+    });
+  }
+
+  function handleGoogleLogin() {
+    setError(null);
+    setMessage(null);
+
+    startTransition(async () => {
+      const url = await getGoogleSignInUrl();
+
+      if (url) {
+        window.location.assign(url);
+        return;
+      }
+
+      setError(UNAVAILABLE_MESSAGE);
     });
   }
 
@@ -253,7 +275,7 @@ export function LoginAuthForm({
               type="button"
               className={buttonVariants({ variant: "monoOutline", size: "lg", className: "w-full" })}
               disabled={isPending}
-              onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+              onClick={handleGoogleLogin}
             >
               使用 Google 登入
               <ArrowRight className="size-4" />

@@ -31,7 +31,12 @@ export function InviteAcceptForm({ token, loginMethods }: { token: string; login
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, name }),
-      });
+      }).catch(() => null);
+
+      if (!response) {
+        setError("現在連不上，請稍後再試。");
+        return;
+      }
 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -61,7 +66,7 @@ export function InviteAcceptForm({ token, loginMethods }: { token: string; login
             <span className="text-xs font-semibold text-muted-foreground">顯示名稱</span>
             <Input value={name} onChange={(event) => setName(event.target.value)} required />
           </label>
-          {error ? <p className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">{error}</p> : null}
+          {error ? <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">{error}</p> : null}
           <button className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })} disabled={isPending}>
             {isPending ? "驗證中..." : "接受邀請"}
             <ArrowRight className="size-4" />
