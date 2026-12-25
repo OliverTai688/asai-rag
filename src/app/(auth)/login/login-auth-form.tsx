@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { signIn } from "next-auth/react";
 import { ArrowRight, Mail } from "lucide-react";
 
@@ -8,8 +8,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { signInOnPage } from "@/lib/auth/sign-in-on-page";
 
 type LoginMethod = "password" | "code";
+
+const UNAVAILABLE_MESSAGE = "現在登入不了，請稍後再試。";
 
 export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
   const [method, setMethod] = useState<LoginMethod>("password");
@@ -19,6 +22,8 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
 
   function switchMethod(next: LoginMethod) {
     setMethod(next);
@@ -32,19 +37,16 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
     setMessage(null);
 
     startTransition(async () => {
-      const result = await signIn("password", {
-        email,
-        password,
-        redirect: false,
-        callbackUrl: "/dashboard",
-      });
+      const result = await signInOnPage("password", { email, password });
 
-      if (result?.ok) {
-        window.location.assign(result.url ?? "/dashboard");
+      if (result.status === "signed-in") {
+        window.location.assign(result.url);
         return;
       }
 
-      setError("帳號或密碼不正確，或此帳號尚未啟用。");
+      setPassword("");
+      setError(result.status === "rejected" ? "信箱或密碼不對，請再試一次。" : UNAVAILABLE_MESSAGE);
+      passwordRef.current?.focus();
     });
   }
 
@@ -71,23 +73,30 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
   function handleCodeLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setMessage(null);
 
     startTransition(async () => {
-      const result = await signIn("email-code", {
-        email,
-        code,
-        redirect: false,
-        callbackUrl: "/dashboard",
-      });
+      const result = await signInOnPage("email-code", { email, code });
 
-      if (result?.ok) {
-        window.location.assign(result.url ?? "/dashboard");
+      if (result.status === "signed-in") {
+        window.location.assign(result.url);
         return;
       }
 
-      setError("驗證碼不正確或已過期。");
+      setCode("");
+      setError(result.status === "rejected" ? "驗證碼不對或已經過期，請再試一次。" : UNAVAILABLE_MESSAGE);
+      codeRef.current?.focus();
     });
   }
+
+  const errorNote = error ? (
+    <p
+      role="alert"
+      className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive"
+    >
+      {error}
+    </p>
+  ) : null;
 
   return (
     <Card className="bg-surface">
@@ -143,6 +152,7 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-muted-foreground">密碼</span>
                 <Input
+                  ref={passwordRef}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   type="password"
@@ -151,6 +161,7 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
                   aria-label="密碼"
                 />
               </label>
+              {errorNote}
               <button
                 className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
                 disabled={isPending}
@@ -167,6 +178,7 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
                 <span className="text-xs font-semibold text-muted-foreground">驗證碼</span>
                 <div className="flex gap-2">
                   <Input
+                    ref={codeRef}
                     value={code}
                     onChange={(event) => setCode(event.target.value)}
                     inputMode="numeric"
@@ -184,6 +196,7 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
                   </button>
                 </div>
               </label>
+              {errorNote}
               <button
                 className={buttonVariants({ variant: "mono", size: "lg", className: "w-full" })}
                 disabled={isPending}
@@ -216,11 +229,6 @@ export function LoginAuthForm({ googleEnabled }: { googleEnabled: boolean }) {
 
         {message ? (
           <p className="text-xs leading-5 text-muted-foreground">{message}</p>
-        ) : null}
-        {error ? (
-          <p className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">
-            {error}
-          </p>
         ) : null}
       </CardContent>
     </Card>

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { signIn } from "next-auth/react";
 import { Loader2, Sparkles } from "lucide-react";
 
+import { signInOnPage } from "@/lib/auth/sign-in-on-page";
 import { cn } from "@/lib/utils";
 
 type DemoAccount = {
@@ -33,15 +33,13 @@ export function DemoLoginForm({
     setPendingEmail(account.email);
 
     startTransition(async () => {
-      const result = await signIn("demo-credentials", {
+      const result = await signInOnPage("demo-credentials", {
         email: account.email,
         password: account.password,
-        redirect: false,
-        callbackUrl: "/dashboard",
       });
 
-      if (result?.ok) {
-        window.location.assign(result.url ?? "/dashboard");
+      if (result.status === "signed-in") {
+        window.location.assign(result.url);
         return;
       }
 
@@ -92,7 +90,7 @@ export function DemoLoginForm({
       </div>
 
       {error ? (
-        <p className="mt-3 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">
+        <p role="alert" className="mt-3 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-5 text-destructive">
           {error}
         </p>
       ) : null}
