@@ -1,15 +1,23 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { LOGIN_MAX_FAILURES, LOGIN_WINDOW_MINUTES } from "@/lib/auth/login-attempt-rules";
 import { prisma } from "@/lib/prisma";
 
-const MAX_FAILURES = 10;
-const WINDOW = "15 minutes";
+const WINDOW = `${LOGIN_WINDOW_MINUTES} minutes`;
 
-type LoginAttempt = { waitSeconds: number; clear: () => Promise<void> };
+type LoginAttempt = {
+  /** 這次可不可以比對密碼。 */
+  allowed: boolean;
+  /** 這次也錯的話，之後還能錯幾次。 */
+  triesLeft: number;
+  /** 這一輪還有幾秒歸零。 */
+  secondsToReset: number;
+  clear: () => Promise<void>;
+};
 
 /**
- * 記一次密碼登入，回傳還要等幾秒（0 代表可以繼續）。
+ * 記一次密碼登入，回傳可不可以繼續、還剩幾次。
  *
  * 以「信箱加網路位置」計次，別的網路亂試不會影響本人；從第一次算起，時間到就歸零，
  * 等待中再試不會延長。有沒有這個帳號都一樣計次。只存雜湊，記在 auth_email_codes，
@@ -37,14 +45,16 @@ export async function recordLoginAttempt(email: string, ip: string | null): Prom
     }
 
     return {
-      waitSeconds: row.attempts > MAX_FAILURES ? Math.max(1, row.wait) : 0,
+      allowed: row.attempts <= LOGIN_MAX_FAILURES,
+      triesLeft: Math.max(0, LOGIN_MAX_FAILURES - row.attempts),
+      secondsToReset: Math.max(1, row.wait),
       clear: async () => {
         await prisma.authEmailCode.deleteMany({ where: { id: key } }).catch(warn);
       },
     };
   } catch (error) {
     warn(error);
-    return { waitSeconds: 0, clear: async () => {} };
+    return { allowed: true, triesLeft: LOGIN_MAX_FAILURES, secondsToReset: 0, clear: async () => {} };
   }
 }
 

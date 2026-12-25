@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
+import { getInviteRefusal, inviteRuleSelect, type InviteToCheck } from "@/lib/auth/invite-rules";
 import { prisma } from "@/lib/prisma";
 
 type ProvisionInput = {
@@ -54,24 +55,34 @@ export async function isEmailRegistered(email: string) {
   return rows.length > 0;
 }
 
+export async function isAccountDisabled(email: string) {
+  const rows = await prisma.$queryRaw<unknown[]>`
+    SELECT 1 FROM users
+    WHERE lower(btrim(email)) = ${email.trim().toLowerCase()} AND status = 'DISABLED'::"UserStatus"
+    LIMIT 1
+  `;
+
+  return rows.length > 0;
+}
+
+/**
+ * 已經屬於某個通訊處、被暫停、或邀請還能接受的人不另開工作區，登入頁會帶他往下走。
+ * 只剩不能接受的邀請時，照樣有自己的工作區。
+ */
+function hasSomewhereToGo(memberships: InviteToCheck[]) {
+  return memberships.some((item) => item.status !== "INVITED" || !getInviteRefusal(item));
+}
+
 export async function provisionPersonalWorkspace(input: ProvisionInput) {
   const email = input.email.trim().toLowerCase();
   const existingUser = input.newAccountOnly
     ? null
     : await prisma.user.findUnique({
         where: { email },
-        include: {
-          memberships: {
-            where: { status: "ACTIVE" },
-            orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
-            take: 1,
-          },
-        },
+        include: { memberships: { select: inviteRuleSelect } },
       });
 
-  if (existingUser?.memberships[0]) {
-    return existingUser;
-  }
+  if (existingUser && hasSomewhereToGo(existingUser.memberships)) return existingUser;
 
   const slug = await uniqueOrgSlug(email);
   const displayName = input.name?.trim() || email.split("@")[0] || "Advisor";
@@ -98,6 +109,12 @@ export async function provisionPersonalWorkspace(input: ProvisionInput) {
             status: "ACTIVE",
           },
         });
+
+    // 同一個人同時登入兩次時，慢的那次會在上面等，所以這裡再看一次是不是已經開好了。
+    if (existingUser) {
+      const memberships = await tx.organizationMember.findMany({ where: { userId: user.id }, select: inviteRuleSelect });
+      if (hasSomewhereToGo(memberships)) return user;
+    }
 
     const organization = await tx.organization.create({
       data: {

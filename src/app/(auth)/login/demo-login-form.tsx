@@ -43,12 +43,8 @@ export function DemoLoginForm({
         password: account.password,
       });
 
-      if (result.status === "signed-in") {
-        window.location.assign(result.url);
-        return;
-      }
-
       setPendingEmail(null);
+      if (result.status === "returned") return;
       setError(
         result.status === "rejected"
           ? "體驗帳號登入失敗，請確認體驗資料已準備完成。"

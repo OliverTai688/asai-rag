@@ -183,7 +183,7 @@ export default async function Home() {
             <div className="flex flex-col">
               <span className="text-[13px] font-semibold text-ink">誠問 AI</span>
               <span className="text-[11px] text-ink-3">
-                英比士有限公司 · 統一編號 96837359
+                圓展教育科技有限公司 · 統一編號 85104272
               </span>
             </div>
           </div>

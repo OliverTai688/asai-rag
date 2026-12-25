@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 確認註冊頁只會建立新帳號，已經有的帳號一個欄位都不會變。
+// 確認註冊頁只會建立新帳號，已經有的帳號一個欄位都不會變；停用的帳號接受邀請也不會變。
 // 用法：DATABASE_URL=<本機資料庫> node scripts/signup-existing-account-qa.mjs http://127.0.0.1:3000
 // 只對本機的網站和資料庫執行；資料全部虛構，密碼每次隨機產生。
 import { randomBytes, scryptSync } from "node:crypto";
@@ -26,6 +26,7 @@ try {
   await emailTakenWhileSigningUp();
   await newEmailSignsUp();
   await pendingInviteStillWorks();
+  await disabledAccountStaysDisabled();
 } finally {
   await db.end();
 }
@@ -160,12 +161,42 @@ async function newEmailSignsUp() {
 async function pendingInviteStillWorks() {
   const account = await createAccount("invitee", { membership: "INVITED" });
   await signup({ name: "填表的人", email: account.email, password: newPassword() });
+  const response = await acceptInvite(account, account.name);
+  push(response.status === 200, "受邀的人：之後照樣能接受邀請", `status=${response.status}`);
+}
+
+async function disabledAccountStaysDisabled() {
+  const cases = [
+    ["已停用、受邀還沒接受", {}],
+    ["已停用、設過密碼、受邀還沒接受", { password: true }],
+    ["已停用、用過 Google、受邀還沒接受", { google: true }],
+    ["已停用、以前接受過邀請", { password: true, membership: "ACTIVE" }],
+    ["已停用、通訊處也暫停他", { password: true, membership: "SUSPENDED" }],
+  ];
+
+  for (const [index, [label, options]] of cases.entries()) {
+    const account = await createAccount(`disabled${index}`, { membership: "INVITED", ...options, status: "DISABLED" });
+    const before = await snapshot(account);
+    const response = await acceptInvite(account, "改過的名字");
+    push(
+      response.status === 409 && response.error === "INVITE_NOT_ACCEPTABLE",
+      `${label}：接受不了邀請`,
+      `status=${response.status} ${response.error ?? ""}`,
+    );
+
+    const after = await snapshot(account);
+    const changed = Object.keys(before).filter((key) => before[key] !== after[key]);
+    push(changed.length === 0, `${label}：帳號和邀請都沒有變`, changed.join("、"));
+  }
+}
+
+async function acceptInvite(account, name) {
   const response = await fetch(`${baseUrl}/api/invite/${account.membershipId}/accept`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: account.email, name: account.name }),
+    body: JSON.stringify({ email: account.email, name }),
   });
-  push(response.status === 200, "受邀的人：之後照樣能接受邀請", `status=${response.status}`);
+  return { status: response.status, error: (await response.json().catch(() => null))?.error };
 }
 
 async function createAccount(key, options = {}) {

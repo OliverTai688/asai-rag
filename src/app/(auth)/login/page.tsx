@@ -1,31 +1,47 @@
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import { buttonVariants } from "@/components/ui/button";
 import { getLoginMethods } from "@/lib/auth/login-methods";
-import { getNoWorkspaceNotice } from "@/lib/auth/no-workspace";
+import { getNoWorkspaceNextStep } from "@/lib/auth/no-workspace";
 import { signOutAction } from "@/lib/auth/session-actions";
 import { demoLoginAccounts, isDemoPasswordLoginEnabled } from "@/lib/demo-login";
 import { AuthLinkRow, AuthSurfaceShell, SurfaceRuleCard, TextLink } from "../_components/auth-surface";
 import { DemoLoginForm } from "./demo-login-form";
 import { LoginAuthForm } from "./login-auth-form";
 
-export default async function LoginPage() {
+/** 沒有留在原頁的登入（Google）回到這裡時，網址的 error 要說的話。 */
+function describeSignInError(error: string | string[] | undefined) {
+  if (!error) return null;
+  if (error === "AccountDisabled") return "這個帳號現在不能登入，請聯絡通訊處負責人。";
+  if (error === "OAuthCallbackError") return "Google 登入沒完成，請再試一次或用密碼登入。";
+  return "現在登入不了，請稍後再試。";
+}
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
   // 依開站當下的設定顯示登入方式，不沿用打包時的。
   await connection();
   const loginMethods = getLoginMethods();
-  const notice = await getNoWorkspaceNotice();
+  const nextStep = await getNoWorkspaceNextStep();
+  const signInError = describeSignInError((await searchParams).error);
 
-  if (notice) {
+  if (nextStep && "invitePath" in nextStep) redirect(nextStep.invitePath);
+
+  if (nextStep) {
     return (
       <AuthSurfaceShell
-        eyebrow={notice.email}
-        title={notice.title}
-        description={notice.description}
+        eyebrow={nextStep.email}
+        title={nextStep.title}
+        description={nextStep.description}
         surface="app"
         aside={null}
       >
         <form action={signOutAction}>
-          <button className={buttonVariants({ variant: "mono", size: "lg" })}>登出，換一個帳號</button>
+          <button className={buttonVariants({ variant: "mono", size: "lg" })}>{nextStep.signOutLabel}</button>
         </form>
       </AuthSurfaceShell>
     );
@@ -49,7 +65,11 @@ export default async function LoginPage() {
         />
       }
     >
-      <LoginAuthForm googleEnabled={loginMethods.google} emailCodeEnabled={loginMethods.emailCode} />
+      <LoginAuthForm
+        googleEnabled={loginMethods.google}
+        emailCodeEnabled={loginMethods.emailCode}
+        initialError={signInError}
+      />
 
       <DemoLoginForm
         accounts={isDemoPasswordLoginEnabled ? demoLoginAccounts : []}

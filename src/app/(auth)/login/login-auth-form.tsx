@@ -8,30 +8,56 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EMAIL_CODE_MAX_ATTEMPTS } from "@/lib/auth/email-code-rules";
-import { getGoogleSignInUrl, signInOnPage } from "@/lib/auth/sign-in-on-page";
+import { postJson } from "@/lib/auth/fetch-with-deadline";
+import { LOGIN_WINDOW_MINUTES } from "@/lib/auth/login-attempt-rules";
+import { goToGoogleSignIn, signInOnPage, type SignInFailure } from "@/lib/auth/sign-in-on-page";
 import { clearCarriedEmail, peekCarriedEmail } from "../_components/carried-email";
 
 type LoginMethod = "password" | "code";
 
+/** 把游標放回欄位並全選：留著的內容可以直接再送一次，重打就會整格換掉。 */
+function refocus(input: HTMLInputElement | null) {
+  input?.focus();
+  input?.select();
+}
+
 const UNAVAILABLE_MESSAGE = "現在登入不了，請稍後再試。";
+
+function describePasswordFailure(result: SignInFailure, emailCodeEnabled: boolean) {
+  if (result.status === "unavailable") return UNAVAILABLE_MESSAGE;
+
+  if (result.waitMinutes) {
+    return `錯太多次了，請等 ${result.waitMinutes} 分鐘再試${emailCodeEnabled ? "，或改用電子郵件驗證碼登入" : ""}。`;
+  }
+
+  if (result.status === "rejected" && result.triesLeft) {
+    return `信箱或密碼不對，再錯 ${result.triesLeft} 次就要等 ${LOGIN_WINDOW_MINUTES} 分鐘。${emailCodeEnabled ? "也可以改用電子郵件驗證碼登入。" : ""}`;
+  }
+
+  return "信箱或密碼不對，請再試一次。";
+}
 
 export function LoginAuthForm({
   googleEnabled,
   emailCodeEnabled,
+  initialError = null,
 }: {
   googleEnabled: boolean;
   emailCodeEnabled: boolean;
+  initialError?: string | null;
 }) {
   const [method, setMethod] = useState<LoginMethod>("password");
   const [email, setEmail] = useState(peekCarriedEmail);
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [isPending, startTransition] = useTransition();
   const passwordRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const codeFailures = useRef(0);
+  /** 連不上而留著內容時是 true，直到重打第一個字。這段時間點一下欄位也維持全選。 */
+  const keepSelected = useRef(false);
 
   useEffect(() => {
     if (!peekCarriedEmail()) return;
@@ -53,21 +79,13 @@ export function LoginAuthForm({
 
     startTransition(async () => {
       const result = await signInOnPage("password", { email, password });
+      if (result.status === "returned") return;
 
-      if (result.status === "signed-in") {
-        window.location.assign(result.url);
-        return;
-      }
-
-      setPassword("");
-      setError(
-        result.status === "too-many"
-          ? `錯太多次了，請等 ${result.waitMinutes} 分鐘再試${emailCodeEnabled ? "，或改用電子郵件驗證碼登入" : ""}。`
-          : result.status === "rejected"
-            ? "信箱或密碼不對，請再試一次。"
-            : UNAVAILABLE_MESSAGE
-      );
-      passwordRef.current?.focus();
+      // 只有比對過、確定不對才清空；其他時候密碼可能是對的，留著再送一次就好。
+      if (result.status === "rejected") setPassword("");
+      keepSelected.current = result.status === "unavailable";
+      setError(describePasswordFailure(result, emailCodeEnabled));
+      refocus(passwordRef.current);
     });
   }
 
@@ -76,19 +94,19 @@ export function LoginAuthForm({
     setMessage(null);
 
     startTransition(async () => {
-      const response = await fetch("/api/auth/email-code/request", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email }),
-      }).catch(() => null);
+      const response = await postJson("/api/auth/email-code/request", { email });
 
       if (!response) {
         setError("現在寄不出驗證碼，請稍後再試。");
         return;
       }
 
-      if (!response.ok) {
-        setError(response.status === 503 ? "尚未設定寄信服務，無法寄送驗證碼。" : "驗證碼寄送失敗。");
+      if (response.status >= 400) {
+        setError(
+          response.status === 400
+            ? "這個信箱寄不出去，請確認有沒有打對。"
+            : "現在寄不出驗證碼，請稍後再試，或用密碼登入。"
+        );
         return;
       }
 
@@ -106,14 +124,11 @@ export function LoginAuthForm({
 
     startTransition(async () => {
       const result = await signInOnPage("email-code", { email, code });
+      if (result.status === "returned") return;
 
-      if (result.status === "signed-in") {
-        window.location.assign(result.url);
-        return;
-      }
-
-      setCode("");
+      keepSelected.current = result.status === "unavailable";
       if (result.status === "rejected") {
+        setCode("");
         codeFailures.current += 1;
         setError(
           codeFailures.current < EMAIL_CODE_MAX_ATTEMPTS
@@ -123,23 +138,26 @@ export function LoginAuthForm({
       } else {
         setError(UNAVAILABLE_MESSAGE);
       }
-      codeRef.current?.focus();
+      refocus(codeRef.current);
     });
   }
+
+  // 點在選取的字上，瀏覽器放開時會取消選取。所以按下時先取消，點完再全選，才留得住。
+  const keepSelectedOnClick = {
+    onMouseDown(event: React.MouseEvent<HTMLInputElement>) {
+      if (keepSelected.current) event.currentTarget.setSelectionRange(0, 0);
+    },
+    onClick(event: React.MouseEvent<HTMLInputElement>) {
+      if (keepSelected.current) event.currentTarget.select();
+    },
+  };
 
   function handleGoogleLogin() {
     setError(null);
     setMessage(null);
 
     startTransition(async () => {
-      const url = await getGoogleSignInUrl();
-
-      if (url) {
-        window.location.assign(url);
-        return;
-      }
-
-      setError(UNAVAILABLE_MESSAGE);
+      if ((await goToGoogleSignIn()) === "unavailable") setError(UNAVAILABLE_MESSAGE);
     });
   }
 
@@ -173,7 +191,11 @@ export function LoginAuthForm({
         <Input
           ref={passwordRef}
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(event) => {
+            keepSelected.current = false;
+            setPassword(event.target.value);
+          }}
+          {...keepSelectedOnClick}
           type="password"
           placeholder="輸入密碼"
           autoComplete="current-password"
@@ -214,6 +236,7 @@ export function LoginAuthForm({
               <TabsTrigger
                 type="button"
                 value="password"
+                tabIndex={0}
                 data-testid="login-method-password"
                 className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
               >
@@ -222,6 +245,7 @@ export function LoginAuthForm({
               <TabsTrigger
                 type="button"
                 value="code"
+                tabIndex={0}
                 data-testid="login-method-code"
                 className="h-10 rounded-md py-1.5 font-semibold data-active:border-hairline data-active:bg-card data-active:text-ink"
               >
@@ -231,11 +255,11 @@ export function LoginAuthForm({
 
             {emailField}
 
-            <TabsContent value="password" className="mt-0">
+            <TabsContent value="password" tabIndex={-1} className="mt-0">
               {passwordForm}
             </TabsContent>
 
-            <TabsContent value="code" className="mt-0" data-testid="login-code-panel">
+            <TabsContent value="code" tabIndex={-1} className="mt-0" data-testid="login-code-panel">
               <form className="space-y-3" onSubmit={handleCodeLogin}>
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-muted-foreground">驗證碼</span>
@@ -243,8 +267,13 @@ export function LoginAuthForm({
                     <Input
                       ref={codeRef}
                       value={code}
-                      onChange={(event) => setCode(event.target.value)}
+                      onChange={(event) => {
+                        keepSelected.current = false;
+                        setCode(event.target.value);
+                      }}
+                      {...keepSelectedOnClick}
                       inputMode="numeric"
+                      maxLength={6}
                       placeholder="6 位數驗證碼"
                       aria-label="驗證碼"
                     />

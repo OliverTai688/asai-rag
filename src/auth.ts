@@ -3,18 +3,22 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { z } from "zod";
 import { validateEmailLoginCode } from "@/lib/auth/email-code";
+import { LOGIN_WARN_WITHIN } from "@/lib/auth/login-attempt-rules";
 import { recordLoginAttempt } from "@/lib/auth/login-attempts";
 import { verifyPassword } from "@/lib/auth/password";
-import { provisionPersonalWorkspace } from "@/lib/auth/provisioning";
+import { isAccountDisabled, provisionPersonalWorkspace } from "@/lib/auth/provisioning";
 import { isDemoPasswordLoginEnabled, validateDemoLoginPassword } from "@/lib/demo-login";
 import { prisma } from "@/lib/prisma";
 import { extractClientIp } from "@/lib/public/lead-repository";
 
-/** 錯太多次。登入頁從 code 讀出還要等幾秒。 */
-class TooManyLoginAttempts extends CredentialsSignin {
-  constructor(waitSeconds: number) {
+/**
+ * 沒登入成功，並在 code 帶一個數字給登入頁（sign-in-on-page.ts）：
+ * wait 還要等幾秒，這次沒有比對；full 這次錯完就滿了，要等幾秒；left 還能錯幾次。
+ */
+class LoginRefused extends CredentialsSignin {
+  constructor(kind: "wait" | "full" | "left", value: number) {
     super();
-    this.code = `wait_${waitSeconds}`;
+    this.code = `${kind}_${value}`;
   }
 }
 
@@ -39,7 +43,7 @@ const productionCredentialsProvider = Credentials({
     if (!parsed.success) return null;
 
     const attempt = await recordLoginAttempt(parsed.data.email, extractClientIp(request.headers));
-    if (attempt.waitSeconds > 0) throw new TooManyLoginAttempts(attempt.waitSeconds);
+    if (!attempt.allowed) throw new LoginRefused("wait", attempt.secondsToReset);
 
     const user = await prisma.user.findUnique({
       where: { email: parsed.data.email.toLowerCase() },
@@ -51,7 +55,11 @@ const productionCredentialsProvider = Credentials({
       parsed.data.password,
       canUsePassword ? user.passwordHash : null,
     );
-    if (!canUsePassword || !passwordMatches) return null;
+    if (!canUsePassword || !passwordMatches) {
+      if (attempt.triesLeft === 0) throw new LoginRefused("full", attempt.secondsToReset);
+      if (attempt.triesLeft <= LOGIN_WARN_WITHIN) throw new LoginRefused("left", attempt.triesLeft);
+      return null;
+    }
 
     await attempt.clear();
 
@@ -150,23 +158,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     ...demoCredentialsProvider,
   ],
   session: { strategy: "jwt" },
+  // 在 Google 那邊取消或中途出錯，都回登入頁，由它用中文說明（login/page.tsx）。
+  pages: { signIn: "/login", error: "/login" },
   secret:
     process.env.AUTH_SECRET ??
     (process.env.NODE_ENV !== "production" ? "asai-local-development-auth-secret" : undefined),
   trustHost: true,
   callbacks: {
     async signIn({ user, account }) {
-      if (account?.provider === "google") {
-        if (!user.email) return false;
+      // 示範帳號的通訊處由示範資料準備好，不另開。
+      if (account?.provider === "demo-credentials") return true;
+      if (!user.email) return false;
+      // 停用的帳號只能由管理的人恢復，登入時不動它。
+      if (await isAccountDisabled(user.email)) return "/login?error=AccountDisabled";
 
-        const dbUser = await provisionPersonalWorkspace({
-          email: user.email,
-          name: user.name,
-          avatarUrl: user.image,
-          emailVerifiedAt: new Date(),
-        });
-        user.id = dbUser.id;
-      }
+      // 三種登入方式都一樣：沒有通訊處可以去的人，會有自己的工作區。
+      const dbUser = await provisionPersonalWorkspace({
+        email: user.email,
+        name: user.name,
+        avatarUrl: user.image,
+        emailVerifiedAt: account?.provider === "google" ? new Date() : null,
+      });
+      user.id = dbUser.id;
 
       return true;
     },
