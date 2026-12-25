@@ -6,6 +6,7 @@ import { useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useAssistantStore } from "@/domains/assistant/store";
 import { useClientStore } from "@/domains/client/store";
+import { pageToOpen } from "@/domains/assistant/page-links";
 import { assistantService } from "@/domains/assistant/service";
 import type {
   AssistantMessage,
@@ -29,6 +30,7 @@ import {
   Theater,
   ShieldAlert,
 } from "lucide-react";
+import { BoldText } from "@/components/ui/bold-text";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
@@ -368,9 +370,10 @@ export function GlobalAssistant() {
 
       const tools = assistantService.parseTools(finalText);
       tools.forEach(tool => {
-        if (tool.action === 'NAVIGATE') {
-          toast.info(`正在導航至 ${tool.params}`);
-          router.push(tool.params);
+        const page = tool.action === 'NAVIGATE' ? pageToOpen(tool.params) : null;
+        if (page) {
+          toast.info(`正在導航至 ${page}`);
+          router.push(page);
         }
       });
 
@@ -617,11 +620,6 @@ export function GlobalAssistant() {
                   return null;
                 }
 
-                const caret =
-                  m.id === streamingId
-                    ? '<span class="inline-block w-[2px] h-[1em] -mb-[2px] ml-0.5 align-baseline bg-current animate-pulse rounded-full"></span>'
-                    : '';
-
                 return (
                   <div
                     key={m.id}
@@ -640,12 +638,12 @@ export function GlobalAssistant() {
                       )}
                         data-global-assistant-message="true"
                         data-global-assistant-message-card-free="true"
-                        dangerouslySetInnerHTML={{
-                          __html: m.content
-                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                            .replace(/\n/g, '<br/>') + caret
-                        }}
-                      />
+                      >
+                        <BoldText text={m.content} />
+                        {m.id === streamingId && (
+                          <span className="inline-block w-[2px] h-[1em] -mb-[2px] ml-0.5 align-baseline bg-current animate-pulse rounded-full" />
+                        )}
+                      </div>
                     )}
 
                     {isAssistant && artifacts.map((a) => (

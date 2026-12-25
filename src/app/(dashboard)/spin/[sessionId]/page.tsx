@@ -753,6 +753,7 @@ export default function SpinConversationPage() {
                   m.content
                 ) : (
                   <Markdown
+                    isInternal
                     content={m.isStreaming ? m.content + "▋" : m.content}
                     className="text-sm [&_p]:my-1.5 [&_ul]:my-1.5 [&_ol]:my-1.5 [&_li]:my-0.5 [&_strong]:font-black [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_blockquote]:border-l-2 [&_blockquote]:border-primary/30 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_code]:bg-muted [&_code]:px-1 [&_code]:rounded [&_code]:text-primary [&_code]:text-xs [&_code]:font-mono"
                   />
@@ -987,7 +988,7 @@ export default function SpinConversationPage() {
                 <p className="text-sm text-muted-foreground font-medium">正在根據 SPIN 對話生成訪談大綱...</p>
               </div>
             ) : outline ? (
-              <Markdown content={outline} className="text-sm" />
+              <Markdown isInternal content={outline} className="text-sm" />
             ) : (
               <div className="flex items-center justify-center h-64">
                 <p className="text-sm text-muted-foreground">大綱內容尚未生成</p>

@@ -6,7 +6,8 @@ import type { AppSession } from "@/lib/auth/session";
 import { sanitizeShareEventPayload } from "@/lib/api/sanitize";
 import { getReportPurposeMeta } from "@/domains/report/blueprints";
 import { reportService } from "@/domains/report/service";
-import { INTERNAL_ONLY_SECTION_TYPES, type ReportSection, type ReportSectionType } from "@/domains/report/types";
+import { toClientVersion } from "@/domains/report/callouts";
+import type { ReportSection, ReportSectionType } from "@/domains/report/types";
 import { toClientDto, type ClientRecord } from "@/lib/clients/client-dto";
 import { prisma } from "@/lib/prisma";
 import { toReportDto, type ReportRecord } from "./report-dto";
@@ -201,7 +202,7 @@ export async function createReportForMember(session: AppSession, input: CreateRe
         goal: input.goal?.trim() || undefined,
         client: clientDto,
       }).sections;
-  const clientSections = toClientSections(generated);
+  const clientSections = toClientVersion(generated);
 
   const record = await prisma.report.create({
     data: {
@@ -248,7 +249,7 @@ export async function updateReportForMember(session: AppSession, reportId: strin
     where: { id: reportId },
     data: {
       internalSections: nextSections as unknown as Prisma.InputJsonValue,
-      clientSections: toClientSections(nextSections) as unknown as Prisma.InputJsonValue,
+      clientSections: toClientVersion(nextSections) as unknown as Prisma.InputJsonValue,
       isEdited: true,
       version: { increment: 1 },
     },
@@ -505,10 +506,6 @@ function toEditableSections(value: unknown): ReportSection[] {
       };
     })
     .filter((section): section is ReportSection => section !== null);
-}
-
-function toClientSections(sections: ReportSection[]): ReportSection[] {
-  return sections.filter((section) => !INTERNAL_ONLY_SECTION_TYPES.includes(section.type));
 }
 
 function normalizeReportSectionType(value: unknown): ReportSectionType {
