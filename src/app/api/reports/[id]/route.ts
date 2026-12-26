@@ -47,6 +47,10 @@ export async function PATCH(req: Request, ctx: ReportRouteContext) {
       return apiErrorResponse(apiErrors.notFound("REPORT_NOT_FOUND", "Report was not found."));
     }
 
+    if ("error" in result && result.error === "REPORT_CHANGED_MEANWHILE") {
+      return apiErrorResponse(apiErrors.conflict(result.error, "The report kept changing. Save again."));
+    }
+
     if ("error" in result) {
       return apiErrorResponse(
         apiErrors.validation(result.error, { sectionId: ["Report section was not found."] }),

@@ -37,6 +37,8 @@ import { cn } from "@/lib/utils";
 type ReportMode = "edit" | "preview" | "share";
 type PreviewAudience = "internal" | "client";
 
+const draftKey = (audience: PreviewAudience, sectionId: string) => `${audience}:${sectionId}`;
+
 function normalizeParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -60,8 +62,8 @@ function ReportEditorContent() {
   const generateShareToken = useReportStore((state) => state.generateShareToken);
   const [mode, setMode] = useState<ReportMode>("preview");
   const [audience, setAudience] = useState<PreviewAudience>("internal");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState("");
+  // 打到一半的字，每一段各留一份；切到別的視角、去看預覽再回來都還在，存好或按取消才清掉
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const isQuickstart = searchParams.get("demo") === "quickstart";
   const [isLoadingReport, setIsLoadingReport] = useState(Boolean(reportId && !isQuickstart));
   const [loadError, setLoadError] = useState("");
@@ -123,41 +125,55 @@ function ReportEditorContent() {
   const displaySections = audience === "internal" ? report.sections : clientSections;
   const shareUrl = typeof window !== "undefined" && report.share ? `${window.location.origin}/share/${report.share.token}` : "";
 
+  const setDraft = (sectionId: string, content: string) =>
+    setDrafts((current) => ({ ...current, [draftKey(audience, sectionId)]: content }));
+
+  // 存的時候又多打了字，就不清
+  const dropDraft = (sectionId: string, saved?: string) =>
+    setDrafts((current) => {
+      const { [draftKey(audience, sectionId)]: draft, ...rest } = current;
+      return saved === undefined || saved === draft ? rest : current;
+    });
+
+  const hasUnsaved = (of: PreviewAudience) =>
+    (of === "internal" ? report.sections : clientSections).some(
+      (section) => (drafts[draftKey(of, section.id)] ?? section.content) !== section.content,
+    );
+
   // 客戶版是從內部版濾出來的，就只改內部版：在濾過的那一份上存檔，寫給自己的話會不見
   const openEditor = () => {
-    if (!report.separateClientVersion) setAudience("internal");
+    if (!report.separateClientVersion && audience === "client") {
+      setAudience("internal");
+      toast.info("改內部版就好，客戶版會跟著更新。");
+    }
     setMode("edit");
   };
 
   const showAudience = (next: PreviewAudience) => {
-    setEditingId(null);
     setAudience(next);
-    if (mode === "edit" && next === "client" && !report.separateClientVersion) setMode("preview");
-  };
-
-  const handleStartEdit = (section: ReportSection) => {
-    setMode("edit");
-    setEditingId(section.id);
-    setEditValue(section.content);
+    if (hasUnsaved(next)) setMode("edit");
+    else if (mode === "edit" && next === "client" && !report.separateClientVersion) setMode("preview");
   };
 
   const handleSaveEdit = (sectionId: string) => {
+    const content = drafts[draftKey(audience, sectionId)];
+
     if (isQuickstart) {
-      updateSection(report.id, sectionId, editValue);
-      setEditingId(null);
+      updateSection(report.id, sectionId, content);
+      dropDraft(sectionId);
       toast.success("區塊已更新");
       return;
     }
 
-    void saveSectionEdit(sectionId);
+    void saveSectionEdit(sectionId, content);
   };
 
-  const saveSectionEdit = async (sectionId: string) => {
+  const saveSectionEdit = async (sectionId: string, content: string) => {
     try {
       const response = await fetch(`/api/reports/${report.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ audience, sectionId, content: editValue }),
+        body: JSON.stringify({ audience, sectionId, content }),
       });
       const payload = await response.json().catch(() => null);
 
@@ -166,7 +182,7 @@ function ReportEditorContent() {
       }
 
       upsertReports([payload.report]);
-      setEditingId(null);
+      dropDraft(sectionId, content);
       toast.success("區塊已更新");
     } catch {
       toast.error("區塊更新失敗，請稍後再試。");
@@ -295,6 +311,7 @@ function ReportEditorContent() {
                     onClick={() => showAudience(item.value)}
                   >
                     {item.label}
+                    {hasUnsaved(item.value) ? <span className="ml-2 text-xs font-normal">還沒存</span> : null}
                   </button>
                 ))}
               </div>
@@ -321,13 +338,11 @@ function ReportEditorContent() {
             <ReportSections
               audience={audience}
               displaySections={displaySections}
-              editValue={editValue}
-              editingId={editingId}
+              drafts={drafts}
               mode={mode}
-              onCancelEdit={() => setEditingId(null)}
-              onEditValueChange={setEditValue}
+              onCancelEdit={dropDraft}
+              onDraftChange={setDraft}
               onSaveEdit={handleSaveEdit}
-              onStartEdit={handleStartEdit}
             />
           )}
         </main>
@@ -381,23 +396,19 @@ function ModeButton({ active, icon, label, onClick }: { active: boolean; icon: R
 function ReportSections({
   audience,
   displaySections,
-  editValue,
-  editingId,
+  drafts,
   mode,
   onCancelEdit,
-  onEditValueChange,
+  onDraftChange,
   onSaveEdit,
-  onStartEdit,
 }: {
   audience: PreviewAudience;
   displaySections: ReportSection[];
-  editValue: string;
-  editingId: string | null;
+  drafts: Record<string, string>;
   mode: ReportMode;
-  onCancelEdit: () => void;
-  onEditValueChange: (value: string) => void;
+  onCancelEdit: (sectionId: string) => void;
+  onDraftChange: (sectionId: string, content: string) => void;
   onSaveEdit: (sectionId: string) => void;
-  onStartEdit: (section: ReportSection) => void;
 }) {
   if (displaySections.length === 0) {
     return (
@@ -410,7 +421,8 @@ function ReportSections({
   return (
     <div className="space-y-3">
       {displaySections.map((section, index) => {
-        const isEditing = mode === "edit" && editingId === section.id;
+        const draft = drafts[draftKey(audience, section.id)];
+        const isEditing = mode === "edit" && draft !== undefined;
         return (
           <Card key={section.id} className="border-hairline shadow-none">
             <CardContent className="p-0">
@@ -421,8 +433,8 @@ function ReportSections({
                   </p>
                   <h2 className="mt-1 truncate text-lg font-semibold text-ink">{section.title}</h2>
                 </div>
-                {mode === "edit" ? (
-                  <Button type="button" variant="outline" className="h-10 rounded-full" onClick={() => onStartEdit(section)}>
+                {isEditing ? null : mode === "edit" ? (
+                  <Button type="button" variant="outline" className="h-10 rounded-full" onClick={() => onDraftChange(section.id, section.content)}>
                     <Edit3 className="mr-2 h-4 w-4" />
                     編輯區塊
                   </Button>
@@ -434,13 +446,13 @@ function ReportSections({
                 {isEditing ? (
                   <div className="space-y-3">
                     <Textarea
-                      value={editValue}
-                      onChange={(event) => onEditValueChange(event.target.value)}
+                      value={draft}
+                      onChange={(event) => onDraftChange(section.id, event.target.value)}
                       className="min-h-56 resize-y rounded-lg border-hairline bg-background text-base leading-7 focus-visible:ring-ring"
                       autoFocus
                     />
                     <div className="flex justify-end gap-2">
-                      <Button type="button" variant="outline" className="h-10 rounded-full" onClick={onCancelEdit}>取消</Button>
+                      <Button type="button" variant="outline" className="h-10 rounded-full" onClick={() => onCancelEdit(section.id)}>取消</Button>
                       <Button type="button" variant="mono" className="h-10 rounded-full" onClick={() => onSaveEdit(section.id)}>
                         <Save className="mr-2 h-4 w-4" />
                         儲存

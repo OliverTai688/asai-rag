@@ -139,6 +139,13 @@ check(text(before.clientSections) === text(written), "訪談存的報告：客�
 check(text(after.clientSections) === text(written), "以前改過、被準備筆記蓋掉的：讀出來還是那三段", text(after.clientSections));
 check(before.separateClientVersion && after.separateClientVersion, "這種報告的客戶版是另外寫的");
 check(before.sections.map(({ id }) => id).join() === "note-1,note-2,note-3,note-4,note-5" && new Set([...before.sections, ...before.clientSections].map(({ id }) => id)).size === 8, "沒有存編號的章節，兩份各有自己的編號，不會改錯段");
+const wrapped = prep.map((section) =>
+  section.title === "可能議題與成熟度"
+    ? { ...section, content: `- 醫療保障\n  和住院日額\n- 退休金\n\n- 醫療（L2）：還沒感覺到痛\n- ${secret}\n- 退休（L1）：覺得還早` }
+    : section,
+);
+const issues = record(wrapped, wrapped).clientSections.find(({ title }) => title === "值得一起檢視的方向")?.content;
+check(issues === "- 醫療保障\n  和住院日額\n- 退休金", "成熟度的原因有換行也不給客戶，議題分兩行不會少字", issues);
 const edited = prep.map((section) => (section.title === "對話準備卡" ? { ...section, content: `期望下一步：${secret}`, isEdited: true } : section));
 check(!text(record(edited, edited).clientSections).includes(secret), "顧問改過的筆記不拿來給客戶");
 check(toClientVersion([note("summary", "內部摘要", secret), note("summary", "長照缺口重點", "缺口約三成")]).map(({ title }) => title).join() === "長照缺口重點", "標題就寫明是內部的，整段不給");
