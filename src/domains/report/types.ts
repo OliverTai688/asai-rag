@@ -82,6 +82,8 @@ export interface Report {
   interviewSessionId?: string;
   sections: ReportSection[];
   clientSections?: ReportSection[];
+  /** 客戶版是另外寫的（不是從內部版濾出來的），要改就直接改客戶版 */
+  separateClientVersion?: boolean;
   share?: ShareMeta;
   status?: "DRAFT" | "READY" | "SHARED" | "ARCHIVED";
   version: number;

@@ -18,6 +18,7 @@ import {
 import { FormattedTime } from "@/components/ui/formatted-time";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { toClientFile } from "@/domains/report/client-version";
 import { useReportStore } from "@/domains/report/store";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { Download, Eye, FileText, Loader2, Share2, Sparkles } from "lucide-react";
@@ -219,9 +220,12 @@ export default function ClientReportsPage() {
                         查看
                       </Button>
                       <IconAction
-                        label={`下載 ${title}`}
+                        label={`下載客戶版 ${title}`}
                         icon={Download}
-                        onClick={() => downloadMarkdown(report.sections[0].content, title)}
+                        onClick={() => {
+                          const name = report.title ?? title;
+                          downloadMarkdown(toClientFile(name, report.clientSections ?? report.sections), `${name}（客戶版）`);
+                        }}
                       />
                       <IconAction label={`分享 ${title}`} icon={Share2} disabled />
                     </div>

@@ -108,6 +108,14 @@ export default function SpinConversationPage() {
   const [savedReportId, setSavedReportId] = useState<string | null>(null);
   const isQuickstart = searchParams.get("demo") === "quickstart";
   const greetingStartedRef = useRef(false);
+  const leftPageRef = useRef(false);
+
+  useEffect(() => {
+    leftPageRef.current = false;
+    return () => {
+      leftPageRef.current = true;
+    };
+  }, []);
 
   const createMessageId = useCallback((prefix: string) => {
     messageIdCounterRef.current += 1;
@@ -204,17 +212,18 @@ export default function SpinConversationPage() {
     [isQuickstart, sessionId, upsertSession],
   );
 
-  // AI 主動開場：新 session 沒有訊息時自動問候
+  // AI 主動開場：新 session 沒有訊息時自動問候。
+  // 只有離開頁面才中斷；打招呼的途中 session 和訊息本來就會更新，那不是要停。
   useEffect(() => {
-    if (isQuickstart || greetingStartedRef.current || initialMessages.length > 0 || !session || session.phase === "COMPLETE") return;
+    if (isQuickstart || serverSessionStatus === "loading" || greetingStartedRef.current) return;
+    if (initialMessages.length > 0 || !session || session.phase === "COMPLETE") return;
 
-    let cancelled = false;
     greetingStartedRef.current = true;
     const greetingId = createMessageId("greeting");
 
     (async () => {
       await new Promise(r => setTimeout(r, 400)); // 稍作延遲，讓畫面先渲染
-      if (cancelled) return;
+      if (leftPageRef.current) return;
 
       setIsTyping(true);
       try {
@@ -223,7 +232,7 @@ export default function SpinConversationPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ phase: session.phase, mode: session.mode, clientId: session.clientId, messages: [] }),
         });
-        if (!res.body || cancelled) return;
+        if (!res.body || leftPageRef.current) return;
 
         const greetingMsg: SpinMessage = {
           id: greetingId, sessionId, role: "assistant", type: "CHAT",
@@ -234,14 +243,14 @@ export default function SpinConversationPage() {
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         const textChunks: string[] = [];
-        while (!cancelled) {
+        while (!leftPageRef.current) {
           const { done, value } = await reader.read();
           if (done) break;
           textChunks.push(decoder.decode(value));
           const fullText = textChunks.join("");
           setMessages([{ ...greetingMsg, content: spinService.cleanResponse(fullText) }]);
         }
-        if (cancelled) return;
+        if (leftPageRef.current) return;
 
         const fullText = textChunks.join("");
         const finalMsg = { ...greetingMsg, content: spinService.cleanResponse(fullText), isStreaming: false };
@@ -249,12 +258,10 @@ export default function SpinConversationPage() {
         addMessage(sessionId, finalMsg);
         await persistSpinMessage(finalMsg);
       } finally {
-        if (!cancelled) setIsTyping(false);
+        setIsTyping(false);
       }
     })();
-
-    return () => { cancelled = true; };
-  }, [addMessage, createMessageId, initialMessages.length, isQuickstart, persistSpinMessage, session, sessionId]);
+  }, [addMessage, createMessageId, initialMessages.length, isQuickstart, persistSpinMessage, serverSessionStatus, session, sessionId]);
 
   // 自動捲動
   useEffect(() => {

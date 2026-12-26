@@ -33,7 +33,8 @@ function load(file) {
 const src = (name) => load(path.join(root, "src", name));
 const { Markdown } = src("components/ui/markdown.tsx");
 const { BoldText } = src("components/ui/bold-text.tsx");
-const { toClientVersion, withoutInternalNotes } = src("domains/report/callouts.ts");
+const { toClientFile, toClientVersion, withoutInternalNotes } = src("domains/report/client-version.ts");
+const { toReportDto } = src("lib/report/report-dto.ts");
 const { pageToOpen } = src("domains/assistant/page-links.ts");
 const { buildReportSection } = src("domains/report/blueprints.ts");
 
@@ -100,7 +101,54 @@ check(withoutInternalNotes(plain) === plain, "沒有提示框的內文一個字�
 check(toClientVersion([{ id: "1", type: "performance", title: "演練回饋", content: "x" }]).length === 0, "整章內部的照舊不給");
 check(typeof buildReportSection === "function", "報告範本載得進來");
 
-// 5. 助理只打開站內的頁面
+// 5. 客戶看得到什麼：忘了用框的標題、訪談存成的報告、下載的檔
+const titled = {
+  "井字標題": `## 市場\n利率持平\n## 溝通策略（僅供內部參考）\n- ${secret}\n### 地雷\n- 不要提保費\n## 行動方案\n- 補齊保單`,
+  "只有粗體": `**市場洞察**\n利率持平\n\n**溝通策略（僅供內部參考）**\n- ${secret}\n\n**性格**\n- 不要提保費\n\n**行動方案**\n- 補齊保單`,
+  "清單裡的粗體": `- **市場洞察**：利率持平\n- **溝通策略（僅供內部參考）**：${secret}\n  - 不要提保費\n- **行動方案**：補齊保單`,
+  "表格的一列": `| 面向 | 重點 |\n| --- | --- |\n| 市場 | 利率持平 |\n| 溝通策略（內部） | ${secret}，不要提保費 |\n| 行動 | 補齊保單 |`,
+};
+for (const [name, content] of Object.entries(titled)) {
+  const sent = withoutInternalNotes(content);
+  check(!sent.includes(secret) && !sent.includes("不要提保費"), `沒有用框，只寫標題，也不給：${name}`, sent);
+  check(sent.includes("利率持平") && sent.includes("補齊保單"), `前後的內容還在：${name}`, sent);
+}
+for (const text of ["## 內部報酬率比較\n- 甲 2.1%", "請和家人溝通後再決定", "**保障缺口**：壽險不足"]) {
+  check(withoutInternalNotes(text) === text, `一般的內容不動：${text.split("\n")[0]}`, withoutInternalNotes(text));
+}
+
+const note = (type, title, content, more) => ({ id: "", type, title, content, ...more });
+const prep = [
+  note("SUMMARY", "客戶輪廓摘要", "關係背景：朋友介紹\n\n工作收入：年收入約一百八十萬\n\n現有保障：公司團保\n\n決策情境：太太說了算"),
+  note("SITUATION", "已確認事實與待確認", "**待確認**\n- 存款多少"),
+  note("PROBLEM", "可能議題與成熟度", "- 醫療保障\n\n- 醫療（L2）：還沒感覺到痛"),
+  note("RECOMMENDATION", "對話準備卡", `開場：${secret}\n\n期望下一步：約下週再聊`),
+  note("PERFORMANCE", "內部備註", "人格推論：怕衝突"),
+];
+const written = [
+  note("SUMMARY", "本次了解重點", "- 朋友介紹\n- 現有保障：公司團保"),
+  note("PROBLEM", "值得一起檢視的方向", "- 醫療保障"),
+  note("RECOMMENDATION", "建議的下一步", "約下週再聊"),
+];
+const record = (internalSections, clientSections) =>
+  toReportDto({ id: "r", clientId: "c", client: { name: "虛構甲" }, internalSections, clientSections, shares: [], version: 1, createdAt: new Date(0), updatedAt: new Date(0) });
+const text = (sections) => sections.map(({ title, content }) => `${title}\n${content}`).join("\n\n");
+const before = record(prep, written);
+const after = record(prep, prep);
+check(text(before.clientSections) === text(written), "訪談存的報告：客戶版就是另外寫的那三段", text(before.clientSections));
+check(text(after.clientSections) === text(written), "以前改過、被準備筆記蓋掉的：讀出來還是那三段", text(after.clientSections));
+check(before.separateClientVersion && after.separateClientVersion, "這種報告的客戶版是另外寫的");
+check(before.sections.map(({ id }) => id).join() === "note-1,note-2,note-3,note-4,note-5" && new Set([...before.sections, ...before.clientSections].map(({ id }) => id)).size === 8, "沒有存編號的章節，兩份各有自己的編號，不會改錯段");
+const edited = prep.map((section) => (section.title === "對話準備卡" ? { ...section, content: `期望下一步：${secret}`, isEdited: true } : section));
+check(!text(record(edited, edited).clientSections).includes(secret), "顧問改過的筆記不拿來給客戶");
+check(toClientVersion([note("summary", "內部摘要", secret), note("summary", "長照缺口重點", "缺口約三成")]).map(({ title }) => title).join() === "長照缺口重點", "標題就寫明是內部的，整段不給");
+const derived = [{ ...note("summary", "AI 生成報告", `前言\n:::strategy\n${secret}\n:::`), id: "1" }];
+check(!record(derived, derived).separateClientVersion, "從內部版濾出來的客戶版，不當成另外寫的");
+
+const file = toClientFile("虛構甲 綜合報告", [{ ...derived[0], content: `前言\n\n:::market\n利率上升\n第二句\n:::\n\n:::strategy\n${secret}\n:::\n\n後面` }]);
+check(!file.includes(secret) && !file.includes(":::") && file.includes("> **市場洞察**\n>\n> 利率上升\n> 第二句") && file.includes("後面"), "下載給客戶的檔：沒有錦囊，也沒有記號", file);
+
+// 6. 助理只打開站內的頁面
 for (const page of ["/dashboard", "/crm", "/spin", "/theater", "/pre-visit", "/reports", "/team", "/issues", "/settings", "/crm/cmabc123", "/reports/cm_1-2", " /crm "]) {
   check(pageToOpen(page) === page.trim(), `打得開 ${JSON.stringify(page)}`);
 }
@@ -108,7 +156,7 @@ for (const page of ["https://example.com", "//example.com", "/\\example.com", "/
   check(pageToOpen(page) === null, `不打開 ${JSON.stringify(page)}`);
 }
 
-// 6. 以後不要再寫回去
+// 7. 以後不要再寫回去
 const files = [];
 (function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
