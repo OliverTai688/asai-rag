@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { toReportDto, type ReportRecord } from "./report-dto";
 
 const CUID_PATTERN = /^c[a-z0-9]{20,}$/;
+const MAX_SAVE_TRIES = 10;
 
 const reportInclude = {
   client: { select: { id: true, name: true, organizationId: true, unitId: true, ownerId: true } },
@@ -223,7 +224,17 @@ export async function createReportForMember(session: AppSession, input: CreateRe
   return toReportDto(record as ReportRecord);
 }
 
+/** 整份報告是一起存的：兩邊同時存不同段，慢的那邊會把快的蓋掉。版本變過就重讀、再改一次 */
 export async function updateReportForMember(session: AppSession, reportId: string, input: UpdateReportInput) {
+  for (let tries = 0; tries < MAX_SAVE_TRIES; tries += 1) {
+    const saved = await saveReportSection(session, reportId, input);
+    if (saved !== "CHANGED_MEANWHILE") return saved;
+  }
+
+  return { error: "REPORT_CHANGED_MEANWHILE" as const };
+}
+
+async function saveReportSection(session: AppSession, reportId: string, input: UpdateReportInput) {
   const record = await findReadableReportRecord(session, reportId);
 
   if (!record) {
@@ -245,18 +256,17 @@ export async function updateReportForMember(session: AppSession, reportId: strin
   const nextInternal = editsClientVersion ? sections : nextSections;
   const nextClient = editsClientVersion ? nextSections : separateClientVersion ? clientSections : toClientVersion(nextSections);
 
-  const updated = await prisma.report.update({
-    where: { id: reportId },
+  const { count } = await prisma.report.updateMany({
+    where: { id: reportId, version: record.version },
     data: {
       internalSections: nextInternal as unknown as Prisma.InputJsonValue,
       clientSections: nextClient as unknown as Prisma.InputJsonValue,
       isEdited: true,
       version: { increment: 1 },
     },
-    include: reportInclude,
   });
 
-  return toReportDto(updated as ReportRecord);
+  return count ? getReportForMember(session, reportId) : ("CHANGED_MEANWHILE" as const);
 }
 
 export async function shareReportForMember(

@@ -91,10 +91,10 @@ function fromPrepNotes(sections: ReportSection[]): ReportSection[] {
   const relationship = field(profile, "關係背景");
   const coverage = field(profile, "現有保障");
   const summary = [relationship && `- ${relationship}`, coverage && `- 現有保障：${coverage}`].filter(Boolean).join("\n");
-  const issues = note(PREP_NOTES.issues)
-    .split("\n")
-    .filter((line) => line.startsWith("- ") && !/（L\d/.test(line))
-    .join("\n");
+  // 議題後面接的是給顧問看的成熟度（「- 醫療（L2）：原因」），從第一條起都不給
+  const prep = note(PREP_NOTES.issues);
+  const level = prep.search(/（L\d/);
+  const issues = (level < 0 ? prep : prep.slice(0, Math.max(0, prep.lastIndexOf("\n- ", level)))).trim();
   const next = field(note(PREP_NOTES.card), "期望下一步") ?? "";
 
   const sent: ReportSection[] = [

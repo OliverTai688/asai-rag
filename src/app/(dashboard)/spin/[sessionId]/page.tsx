@@ -72,6 +72,18 @@ const SPIN_TYPE_LABEL: Record<SpinSuggestion["spinType"], string> = {
   N: "需求",
 };
 
+const NO_REPLY = "AI 暫時沒有回應，請稍後再試。";
+
+/** AI 沒有回答的原因，換成看得懂的一句話；伺服器回的代號不是 AI 說的話，不放進對話 */
+async function whyNoReply(res: Response): Promise<string> {
+  if (res.status === 401) return "登入已經過期，請重新登入。";
+  const body = res.status === 429 ? await res.json().catch(() => null) : null;
+  return body?.message ?? NO_REPLY;
+}
+
+/** 說到一半斷掉的那句沒有存，也不留在畫面上 */
+const withoutHalfReply = (messages: SpinMessage[]) => messages.filter((message) => !message.isStreaming);
+
 export default function SpinConversationPage() {
   const params = useParams();
   const searchParams = useSearchParams();
@@ -232,7 +244,11 @@ export default function SpinConversationPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ phase: session.phase, mode: session.mode, clientId: session.clientId, messages: [] }),
         });
-        if (!res.body || leftPageRef.current) return;
+        if (leftPageRef.current) return;
+        if (!res.ok || !res.body) {
+          toast.error(await whyNoReply(res));
+          return;
+        }
 
         const greetingMsg: SpinMessage = {
           id: greetingId, sessionId, role: "assistant", type: "CHAT",
@@ -257,6 +273,10 @@ export default function SpinConversationPage() {
         setMessages([finalMsg]);
         addMessage(sessionId, finalMsg);
         await persistSpinMessage(finalMsg);
+      } catch {
+        if (leftPageRef.current) return;
+        setMessages(withoutHalfReply);
+        toast.error(NO_REPLY);
       } finally {
         setIsTyping(false);
       }
@@ -314,7 +334,10 @@ export default function SpinConversationPage() {
         }),
       });
 
-      if (!res.body) throw new Error("No response body");
+      if (!res.ok || !res.body) {
+        toast.error(await whyNoReply(res));
+        return;
+      }
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -415,7 +438,8 @@ export default function SpinConversationPage() {
           .catch(() => {/* 建議列失敗不影響主流程 */});
       }
     } catch {
-      toast.error("AI 回應失敗，請稍後再試");
+      setMessages(withoutHalfReply);
+      toast.error(NO_REPLY);
     } finally {
       setIsTyping(false);
     }
