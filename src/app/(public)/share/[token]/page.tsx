@@ -182,6 +182,9 @@ export default function ShareReportPage({ params }: { params: Promise<{ token: s
         <ReportNavigation sections={clientSections} />
 
         <article className="space-y-8 py-10 sm:py-14">
+          {clientSections.length === 0 ? (
+            <p className="text-base leading-7 text-muted-foreground">這份報告正在更新，請直接詢問您的顧問。</p>
+          ) : null}
           {clientSections.map((section, index) => (
             <ReportSectionBlock key={section.id} index={index} section={section} highlight={section.id === recommendation?.id} />
           ))}

@@ -123,6 +123,18 @@ function ReportEditorContent() {
   const displaySections = audience === "internal" ? report.sections : clientSections;
   const shareUrl = typeof window !== "undefined" && report.share ? `${window.location.origin}/share/${report.share.token}` : "";
 
+  // 客戶版是從內部版濾出來的，就只改內部版：在濾過的那一份上存檔，寫給自己的話會不見
+  const openEditor = () => {
+    if (!report.separateClientVersion) setAudience("internal");
+    setMode("edit");
+  };
+
+  const showAudience = (next: PreviewAudience) => {
+    setEditingId(null);
+    setAudience(next);
+    if (mode === "edit" && next === "client" && !report.separateClientVersion) setMode("preview");
+  };
+
   const handleStartEdit = (section: ReportSection) => {
     setMode("edit");
     setEditingId(section.id);
@@ -145,7 +157,7 @@ function ReportEditorContent() {
       const response = await fetch(`/api/reports/${report.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sectionId, content: editValue }),
+        body: JSON.stringify({ audience, sectionId, content: editValue }),
       });
       const payload = await response.json().catch(() => null);
 
@@ -250,7 +262,7 @@ function ReportEditorContent() {
         <div className="flex flex-wrap gap-2 lg:justify-end">
           <Button type="button" variant="outline" className="h-10 rounded-full" onClick={() => window.print()}>
             <Printer className="mr-2 h-4 w-4" />
-            預覽列印
+            列印{audience === "internal" ? "內部版" : "客戶版"}
           </Button>
           <Button type="button" variant="mono" className="h-10 rounded-full" onClick={handleShare}>
             <Share2 className="mr-2 h-4 w-4" />
@@ -261,7 +273,7 @@ function ReportEditorContent() {
 
       <section className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)_300px]">
         <aside className="space-y-3">
-          <ModeButton active={mode === "edit"} icon={<Edit3 className="h-4 w-4" />} label="編輯" onClick={() => setMode("edit")} />
+          <ModeButton active={mode === "edit"} icon={<Edit3 className="h-4 w-4" />} label="編輯" onClick={openEditor} />
           <ModeButton active={mode === "preview"} icon={<Eye className="h-4 w-4" />} label="預覽" onClick={() => setMode("preview")} />
           <ModeButton active={mode === "share"} icon={<Share2 className="h-4 w-4" />} label="分享" onClick={() => setMode("share")} />
 
@@ -280,19 +292,31 @@ function ReportEditorContent() {
                       "min-h-10 rounded-full border border-hairline px-3 text-left text-sm font-medium transition",
                       audience === item.value ? "bg-ink text-paper" : "bg-background text-muted-foreground hover:bg-muted/30",
                     )}
-                    onClick={() => setAudience(item.value)}
+                    onClick={() => showAudience(item.value)}
                   >
                     {item.label}
                   </button>
                 ))}
               </div>
+              {report.separateClientVersion ? (
+                <p className="mt-3 text-xs leading-5 text-muted-foreground">兩份分開存。要改客戶看到的，先切到「客戶演示」。</p>
+              ) : null}
             </CardContent>
           </Card>
         </aside>
 
         <main className="min-w-0">
           {mode === "share" ? (
-            <SharePanel report={report} shareUrl={shareUrl} onCreateShare={handleShare} />
+            <SharePanel
+              clientSectionCount={clientSections.length}
+              report={report}
+              shareUrl={shareUrl}
+              onCreateShare={handleShare}
+              onPreviewClient={() => {
+                showAudience("client");
+                setMode("preview");
+              }}
+            />
           ) : (
             <ReportSections
               audience={audience}
@@ -375,6 +399,14 @@ function ReportSections({
   onSaveEdit: (sectionId: string) => void;
   onStartEdit: (section: ReportSection) => void;
 }) {
+  if (displaySections.length === 0) {
+    return (
+      <Card className="border-hairline shadow-none">
+        <CardContent className="p-6 text-sm text-muted-foreground">客戶版目前沒有內容。</CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-3">
       {displaySections.map((section, index) => {
@@ -427,7 +459,19 @@ function ReportSections({
   );
 }
 
-function SharePanel({ onCreateShare, report, shareUrl }: { onCreateShare: () => void | Promise<void>; report: Report; shareUrl: string }) {
+function SharePanel({
+  clientSectionCount,
+  onCreateShare,
+  onPreviewClient,
+  report,
+  shareUrl,
+}: {
+  clientSectionCount: number;
+  onCreateShare: () => void | Promise<void>;
+  onPreviewClient: () => void;
+  report: Report;
+  shareUrl: string;
+}) {
   const handleCopy = async () => {
     if (!shareUrl) {
       await onCreateShare();
@@ -450,7 +494,7 @@ function SharePanel({ onCreateShare, report, shareUrl }: { onCreateShare: () => 
           </span>
           <div>
             <h2 className="text-lg font-semibold text-ink">分享設定</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">產生客戶可讀的安全分享頁，保留閱讀次數追蹤，不修改分享權杖邏輯。</p>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">客戶只看得到客戶版的 {clientSectionCount} 段。溝通錦囊、探詢脈絡和演練回饋只有你看得到。</p>
           </div>
         </div>
 
@@ -464,6 +508,10 @@ function SharePanel({ onCreateShare, report, shareUrl }: { onCreateShare: () => 
             <Copy className="mr-2 h-4 w-4" />
             {shareUrl ? "複製連結" : "建立分享連結"}
           </Button>
+          <Button type="button" variant="outline" className="h-10 rounded-full" onClick={onPreviewClient}>
+            <Eye className="mr-2 h-4 w-4" />
+            先看客戶版
+          </Button>
           {shareUrl ? (
             <Link href={shareUrl.replace(typeof window !== "undefined" ? window.location.origin : "", "")} className="inline-flex h-10 items-center rounded-full border border-hairline px-4 text-sm font-medium text-muted-foreground transition hover:bg-muted/30">
               開啟客戶頁
@@ -474,7 +522,7 @@ function SharePanel({ onCreateShare, report, shareUrl }: { onCreateShare: () => 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <MetricMini label="閱讀次數" value={String(report.share?.accessCount ?? 0)} />
           <MetricMini label="狀態" value={report.share ? "已建立" : "未建立"} />
-          <MetricMini label="客戶版區塊" value={String(reportService.getClientSections(report).length)} />
+          <MetricMini label="客戶版區塊" value={String(clientSectionCount)} />
         </div>
       </CardContent>
     </Card>

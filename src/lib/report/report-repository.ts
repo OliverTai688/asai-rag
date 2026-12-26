@@ -6,8 +6,8 @@ import type { AppSession } from "@/lib/auth/session";
 import { sanitizeShareEventPayload } from "@/lib/api/sanitize";
 import { getReportPurposeMeta } from "@/domains/report/blueprints";
 import { reportService } from "@/domains/report/service";
-import { toClientVersion } from "@/domains/report/callouts";
-import type { ReportSection, ReportSectionType } from "@/domains/report/types";
+import { CLIENT_NOTES, PREP_NOTES, toClientVersion } from "@/domains/report/client-version";
+import type { ReportSection } from "@/domains/report/types";
 import { toClientDto, type ClientRecord } from "@/lib/clients/client-dto";
 import { prisma } from "@/lib/prisma";
 import { toReportDto, type ReportRecord } from "./report-dto";
@@ -128,6 +128,8 @@ export const createReportInputSchema = z.object({
 });
 
 export const updateReportInputSchema = z.object({
+  /** 改哪一份；只有客戶版是另外寫的報告才有差 */
+  audience: z.enum(["internal", "client"]).default("internal"),
   sectionId: z.string().trim().min(1).max(160),
   content: z.string().trim().min(1).max(20000),
 });
@@ -228,28 +230,26 @@ export async function updateReportForMember(session: AppSession, reportId: strin
     return null;
   }
 
-  const sections = toEditableSections(record.internalSections ?? record.clientSections);
-  const sectionIndex = sections.findIndex((section) => section.id === input.sectionId);
+  const { sections, clientSections = [], separateClientVersion } = toReportDto(record);
+  const editsClientVersion = Boolean(separateClientVersion) && input.audience === "client";
+  const edited = editsClientVersion ? clientSections : sections;
 
-  if (sectionIndex < 0) {
+  if (!edited.some((section) => section.id === input.sectionId)) {
     return { error: "REPORT_SECTION_NOT_FOUND" as const };
   }
 
-  const nextSections = sections.map((section, index) =>
-    index === sectionIndex
-      ? {
-          ...section,
-          content: input.content,
-          isEdited: true,
-        }
-      : section,
+  const nextSections = edited.map((section) =>
+    section.id === input.sectionId ? { ...section, content: input.content, isEdited: true } : section,
   );
+  // 客戶版另外寫的，改哪一份就只存那一份；不是的話，客戶版跟著內部版重新濾一次
+  const nextInternal = editsClientVersion ? sections : nextSections;
+  const nextClient = editsClientVersion ? nextSections : separateClientVersion ? clientSections : toClientVersion(nextSections);
 
   const updated = await prisma.report.update({
     where: { id: reportId },
     data: {
-      internalSections: nextSections as unknown as Prisma.InputJsonValue,
-      clientSections: toClientVersion(nextSections) as unknown as Prisma.InputJsonValue,
+      internalSections: nextInternal as unknown as Prisma.InputJsonValue,
+      clientSections: nextClient as unknown as Prisma.InputJsonValue,
       isEdited: true,
       version: { increment: 1 },
     },
@@ -482,41 +482,6 @@ function toSectionsFromInput(sections: Array<z.infer<typeof reportSectionInputSc
   }));
 }
 
-function toEditableSections(value: unknown): ReportSection[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value
-    .map((entry, index): ReportSection | null => {
-      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-        return null;
-      }
-
-      const raw = entry as Record<string, unknown>;
-      const title = typeof raw.title === "string" && raw.title.trim() ? raw.title.trim() : `報告區塊 ${index + 1}`;
-      const content = typeof raw.content === "string" ? raw.content : "";
-
-      return {
-        id: typeof raw.id === "string" && raw.id ? raw.id : `section-${index + 1}`,
-        type: normalizeReportSectionType(raw.type),
-        title,
-        content,
-        isEdited: raw.isEdited === true,
-      };
-    })
-    .filter((section): section is ReportSection => section !== null);
-}
-
-function normalizeReportSectionType(value: unknown): ReportSectionType {
-  if (typeof value !== "string") {
-    return "summary";
-  }
-
-  const parsed = reportSectionTypeSchema.safeParse(value.toLowerCase());
-  return parsed.success ? parsed.data : "summary";
-}
-
 async function resolveInterviewSessionId(
   session: AppSession,
   clientId: string,
@@ -545,7 +510,7 @@ function buildInternalSections(output: InterviewOutput): ReportSectionDraft[] {
 
   sections.push({
     type: "SUMMARY",
-    title: "客戶輪廓摘要",
+    title: PREP_NOTES.profile,
     content: bulletBlock([
       profile.relationship && `關係背景：${profile.relationship}`,
       profile.family && `家庭：${profile.family}`,
@@ -559,7 +524,7 @@ function buildInternalSections(output: InterviewOutput): ReportSectionDraft[] {
   if (profile.knownFacts.length || profile.unknownsToConfirm.length) {
     sections.push({
       type: "SITUATION",
-      title: "已確認事實與待確認",
+      title: PREP_NOTES.facts,
       content: [
         profile.knownFacts.length ? `**已確認**\n${bulletList(profile.knownFacts)}` : "",
         profile.unknownsToConfirm.length ? `**待確認**\n${bulletList(profile.unknownsToConfirm)}` : "",
@@ -572,7 +537,7 @@ function buildInternalSections(output: InterviewOutput): ReportSectionDraft[] {
   if (profile.likelyIssues.length || output.issueReadiness.length) {
     sections.push({
       type: "PROBLEM",
-      title: "可能議題與成熟度",
+      title: PREP_NOTES.issues,
       content: [
         profile.likelyIssues.length ? bulletList(profile.likelyIssues) : "",
         output.issueReadiness.length
@@ -586,7 +551,7 @@ function buildInternalSections(output: InterviewOutput): ReportSectionDraft[] {
 
   sections.push({
     type: "RECOMMENDATION",
-    title: "對話準備卡",
+    title: PREP_NOTES.card,
     content: bulletBlock([
       output.conversationPrepCard.opening && `開場：${output.conversationPrepCard.opening}`,
       output.conversationPrepCard.talkTracks.length
@@ -610,7 +575,7 @@ function buildInternalSections(output: InterviewOutput): ReportSectionDraft[] {
   if (performanceParts.length) {
     sections.push({
       type: "PERFORMANCE",
-      title: "內部備註",
+      title: PREP_NOTES.remarks,
       content: performanceParts.join("\n\n"),
     });
   }
@@ -628,17 +593,17 @@ function buildClientSections(output: InterviewOutput): ReportSectionDraft[] {
   ].filter(Boolean) as string[];
 
   if (summaryLines.length) {
-    sections.push({ type: "SUMMARY", title: "本次了解重點", content: bulletList(summaryLines) });
+    sections.push({ type: "SUMMARY", title: CLIENT_NOTES.summary, content: bulletList(summaryLines) });
   }
 
   if (profile.likelyIssues.length) {
-    sections.push({ type: "PROBLEM", title: "值得一起檢視的方向", content: bulletList(profile.likelyIssues) });
+    sections.push({ type: "PROBLEM", title: CLIENT_NOTES.issues, content: bulletList(profile.likelyIssues) });
   }
 
   if (output.conversationPrepCard.desiredNextStep) {
     sections.push({
       type: "RECOMMENDATION",
-      title: "建議的下一步",
+      title: CLIENT_NOTES.next,
       content: output.conversationPrepCard.desiredNextStep,
     });
   }

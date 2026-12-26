@@ -3,7 +3,7 @@ import remarkGfm from "remark-gfm";
 import { Lightbulb, Scale, TrendingUp, type LucideIcon } from "lucide-react";
 
 import { BoldText } from "@/components/ui/bold-text";
-import { splitReport, type CalloutTag } from "@/domains/report/callouts";
+import { CALLOUT_TITLES, splitReport, type CalloutTag } from "@/domains/report/callouts";
 import { cn } from "@/lib/utils";
 
 interface MarkdownProps {
@@ -13,11 +13,7 @@ interface MarkdownProps {
   isInternal?: boolean;
 }
 
-const CALLOUTS: Record<CalloutTag, { title: string; icon: LucideIcon }> = {
-  market: { title: "市場洞察", icon: TrendingUp },
-  legal: { title: "法規警示", icon: Scale },
-  strategy: { title: "溝通錦囊 (內部)", icon: Lightbulb },
-};
+const CALLOUT_ICONS: Record<CalloutTag, LucideIcon> = { market: TrendingUp, legal: Scale, strategy: Lightbulb };
 
 /**
  * 內文是 AI 寫的，裡面可能有別人填的客戶資料，所以不收網頁程式碼：
@@ -69,12 +65,12 @@ export function Markdown({ content, className, isInternal = false }: MarkdownPro
         }
         if (kind === "unknown" || (kind === "strategy" && !isInternal)) return null;
 
-        const { title, icon: Icon } = CALLOUTS[kind];
+        const Icon = CALLOUT_ICONS[kind];
         return (
           <div key={index} className={`insight-block insight-block-${kind}`}>
             <div className="insight-block-header">
               <Icon className="size-3.5" strokeWidth={3} aria-hidden />
-              {title}
+              {CALLOUT_TITLES[kind]}
             </div>
             <div className="insight-block-content whitespace-pre-line">
               <BoldText text={text} />

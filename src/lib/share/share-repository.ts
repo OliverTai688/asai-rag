@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { sanitizeShareEventPayload } from "@/lib/api/sanitize";
-import { toClientVersion } from "@/domains/report/callouts";
+import { toClientVersion } from "@/domains/report/client-version";
 import { prisma } from "@/lib/prisma";
-import type { Report, ReportSection, ReportSectionType, ShareCtaConfig, ShareMeta } from "@/domains/report/types";
+import { toSections } from "@/lib/report/report-dto";
+import type { Report, ShareCtaConfig, ShareMeta } from "@/domains/report/types";
 
 const fallbackCta: ShareCtaConfig = {
   primaryLabel: "查看建議重點",
@@ -93,8 +94,13 @@ export async function getSharedReportByToken(token: string): Promise<SharedRepor
       id: share.report.id,
       clientId: share.report.clientId,
       clientName: share.report.client.name,
-      // 存進資料庫的舊報告，章節裡可能還夾著內部的錦囊：送出去以前再拿掉一次
-      sections: toClientVersion(toReportSections(share.report.clientSections)),
+      // 以前存的報告，客戶版裡可能還夾著內部的話：送出去以前再濾一次
+      sections: toClientVersion(toSections(share.report.clientSections)).map(({ type, title, content }, index) => ({
+        id: `client-section-${index + 1}`,
+        type,
+        title,
+        content,
+      })),
       share: shareMeta,
       version: share.report.version,
       createdAt: share.report.createdAt.toISOString(),
@@ -150,50 +156,6 @@ export async function recordShareEvent(input: {
 
 function isExpired(expiresAt: Date | null): boolean {
   return Boolean(expiresAt && expiresAt.getTime() < Date.now());
-}
-
-function toReportSections(value: Prisma.JsonValue): ReportSection[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value
-    .map((item, index): ReportSection | null => {
-      if (!item || typeof item !== "object" || Array.isArray(item)) {
-        return null;
-      }
-
-      const record = item as Record<string, unknown>;
-      const rawType = String(record.type ?? "SUMMARY").toLowerCase();
-      const type = toReportSectionType(rawType);
-
-      return {
-        id: `client-section-${index + 1}`,
-        type,
-        title: String(record.title ?? "報告章節"),
-        content: String(record.content ?? ""),
-      };
-    })
-    .filter((section): section is ReportSection => Boolean(section));
-}
-
-function toReportSectionType(value: string): ReportSectionType {
-  const allowed: ReportSectionType[] = [
-    "situation",
-    "problem",
-    "implication",
-    "recommendation",
-    "summary",
-    "performance",
-    "cover",
-    "methodology",
-    "analysis",
-    "family",
-    "action",
-    "compliance",
-    "appendix",
-  ];
-  return allowed.includes(value as ReportSectionType) ? (value as ReportSectionType) : "recommendation";
 }
 
 function toShareCtaConfig(value: Prisma.JsonValue): ShareCtaConfig {

@@ -412,6 +412,21 @@
   --tw-prose-td-borders: var(--color-border-light);
 }
 
+/* 深色底：上面那組深藍是給淺色底用的，疊在深色上看不見 */
+.dark .prose {
+  --tw-prose-body: var(--ink-2);
+  --tw-prose-headings: var(--ink);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-counters: var(--ink-3);
+  --tw-prose-bullets: var(--ink-3);
+  --tw-prose-quotes: var(--ink-2);
+  --tw-prose-quote-borders: var(--primary);
+  --tw-prose-hr: var(--hairline-2);
+  --tw-prose-th-borders: var(--hairline-2);
+  --tw-prose-td-borders: var(--hairline);
+}
+
 .prose table {
   @apply border-collapse w-full my-6 rounded-xl overflow-hidden border border-zinc-100 shadow-sm;
 }
@@ -430,6 +445,14 @@
 
 .prose tr:last-child td {
   @apply border-none;
+}
+
+.dark .prose :is(table, thead, td) {
+  border-color: var(--hairline-2);
+}
+
+.dark .prose th {
+  color: var(--ink-3);
 }
 
 .prose blockquote {

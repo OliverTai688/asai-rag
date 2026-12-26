@@ -9,7 +9,7 @@ import {
   getReportPurposeMeta,
   type ReportBuildContext,
 } from "./blueprints";
-import { toClientVersion } from "./callouts";
+import { toClientVersion } from "./client-version";
 import { Report, ReportPurpose, ReportSection } from "./types";
 
 function todayLabel(): string {
